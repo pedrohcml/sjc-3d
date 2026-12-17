@@ -1,50 +1,50 @@
 # São José dos Campos 3D
 
-Mapa de mundo aberto da zona urbana de SJC. Versão bruta em Three.js; o polimento final será no Unreal 5.
+Open-world map of the urban area of São José dos Campos (SJC), Brazil. This is a raw version built with Three.js; the final polish will be done in Unreal Engine 5.
 
-## Jogar
+## Play
 
 ```powershell
 python -m http.server 8781 --directory web
 ```
 
-Abra http://localhost:8781 e use estes controles:
+Open http://localhost:8781 and use these controls:
 
-- Clique na tela para controlar a câmera com o mouse.
-- WASD: andar ou dirigir. Shift: correr.
-- Espaço: pular (a pé) ou freio de mão (no carro).
-- E: entrar ou sair do carro. R: desvirar o carro.
-- M: abre o mapa; clicar nele teleporta.
+- Click the screen to control the camera with the mouse.
+- WASD: walk or drive. Shift: run.
+- Space: jump (on foot) or handbrake (in the car).
+- E: enter or leave the car. R: flip the car back over.
+- M: open the map; click on it to teleport.
 
-## Regerar os dados
+## Rebuild the data
 
 ```powershell
 .venv\Scripts\python tools\fetch_overture.py
 .venv\Scripts\python tools\build.py
 ```
 
-- `fetch_overture.py` baixa as camadas do Overture Maps para `data/raw/`.
-- `build.py` lê `data/raw/` e gera `web/data/`.
+- `fetch_overture.py` downloads the Overture Maps layers to `data/raw/`.
+- `build.py` reads `data/raw/` and generates `web/data/`.
 
-Também ficam em `data/raw/`, baixados manualmente:
+These files also go in `data/raw/` and are downloaded manually:
 
-- Copernicus GLO-30 (4 tiles `dem_S2x_00_W04x_00.tif`);
-- GHSL `GHS_BUILT_H_ANBH_E2018` (tile R12_C14), em `ghsl/`.
+- Copernicus GLO-30 (4 tiles, `dem_S2x_00_W04x_00.tif`);
+- GHSL `GHS_BUILT_H_ANBH_E2018` (tile R12_C14), in `ghsl/`.
 
-## Fontes
+## Sources
 
-| Dado | Fonte | Licença |
+| Data | Source | License |
 |---|---|---|
-| Ruas, prédios, uso do solo, água | Overture Maps (OSM, Google Open Buildings, Microsoft ML Buildings) | ODbL / CDLA |
-| Relevo | Copernicus DEM GLO-30. É um modelo de superfície (DSM); o terreno (DTM) sai por abertura morfológica de 150 m. | — |
-| Altura dos prédios | GHSL (média de cada célula de 100 m) + tipo e área do prédio. Torres: diferença entre o DSM e o terreno. | — |
-| Árvores | Copa medida no DSM + parques e praças do OSM | — |
-| Marcos | Fotos do Wikimedia Commons e footprints do OSM | — |
+| Streets, buildings, land use, water | Overture Maps (OSM, Google Open Buildings, Microsoft ML Buildings) | ODbL / CDLA |
+| Terrain | Copernicus DEM GLO-30. It is a surface model (DSM); the bare terrain (DTM) is derived with a 150 m morphological opening. | — |
+| Building heights | GHSL (average of each 100 m cell) + building type and footprint area. Towers: difference between the DSM and the terrain. | — |
+| Trees | Canopy measured from the DSM + OSM parks and squares | — |
+| Landmarks | Wikimedia Commons photos and OSM footprints | — |
 
-## Arquivos de configuração
+## Configuration files
 
-- `tools/urban_area.json`: polígono do recorte urbano (lon, lat). Ele é cortado pelo limite do município.
-- `tools/landmarks.json`: marcos modelados à mão.
-  - `facing`: direção da fachada, com 0 = Norte e 90 = Leste.
-  - `clear`: retângulo onde os prédios automáticos são removidos.
-- Os modelos dos marcos ficam em `web/js/landmarks.js`.
+- `tools/urban_area.json`: polygon of the urban area (lon, lat). It is clipped to the municipal boundary.
+- `tools/landmarks.json`: hand-modeled landmarks.
+  - `facing`: direction the facade faces, where 0 = North and 90 = East.
+  - `clear`: rectangle where the automatic buildings are removed.
+- The landmark models are in `web/js/landmarks.js`.
