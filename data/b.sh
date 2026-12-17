@@ -1,0 +1,1 @@
+cd /d/sjc-3d/tools; L=../data/build_$1.log; PYTHONIOENCODING=utf-8 ../.venv/Scripts/python build.py --ruas > $L 2>&1; echo fim >> $L; grep -A12 Traceback $L; grep -E "defensa no|frente de lote|rampa suave|ok 13" $L; cd ..; .venv/Scripts/python tools/sweep.py web/data | grep -v "^  "

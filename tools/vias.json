@@ -1,0 +1,682 @@
+[
+ {
+  "pt": [
+   -23.20997,
+   -45.89833
+  ],
+  "ate": [
+   -23.21,
+   -45.897
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "largura": 10.5,
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "pista principal, mão única p/ oeste, 3 faixas; esq. defensa metálica + canteiro de grama largo; dir. guia + talude de grama; sem calçada (Street View jul/2025)"
+ },
+ {
+  "pt": [
+   -23.20997,
+   -45.89833
+  ],
+  "ate": [
+   -23.20975,
+   -45.9
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "largura": 10.5,
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "idem, até o encontro com o Acesso (gore zebrado)"
+ },
+ {
+  "pt": [
+   -23.20957,
+   -45.8986
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "largura": 7.0,
+  "calcada": [
+   false,
+   true
+  ],
+  "lateral": [
+   null,
+   null
+  ],
+  "nota": "pista local (nº 845-885), 1 faixa larga sem marcação; calçada só do lado dos prédios (norte); do lado da principal muro baixo de blocos onde há desnível, canteiro de grama com árvores onde estão no mesmo nível (Street View jul/2025)"
+ },
+ {
+  "pt": [
+   -23.2097,
+   -45.8996
+  ],
+  "nome": "Acesso para Avenida Jorge Zarur",
+  "largura": 4.5,
+  "calcada": [
+   false,
+   false
+  ],
+  "nota": "acesso de 1 faixa, gore zebrado à esquerda até a principal; à direita muro de blocos em dois degraus até a pista local, mais alta (Street View mai/2024)"
+ },
+ {
+  "pt": [
+   -23.20943,
+   -45.89815
+  ],
+  "nome": "Acesso para Avenida Jorge Zarur",
+  "rampa_por": [
+   [
+    -23.20965,
+    -45.89855
+   ],
+   [
+    -23.2097,
+    -45.89898
+   ],
+   [
+    -23.20966,
+    -45.89933
+   ]
+  ],
+  "rampa_ate": [
+   -23.20963,
+   -45.89955
+  ],
+  "cotas": [
+   null,
+   572.0,
+   567.5,
+   565.8,
+   null
+  ],
+  "nota": "do viaduto da Ricci até juntar com a principal: no nº 845 fica 3-3,5 m acima da pista local, no nº 865 no mesmo nível (~566), e no fim 1-2 m abaixo dela (Street View jul/2025)"
+ },
+ {
+  "pt": [
+   -23.20957,
+   -45.8986
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "rampa_por": [
+   [
+    -23.20962,
+    -45.8988
+   ],
+   [
+    -23.20962,
+    -45.89919
+   ],
+   [
+    -23.20957,
+    -45.8996
+   ],
+   [
+    -23.2095,
+    -45.9003
+   ]
+  ],
+  "rampa_ate": [
+   -23.20927,
+   -45.90099
+  ],
+  "cotas": [
+   568.6,
+   null,
+   566.0,
+   566.0,
+   null,
+   null
+  ],
+  "nota": "pista local: desce de ~568,6 no nº 845 a ~566 no nº 865 (nível das calçadas e portões dos prédios) e segue assim; no fim 1-2 m acima do Acesso, com muro de blocos (Street View jul/2025)"
+ },
+ {
+  "pt": [
+   -23.20962,
+   -45.8988
+  ],
+  "ate": [
+   -23.20957,
+   -45.8999
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "lateral": [
+   null,
+   null
+  ],
+  "nota": "pista local: do lado do Acesso, muro de blocos de concreto (em dois degraus no real) onde há desnível (Street View jul/2025)"
+ },
+ {
+  "pt": [
+   -23.20935,
+   -45.898
+  ],
+  "nome": "Acesso para Avenida Jorge Zarur",
+  "ponte": "aterro",
+  "alambrado": false,
+  "face": "verde",
+  "nota": "viaduto sobre a Rua Francisco Ricci: tabuleiro reto, pilares redondos, cabeceiras em aterro de grama dos dois lados (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.208,
+   -45.9038
+  ],
+  "ate": [
+   -23.2073,
+   -45.9044
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "pista principal chegando ao Arco, 3 faixas: defensa metálica na borda esquerda, sem calçada, até a ponta do zebrado da rampa (-23.20710,-45.90458) (Street View abr/2024)"
+ },
+ {
+  "pt": [
+   -23.2066,
+   -45.9049
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "calcada": [
+   false,
+   false
+  ],
+  "nota": "depois da saída da rampa: entre a rampa e a avenida, zebrado e depois New Jersey; sem calçada nem defensa na avenida (Street View abr/2024)",
+  "largura": 7.0
+ },
+ {
+  "pt": [
+   -23.207,
+   -45.90465
+  ],
+  "ate": [
+   -23.2064,
+   -45.90505
+  ],
+  "nome": "Arco da Inovação",
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "rampa do Arco: defensa metálica na borda esquerda (continuação da defensa da Jorge Zarur), entre a rampa e o talude do canteiro do córrego (Street View abr/2024)"
+ },
+ {
+  "pt": [
+   -23.2096,
+   -45.89803
+  ],
+  "ate": [
+   -23.20918,
+   -45.89815
+  ],
+  "nome": "Rua Francisco Ricci",
+  "calcada": [
+   true,
+   false
+  ],
+  "arvores": false,
+  "nota": "sob o viaduto Carlos X. de Oliveira: lado leste sem calçada (talude de grama com canaleta e faixa de grama até a guia); lado oeste com calçada estreita (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.2069,
+   -45.9047
+  ],
+  "nome": "Arco da Inovação",
+  "largura": 7.0,
+  "calcada": [
+   false,
+   false
+  ],
+  "nota": "início da subida para a ponte estaiada: 2 faixas, separada da avenida por zebrado no chão (sem muro aqui); mais adiante esq. talude de grama, dir. queda para a avenida (Street View abr/2024)"
+ },
+ {
+  "pt": [
+   -23.2066,
+   -45.9049
+  ],
+  "ate": [
+   -23.2061,
+   -45.90525
+  ],
+  "nome": "Arco da Inovação",
+  "largura": 8.0,
+  "alambrado": false,
+  "nota": "rampa do Arco em aterro e depois tabuleiro reto sobre pilares, rampa constante; só barreira New Jersey, sem alambrado (Street View abr/2024)"
+ },
+ {
+  "pt": [
+   -23.2056,
+   -45.9056
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "largura": 13.0,
+  "nota": "sob a subida do Arco, no nível do chão, mão única p/ noroeste, 3-4 faixas (Street View abr/2024)"
+ },
+ {
+  "sem_arvores": [
+   -23.20975,
+   -45.8983,
+   -23.20928,
+   -45.89785
+  ],
+  "nota": "frente sul do viaduto Carlos X. de Oliveira (Rua Francisco Ricci): taludes só com grama, sem árvores (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.207172,
+   -45.892291
+  ],
+  "ate": [
+   -23.206828,
+   -45.891939
+  ],
+  "lateral": [
+   "muro",
+   null
+  ],
+  "nota": "Rua Joaquim B. Carvalho sobre a Florestan: do lado da avenida a cortina de pedra (muro alto) continua; sem talude (Street View)"
+ },
+ {
+  "pt": [
+   -23.203835,
+   -45.888334
+  ],
+  "ate": [
+   -23.203021,
+   -45.888481
+  ],
+  "nome": "Avenida Engenheiro Francisco José Longo",
+  "ponte": "aterro",
+  "largura": 10.5,
+  "nota": "Viaduto Eng. Francisco José Longo (pista norte): 3 faixas; vão só sobre a Florestan, cabeceira sul em aterro onde a alça da Florestan entra em nível com zebrado (satélite/Street View abr/2024)"
+ },
+ {
+  "nome": "Avenida Florestan Fernandes",
+  "sem_defensa": [
+   -23.2116,
+   -23.211
+  ],
+  "nota": "canteiro só de grama (Street View jul-ago/2025)"
+ },
+ {
+  "nome": "Avenida Florestan Fernandes",
+  "sem_defensa": [
+   -23.2094,
+   -23.2062
+  ],
+  "nota": "morro de terra/canteiro largo, sem defensa (Street View jul-ago/2025)"
+ },
+ {
+  "pt": [
+   -23.20967,
+   -45.89902
+  ],
+  "ate": [
+   -23.2094,
+   -45.9007
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "lado_da_via": "N",
+  "mureta": "S",
+  "altura": 0.75,
+  "nota": "muro baixo de blocos de concreto entre a pista local e o acesso/pista principal, contínuo ~155 m, passa ~30 m do encontro (Street View jul-ago/2025)"
+ },
+ {
+  "pt": [
+   -23.2093,
+   -45.90159
+  ],
+  "ate": [
+   -23.20903,
+   -45.90207
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "principal sentido Arco: defensa contínua à esquerda, sem calçada; à direita só canteiro (Street View jul-ago/2025)"
+ },
+ {
+  "pt": [
+   -23.20903,
+   -45.90207
+  ],
+  "ate": [
+   -23.20858,
+   -45.9029
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "idem"
+ },
+ {
+  "pt": [
+   -23.20858,
+   -45.9029
+  ],
+  "ate": [
+   -23.208,
+   -45.9038
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "idem"
+ },
+ {
+  "pt": [
+   -23.20975,
+   -45.9
+  ],
+  "ate": [
+   -23.2093,
+   -45.90159
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   false
+  ],
+  "nota": "principal sentido Arco: defensa contínua à esquerda (Street View jul-ago/2025)"
+ },
+ {
+  "pt": [
+   -23.20663,
+   -45.90494
+  ],
+  "nome": "Arco da Inovação",
+  "solido": [
+   -23.2069,
+   -23.20633
+  ],
+  "lateral": [
+   "muro",
+   "muro"
+  ],
+  "nota": "começo da subida da ponte estaiada: rampa de concreto maciça com parapeito dos dois lados; colunas só depois (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.2097,
+   -45.8979
+  ],
+  "nome": "Rua Francisco Ricci",
+  "calcada": [
+   false,
+   false
+  ],
+  "nota": "ao sul do viaduto: só guia e grama (Street View ago/2025)"
+ },
+ {
+  "nome": "Estrada Velha Rio - São Paulo",
+  "defensa_central": true,
+  "nota": "defensa única no canteiro de grama com guia (Street View abr/2024)"
+ },
+ {
+  "nome": "Avenida Doutor João Batista de Souza Soares",
+  "defensa_central": true,
+  "nota": "idem"
+ },
+ {
+  "sem_trilha": [
+   -23.20917,
+   -45.89476
+  ],
+  "nota": "não há trilha no morro do canteiro da Florestan, só canaletas (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.2098,
+   -45.8961
+  ],
+  "ate": [
+   -23.2092,
+   -45.8948
+  ],
+  "nome": "Avenida Florestan Fernandes",
+  "sem_defensa_lado": [
+   true,
+   false
+  ],
+  "nota": "pista norte: borda do canteiro só com guia e grama (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.20796,
+   -45.90347
+  ],
+  "ate": [
+   -23.2067,
+   -45.90466
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "lado_da_via": "N",
+  "mureta": "S",
+  "tipo": 0,
+  "altura": 0,
+  "nota": "pista local: defensa na borda sul, no alto do barranco (Street View)"
+ },
+ {
+  "pt": [
+   -23.20964,
+   -45.89885
+  ],
+  "ate": [
+   -23.20969,
+   -45.89908
+  ],
+  "nome": "Acesso para Avenida Jorge Zarur",
+  "lado_da_via": "N",
+  "mureta": "N",
+  "tipo": 0,
+  "altura": 0,
+  "nota": "defensa norte do acesso até o muro de blocos (Street View mai/2024)"
+ },
+ {
+  "sem_trilha": [
+   -23.209002,
+   -45.894696
+  ],
+  "nota": "idem, morro do canteiro da Florestan"
+ },
+ {
+  "sem_trilha": [
+   -23.20898,
+   -45.894668
+  ],
+  "nota": "idem, morro do canteiro da Florestan"
+ },
+ {
+  "pt": [
+   -23.18305,
+   -45.80929
+  ],
+  "ate": [
+   -23.18367,
+   -45.80866
+  ],
+  "nome": "Túnel do Gás",
+  "lado_da_via": "S",
+  "mureta": "S",
+  "altura": 0.8,
+  "nota": "mureta de concreto contínua entre a pista local e a expressa (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.18284,
+   -45.8095
+  ],
+  "ate": [
+   -23.18367,
+   -45.80866
+  ],
+  "nome": "Túnel do Gás",
+  "lado_da_via": "N",
+  "mureta": "N",
+  "altura": 0.8,
+  "nota": "mureta de concreto contínua entre a pista local e a expressa (Street View ago/2025)"
+ },
+ {
+  "ilha": [
+   -23.22952,
+   -45.89168
+  ],
+  "piso": "asfalto",
+  "raio": 14,
+  "nota": "rotatória da Rua Volans: asfalto liso com zebrado (Street View ago/2025)"
+ },
+ {
+  "ilha": [
+   -23.23423,
+   -45.87711
+  ],
+  "piso": "asfalto",
+  "raio": 28,
+  "nota": "Rua José Guilherme de Almeida: asfalto com zebrado amarelo, sem grama (Street View ago/2025)"
+ },
+ {
+  "ilha": [
+   -23.18019,
+   -45.87767
+  ],
+  "piso": "grama",
+  "raio": 25,
+  "nota": "Rua Sebastião Humel / Viaduto Everardo Passos: ilhas no nível da rua, com guia (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.15947,
+   -45.805034
+  ],
+  "ate": [
+   -23.160399,
+   -45.804975
+  ],
+  "nome": "Viaduto Santa Inês",
+  "calcada": [
+   false,
+   false
+  ],
+  "arvores": false,
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ },
+ {
+  "pt": [
+   -23.15947,
+   -45.805034
+  ],
+  "ate": [
+   -23.16002,
+   -45.805043
+  ],
+  "nome": "Viaduto Santa Inês",
+  "lado_da_via": "W",
+  "mureta": "W",
+  "tipo": 1,
+  "altura": 0.8,
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ },
+ {
+  "pt": [
+   -23.16002,
+   -45.805043
+  ],
+  "ate": [
+   -23.160739,
+   -45.80484
+  ],
+  "nome": "Viaduto Santa Inês",
+  "lado_da_via": "W",
+  "mureta": "W",
+  "tipo": 1,
+  "altura": 0.8,
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ },
+ {
+  "pt": [
+   -23.15947,
+   -45.805034
+  ],
+  "ate": [
+   -23.16002,
+   -45.805043
+  ],
+  "nome": "Viaduto Santa Inês",
+  "lado_da_via": "E",
+  "mureta": "E",
+  "tipo": 1,
+  "altura": 0.8,
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ },
+ {
+  "pt": [
+   -23.16002,
+   -45.805043
+  ],
+  "ate": [
+   -23.160739,
+   -45.80484
+  ],
+  "nome": "Viaduto Santa Inês",
+  "lado_da_via": "E",
+  "mureta": "E",
+  "tipo": 1,
+  "altura": 0.8,
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ },
+ {
+  "sem_trilha": [
+   -23.159857,
+   -45.805116
+  ],
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ },
+ {
+  "sem_trilha": [
+   -23.159337,
+   -45.805078
+  ],
+  "nota": "viaduto da SP-062 e rampa: mureta de concreto contínua dos dois lados, sem calçada nem ciclovia (Street View dez/2025)"
+ }
+]

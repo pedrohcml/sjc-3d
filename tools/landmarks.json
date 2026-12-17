@@ -1,0 +1,19 @@
+[
+  {"id": "matriz", "nome": "Igreja Matriz de São José", "lat": -23.18026, "lon": -45.88785, "facing": 74, "clear": [20, 37]},
+  {"id": "obelisco", "nome": "Obelisco MMDC", "lat": -23.18037, "lon": -45.88837, "facing": 74, "clear": [1, 1]},
+  {"id": "camara", "nome": "Antiga Câmara / Museu Municipal", "lat": -23.18440, "lon": -45.88645, "facing": 170, "clear": [38, 34]},
+  {"id": "paco", "nome": "Paço Municipal", "lat": -23.18484, "lon": -45.87830, "facing": 8, "clear": [50, 26]},
+  {"id": "vicentina_central", "nome": "Vicentina Aranha - Pavilhão Central", "lat": -23.19778, "lon": -45.89653, "facing": 20, "clear": [96, 31]},
+  {"id": "vicentina_sjose", "nome": "Vicentina Aranha - Pavilhão São José", "lat": -23.19783, "lon": -45.89550, "facing": 20, "clear": [106, 29]},
+  {"id": "vicentina_sjoao", "nome": "Vicentina Aranha - Pavilhão São João", "lat": -23.19719, "lon": -45.89730, "facing": 20, "clear": [110, 31]},
+  {"id": "vicentina_cia", "nome": "Vicentina Aranha - Pavilhão Cia Paulista", "lat": -23.19828, "lon": -45.89730, "facing": 20, "clear": [70, 29]},
+  {"id": "capela", "nome": "Capela do Sagrado Coração (Vicentina Aranha)", "lat": -23.19872, "lon": -45.89689, "facing": 18, "clear": [22, 36]},
+  {"id": "olivo", "nome": "Residência Olivo Gomes (Parque da Cidade)", "lat": -23.16981, "lon": -45.88538, "facing": 204, "clear": [58, 25]},
+  {"id": "arco", "nome": "Arco da Inovação", "lat": -23.20556, "lon": -45.90595, "facing": 135, "clear": [60, 24]},
+  {"id": "cine", "nome": "Cine Santana", "lat": -23.16209, "lon": -45.89606, "facing": 59, "clear": [19, 45]},
+  {"id": "estacao", "nome": "Estação Ferroviária", "lat": -23.17383, "lon": -45.88566, "facing": 176, "clear": [143, 14]},
+  {"id": "dcta", "nome": "Portão do DCTA", "lat": -23.20619, "lon": -45.88185, "facing": 133, "clear": [33, 15]},
+  {"id": "mirante", "nome": "Mirante do Banhado", "lat": -23.19262, "lon": -45.90009, "facing": 0, "clear": [22, 10]},
+  {"id": "mab", "nome": "Memorial Aeroespacial Brasileiro", "lat": -23.22268, "lon": -45.85994, "facing": 180, "clear": [1, 1]},
+  {"id": "pedagio", "nome": "Praça de pedágio da Carvalho Pinto", "lat": -23.283512, "lon": -45.860565, "facing": 230, "clear": [60, 20]}
+]

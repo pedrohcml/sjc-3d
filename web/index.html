@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>São José dos Campos 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
+  #hud { position: fixed; left: 16px; top: 14px; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #street { font-size: 22px; font-weight: 600; }
+  #info { font-size: 14px; opacity: .9; margin-top: 2px; }
+  #help { position: fixed; left: 16px; bottom: 12px; color: #fff; font-size: 13px; opacity: .85; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #hint { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); color: #fff; background: rgba(0,0,0,.55); padding: 8px 14px; border-radius: 6px; display: none; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 20px; background: #10161c; }
+  #mini { position: fixed; left: 16px; bottom: 36px; width: 220px; height: 220px; border-radius: 50%; box-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none; }
+  #map { position: fixed; inset: 0; display: none; cursor: crosshair; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="hud"><div id="street">—</div><div id="info"></div></div>
+<div id="help">Clique para mirar com o mouse • WASD andar/dirigir • Shift correr • Espaço pular/freio de mão • E entrar/sair do carro • M mapa</div>
+<div id="hint">E — entrar no carro</div>
+<canvas id="mini" width="440" height="440"></canvas>
+<canvas id="map"></canvas>
+<div id="loading">Carregando…</div>
+<script type="module" src="js/game.js?v=b4"></script>
+</body>
+</html>

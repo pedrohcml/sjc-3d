@@ -1,0 +1,1147 @@
+{
+ "_doc": "Ajustes por prédio (id Overture, 8 primeiros caracteres). floors -> h=3n+1; kind: casa/apto/comercio/industria/edicula/institucional; seed: faixa (0 azul, 27 terracota, 51 cinza, 78 salmão, 1 sem faixa); color: parede hex. Fonte: Street View da Av. Nove de Julho, 2023-2025, só referência visual. O/L = lado oeste/leste. Detalhe: terreo loja/vidro/garagem/pilotis; toldo cor; muro [muro|grade, altura, cor]; letreiros [[texto, fundo, letra]] lidos no Street View.",
+ "29b59e1a": {
+  "floors": 17,
+  "kind": "apto",
+  "seed": 0,
+  "color": "f2f0ea",
+  "nota": "O, nº 29: torre branca com faixas azuis"
+ },
+ "fd03666b": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8e4dc",
+  "nota": "O, nº 57: comércio baixo com placas"
+ },
+ "10177eb0": {
+  "floors": 2,
+  "kind": "comercio",
+  "seed": 2,
+  "color": "eef0f2",
+  "nota": "O, nº 221: loja branca com onda azul"
+ },
+ "551a942b": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "6e3f78",
+  "nota": "O: fachada roxa"
+ },
+ "53476d13": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8c6c5a",
+  "nota": "O: comércio marrom"
+ },
+ "19123b4a": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "8a6a50",
+  "nota": "O, nº 342: prédio marrom de janelas escuras"
+ },
+ "0cbe69a2": {
+  "floors": 3,
+  "kind": "institucional",
+  "color": "dcb978",
+  "nota": "O, nº 520: prédio ocre de 3 pav."
+ },
+ "8717d05f": {
+  "floors": 19,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f4f4f2",
+  "nota": "O, nº 520: torre branca alta"
+ },
+ "d5af8972": {
+  "floors": 1,
+  "kind": "casa",
+  "nota": "O, nº 990: casas térreas de telha"
+ },
+ "2cf728f7": {
+  "floors": 1,
+  "kind": "casa",
+  "nota": "O, nº 920: muro branco e casa baixa"
+ },
+ "acbddfbd": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "efe8d2",
+  "nota": "L, nº 29: entrada do Tênis Clube"
+ },
+ "c76c3dd2": {
+  "floors": 15,
+  "kind": "apto",
+  "seed": 27,
+  "color": "f3f1ec",
+  "nota": "L, nº 57: torre branca com faixa vermelha"
+ },
+ "9e80ecf6": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8e2d6",
+  "nota": "L, nº 221: comércio térreo"
+ },
+ "40f67278": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8783a"
+ },
+ "4f3405e5": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e0c050",
+  "nota": "L: comércio amarelo"
+ },
+ "deaf20e1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2a4f8c",
+  "nota": "L: fachada azul"
+ },
+ "8c1b9cd8": {
+  "floors": 6,
+  "kind": "comercio",
+  "color": "2c3138",
+  "nota": "L, nº 342: prédio estreito de vidro escuro",
+  "terreo": "vidro"
+ },
+ "6308938d": {
+  "floors": 5,
+  "kind": "comercio",
+  "color": "d8d2c4",
+  "nota": "L, nº 342: escritório bege"
+ },
+ "efdd233c": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "9c9c98",
+  "nota": "L, nº 427: caixa cinza"
+ },
+ "4b24eb23": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d84a28",
+  "nota": "L, nº 427: loja laranja"
+ },
+ "4a2f8cd4": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "f0f0ee",
+  "nota": "L, nº 520: comércio branco"
+ },
+ "a6c73a60": {
+  "floors": 15,
+  "kind": "apto",
+  "seed": 1,
+  "color": "ebe2cc",
+  "nota": "L, nº 567: torre creme"
+ },
+ "a0d3d93d": {
+  "floors": 14,
+  "kind": "comercio",
+  "color": "3e6f9e",
+  "nota": "L, nº 685: torre de escritórios de vidro azul",
+  "terreo": "vidro"
+ },
+ "1f72099b": {
+  "floors": 12,
+  "kind": "apto",
+  "seed": 0,
+  "color": "e8ecef",
+  "nota": "L, nº 763: torre branca com faixas de vidro azul"
+ },
+ "7fa6fee3": {
+  "floors": 15,
+  "kind": "apto",
+  "seed": 1,
+  "color": "ebe2cc",
+  "nota": "L, nº 797: torre creme com varandas"
+ },
+ "f93c5694": {
+  "floors": 12,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e6dccb",
+  "nota": "L, nº 920: torre creme com varandas"
+ },
+ "117ddf46": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0eeea",
+  "nota": "L, nº 990: fileira comercial branca"
+ },
+ "f376bc8b": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0eeea"
+ },
+ "462d6b5e": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "f0eeea"
+ },
+ "dc9065c9": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "4a4f58",
+  "nota": "São João L, nº 157: comércio cinza-escuro"
+ },
+ "56e05fb8": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "eeeeea",
+  "nota": "São João L, nº 157: comércio branco"
+ },
+ "e39c8515": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b3261e",
+  "nota": "São João L, nº 157: loja vermelha"
+ },
+ "dce93622": {
+  "floors": 11,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e3c4a6",
+  "nota": "São João L: torre salmão-clara"
+ },
+ "794f8dd1": {
+  "floors": 14,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e8d6bc",
+  "nota": "São João L: torre bege"
+ },
+ "f97e4b9c": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "1f4fa8",
+  "nota": "São João O, nº 157: prédio azul do posto Sete Estrelas"
+ },
+ "d2cc0c97": {
+  "floors": 18,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f0ead8",
+  "nota": "São João L, nº 319: torre creme"
+ },
+ "5ee240bd": {
+  "floors": 12,
+  "kind": "apto",
+  "seed": 1,
+  "color": "9c4a36",
+  "nota": "São João L, nº 319: torre de tijolo aparente"
+ },
+ "2f10569c": {
+  "floors": 22,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f0ead8",
+  "nota": "São João L: torre creme alta"
+ },
+ "38bbe90f": {
+  "floors": 13,
+  "kind": "apto",
+  "seed": 1,
+  "color": "efe6d2"
+ },
+ "ed4a76a2": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "efede8",
+  "nota": "São João O, nº 444: comércio branco de 2 pav."
+ },
+ "e48d8dc6": {
+  "floors": 7,
+  "kind": "comercio",
+  "color": "8a9096",
+  "nota": "São João O, nº 600: escritório de vidro cinza",
+  "terreo": "vidro"
+ },
+ "34f990dc": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3f44",
+  "nota": "São João O, nº 600: loja de vitrine escura"
+ },
+ "9fe7dbc1": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "9aa0a6",
+  "nota": "São João O, nº 1010: escritório moderno"
+ },
+ "161be7a9": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "c8443a",
+  "nota": "São João O, nº 1010: comércio vermelho e branco"
+ },
+ "6378171a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f2f2ef",
+  "nota": "São João L, nº 1449: galeria comercial branca"
+ },
+ "2299be7a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f2f2ef"
+ },
+ "cb0e3401": {
+  "floors": 12,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e8dcc4",
+  "nota": "São João O, nº 1449: torre creme com varandas"
+ },
+ "c4451ba2": {
+  "floors": 4,
+  "kind": "apto",
+  "seed": 1,
+  "color": "c8c2b6",
+  "nota": "São João O, nº 1449: bloco residencial cinza"
+ },
+ "03e17794": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0f0ee",
+  "nota": "São João L, nº 1900: loja branca"
+ },
+ "26b51a1e": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "3a5f9a",
+  "nota": "São João L: grande caixa comercial azul"
+ },
+ "cf6d23fc": {
+  "floors": 26,
+  "kind": "comercio",
+  "color": "5d7f9c",
+  "nota": "São João L, nº 2400: torre de escritórios de vidro azul",
+  "terreo": "vidro"
+ },
+ "738c700e": {
+  "floors": 4,
+  "kind": "apto",
+  "seed": 1,
+  "color": "efebe2",
+  "nota": "Andrômeda O, nº 442: bloco residencial de 4 pav. atrás de muro"
+ },
+ "8cd59137": {
+  "floors": 4,
+  "kind": "apto",
+  "seed": 1,
+  "color": "efebe2"
+ },
+ "77de7c49": {
+  "floors": 4,
+  "kind": "apto",
+  "seed": 1,
+  "color": "efebe2"
+ },
+ "e71c7e2c": {
+  "floors": 10,
+  "kind": "comercio",
+  "color": "3e6890",
+  "nota": "Andrômeda L, nº 759: torre comercial de vidro azul com faixa laranja",
+  "terreo": "vidro"
+ },
+ "e79cc257": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8a8f94",
+  "nota": "Andrômeda L, nº 759: comércio cinza de 2 pav."
+ },
+ "d5223ab1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8c040",
+  "nota": "Andrômeda O, nº 1376: loja amarela"
+ },
+ "0b6b47fc": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2c3036",
+  "nota": "Andrômeda O, nº 1376: fachada de vidro escuro",
+  "terreo": "vidro"
+ },
+ "0af5e85d": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8642a",
+  "nota": "Andrômeda L, nº 1719: prédio laranja com estacionamento"
+ },
+ "c825b9ff": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8642a"
+ },
+ "e171d522": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d9502e",
+  "nota": "Andrômeda O, nº 2240: comércio vermelho-alaranjado"
+ },
+ "66b87c1d": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a2a2a",
+  "nota": "Andrômeda O, nº 2240: bar de fachada escura"
+ },
+ "cbccf989": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3f48",
+  "nota": "Andrômeda O, nº 3890: farmácia embaixo, academia em cima"
+ },
+ "33583cdd": {
+  "floors": 24,
+  "kind": "comercio",
+  "color": "4a6f94",
+  "nota": "Cassiano L, nº 370: torre corporativa de vidro azul",
+  "terreo": "vidro"
+ },
+ "7fd1ebc5": {
+  "floors": 5,
+  "kind": "comercio",
+  "color": "3d3a38",
+  "nota": "Cassiano L, nº 401: escritório de vidro escuro com palmeiras",
+  "terreo": "vidro"
+ },
+ "7bd31b6d": {
+  "floors": 5,
+  "kind": "comercio",
+  "color": "3d3a38"
+ },
+ "4f0ddf89": {
+  "floors": 4,
+  "kind": "comercio",
+  "color": "4f7fae",
+  "nota": "Cassiano L, nº 519: prédio curvo de vidro azul",
+  "terreo": "vidro"
+ },
+ "fe8a3d1a": {
+  "floors": 12,
+  "kind": "apto",
+  "seed": 1,
+  "color": "ddd4c4",
+  "nota": "Cassiano L, nº 685: torre bege atrás do muro branco"
+ },
+ "eddc5ea1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b49a78",
+  "nota": "Cassiano O, nº 833: comércio de 2 pav."
+ },
+ "08f23ca0": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b49a78"
+ },
+ "f165d54f": {
+  "floors": 10,
+  "kind": "comercio",
+  "color": "f0f0ec",
+  "nota": "Cassiano O, nº 1300: prédio branco com lojas coloridas no térreo"
+ },
+ "83694a0b": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2f6fc0",
+  "nota": "Cassiano O, nº 1633: comércio azul"
+ },
+ "ed24f5a2": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8c8a8"
+ },
+ "4356389e": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f2f2f0",
+  "nota": "Cassiano L, nº 1633: concessionária branca e vermelha"
+ },
+ "60092022": {
+  "floors": 6,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e8e8e6",
+  "nota": "Cassiano O, nº 2055: prédio branco de 6 pav."
+ },
+ "5f845461": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "c8202a",
+  "nota": "Cassiano L, nº 2055: concessionária vermelha"
+ },
+ "8c48ef06": {
+  "floors": 2,
+  "kind": "institucional",
+  "color": "f0e6cc",
+  "nota": "Sete de Setembro L, nº 320: prédio antigo de pilastras e janelas em arco"
+ },
+ "2849c811": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e8e4dc",
+  "nota": "Sete de Setembro O, nº 320: lojas de 3 pav. com placas grandes"
+ },
+ "7c319ccd": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e8e4dc",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "MODA MIX",
+    "222222",
+    "e8467a"
+   ]
+  ]
+ },
+ "4bba6724": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0b898",
+  "terreo": "loja",
+  "toldo": "3a3a3a",
+  "nota": "Sete de Setembro O, nº 320: casario cor de pêssego com colunas e toldos escuros"
+ },
+ "2a682e01": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "f2f2f0",
+  "nota": "Sete de Setembro L, nº 232: loja branca de fachada colorida",
+  "terreo": "loja",
+  "toldo": "3a3a3a",
+  "letreiros": [
+   [
+    "PARA TODOS",
+    "ffffff",
+    "1d4fa0"
+   ]
+  ]
+ },
+ "f59e1497": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0f0ee",
+  "terreo": "loja",
+  "toldo": "2a2a2a",
+  "letreiros": [
+   [
+    "sumirê",
+    "ffffff",
+    "c8202a"
+   ]
+  ]
+ },
+ "ee6ebd6a": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e8c64a",
+  "nota": "Sete de Setembro O, nº 232: loja amarela de letras azuis",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "PERNAMBUCANAS",
+    "e8c64a",
+    "3a4a6a"
+   ]
+  ]
+ },
+ "c5804c7e": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "4a9aa0",
+  "nota": "Sete de Setembro O: fachada de vidro verde-água",
+  "terreo": "vidro"
+ },
+ "2a6c44f3": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d0402a",
+  "nota": "XV de Novembro L: comércio vermelho"
+ },
+ "b329eb82": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d0402a"
+ },
+ "cb72eaa4": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "1d4fa0",
+  "nota": "XV de Novembro L, nº 172: loja azul com faixa vermelha"
+ },
+ "5503206a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "1d4fa0"
+ },
+ "411a9bbe": {
+  "floors": 12,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e8dcc8",
+  "nota": "XV de Novembro O, nº 172: torre bege de esquina com farmácia no térreo"
+ },
+ "58af234e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a9a9a",
+  "nota": "XV de Novembro O: loja verde-água"
+ },
+ "1cb5585e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d4cc",
+  "nota": "Nelson D'Ávila L, nº 100: lojas baixas e estacionamento"
+ },
+ "8ebb6f94": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8e4dc"
+ },
+ "fc478dee": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e8e0d0",
+  "nota": "Nelson D'Ávila O, nº 100: prédio bege de 3 pav."
+ },
+ "737ddfeb": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8c84a"
+ },
+ "f8b17efd": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "f2f0ea",
+  "nota": "Nelson D'Ávila L, nº 367: casa baixa com palmeiras"
+ },
+ "8f74afcb": {
+  "floors": 15,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e8c8c0",
+  "nota": "torre rosada ao lado"
+ },
+ "b6d3f140": {
+  "floors": 16,
+  "kind": "apto",
+  "seed": 1,
+  "color": "d8d0c0",
+  "nota": "Nelson D'Ávila O, nº 367: torre bege de base escura"
+ },
+ "f8bc485c": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2a5aa8",
+  "nota": "agência azul"
+ },
+ "1000bd1b": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "3a4048"
+ },
+ "f15ddf95": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8c8c4",
+  "nota": "Nelson D'Ávila L, nº 637: oficinas baixas"
+ },
+ "60af95e7": {
+  "floors": 14,
+  "kind": "apto",
+  "seed": 1,
+  "color": "e8c060",
+  "nota": "Nelson D'Ávila L, nº 933: torre amarela"
+ },
+ "2c7e0382": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c04030"
+ },
+ "85002ea7": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e88a2a",
+  "nota": "Nelson D'Ávila O, nº 933: comércio laranja de esquina"
+ },
+ "da3b762f": {
+  "floors": 4,
+  "kind": "apto",
+  "seed": 1,
+  "color": "efefea",
+  "nota": "Nelson D'Ávila O, nº 1137: prédio branco de 4 pav."
+ },
+ "11d48e10": {
+  "floors": 20,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f0f0ec",
+  "nota": "Nelson D'Ávila L, nº 2568: torre branca de varandas"
+ },
+ "2860405a": {
+  "floors": 2,
+  "kind": "institucional",
+  "color": "f0f0ec",
+  "nota": "Villa Lobos L, início: galpão branco"
+ },
+ "705c5d45": {
+  "floors": 3,
+  "kind": "institucional",
+  "color": "d8d8d4",
+  "nota": "Villa Lobos O, início: escola de 3 pav.",
+  "muro": [
+   "grade",
+   2.0,
+   "1a1a1a"
+  ]
+ },
+ "8e15b493": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "f0ece0",
+  "nota": "Villa Lobos L: casa térrea atrás do muro"
+ },
+ "68082d11": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "f0ece0"
+ },
+ "cc50fd00": {
+  "floors": 19,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f2f2ee",
+  "nota": "Villa Lobos L, nº 1229: torre branca",
+  "muro": [
+   "muro",
+   3.0,
+   "f0f0ec"
+  ]
+ },
+ "df6f5aa1": {
+  "floors": 1,
+  "kind": "institucional",
+  "color": "f0f0f0",
+  "nota": "Villa Lobos O, nº 1229: clube de muro branco e azul"
+ },
+ "cc1a6ebd": {
+  "floors": 14,
+  "kind": "comercio",
+  "color": "3e6f9e",
+  "nota": "Villa Lobos O: torre de escritórios de vidro azul",
+  "terreo": "vidro"
+ },
+ "1756c080": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3a3a"
+ },
+ "52b933b2": {
+  "floors": 25,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f2f2ee",
+  "nota": "Villa Lobos L, nº 620: torres brancas de varandas",
+  "muro": [
+   "grade",
+   2.2,
+   "e8e8e8"
+  ]
+ },
+ "bf46a4d8": {
+  "floors": 25,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f2f2ee"
+ },
+ "c3263d46": {
+  "floors": 16,
+  "kind": "apto",
+  "seed": 51,
+  "color": "e8e4d0",
+  "nota": "Villa Lobos O, nº 620: torre bege de faixas",
+  "muro": [
+   "muro",
+   2.5,
+   "c8ccb0"
+  ]
+ },
+ "5a7f4e51": {
+  "floors": 22,
+  "kind": "apto",
+  "seed": 78,
+  "color": "eadfcf"
+ },
+ "674aab04": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "6a6a6a",
+  "nota": "João Guilhermino L, nº 111: comércio cinza-escuro com estacionamento"
+ },
+ "d3772b96": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e0dccc",
+  "nota": "João Guilhermino O, nº 83: escritórios bege de 3 pav."
+ },
+ "99c076ac": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "3e6f9e",
+  "nota": "João Guilhermino L, nº 465: prédio de vidro azul",
+  "terreo": "vidro"
+ },
+ "5654adf2": {
+  "floors": 17,
+  "kind": "comercio",
+  "color": "2e4a6e",
+  "nota": "João Guilhermino O, nº 642: torre de vidro escuro",
+  "terreo": "vidro"
+ },
+ "29e7fe98": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8c4a8",
+  "nota": "João Guilhermino O, nº 653: lojas térreas"
+ },
+ "3427ca1a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0f0ec",
+  "nota": "Anchieta S, nº 39: casa comercial branca moderna",
+  "muro": [
+   "grade",
+   1.8,
+   "2b2b2b"
+  ]
+ },
+ "563767a9": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0eee8",
+  "nota": "Anchieta S, nº 561: escritório branco"
+ },
+ "ef55f278": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8a5a3a",
+  "nota": "restaurante de madeira"
+ },
+ "03b48d2d": {
+  "floors": 16,
+  "kind": "apto",
+  "seed": 1,
+  "color": "f0f0ec",
+  "nota": "Anchieta S, nº 815: torre branca"
+ },
+ "0fae16ea": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "b86a4a"
+ },
+ "18ec173a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f0f0ec",
+  "nota": "Anchieta S, nº 1059"
+ },
+ "fb578556": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8ab0c8"
+ },
+ "7901a07b": {
+  "floors": 2,
+  "kind": "casa",
+  "color": "f0f0ec",
+  "nota": "Anchieta, nº 1312: sobrado branco",
+  "muro": [
+   "muro",
+   1.6,
+   "e8e4dc"
+  ],
+  "terreo": "garagem"
+ },
+ "1551f372": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "c0402a"
+ },
+ "2fd61c54": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e0d8c8",
+  "nota": "Borba Gato N, nº 16: salão de eventos bege"
+ },
+ "591e11d1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e0d8c8"
+ },
+ "5cf76d48": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8d2c0",
+  "terreo": "vidro",
+  "nota": "Borba Gato N, nº 16: Espaço Casa Vista, caixa revestida de placas creme, térreo escuro, estacionamento na frente"
+ },
+ "d212472e": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b0603a",
+  "nota": "Borba Gato N, nº 320: prédio de tijolo aparente com estacionamento gradeado",
+  "muro": [
+   "grade",
+   2.0,
+   "2a2a2a"
+  ]
+ },
+ "11a7b1c7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "ececec",
+  "nota": "Borba Gato N, nº 390: prédio branco de telhado azul atrás do muro da arena"
+ },
+ "5f2e622a": {
+  "floors": 5,
+  "kind": "apto",
+  "seed": 1,
+  "color": "c8c8c4",
+  "nota": "Borba Gato N, nº 880: Residencial Esperanza, blocos cinza claros de 5 pav., muro e portão cinza",
+  "muro": [
+   "muro",
+   2.0,
+   "a8a8a4"
+  ]
+ },
+ "00617bc5": {
+  "floors": 5,
+  "kind": "apto",
+  "seed": 1,
+  "color": "c8c8c4",
+  "muro": [
+   "muro",
+   2.0,
+   "a8a8a4"
+  ],
+  "nota": "Borba Gato N, nº 880: Residencial Esperanza, blocos cinza claros de 5 pav., muro e portão cinza"
+ },
+ "2e84722c": {
+  "floors": 4,
+  "kind": "apto",
+  "color": "e0c878",
+  "muro": [
+   "grade",
+   2.0,
+   "2f6a3a"
+  ],
+  "nota": "Borba Gato N, nº 900-920: prédio amarelo de janelas em arco, grade verde"
+ },
+ "ae704a76": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "f0f0ec",
+  "muro": [
+   "grade",
+   1.8,
+   "2b2b2b"
+  ]
+ },
+ "d629b2f5": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0b898",
+  "terreo": "loja",
+  "toldo": "3a3a3a"
+ },
+ "_muros_rua": [
+  {
+   "rua": "Avenida Manoel Borba Gato",
+   "lado": "N",
+   "lon": [
+    -45.9008,
+    -45.8987
+   ],
+   "tipo": "muro",
+   "h": 1.1,
+   "cor": "9a9a94",
+   "nota": "mureta do mirante do Banhado"
+  },
+  {
+   "rua": "Avenida Manoel Borba Gato",
+   "lado": "N",
+   "lon": [
+    -45.9018,
+    -45.9008
+   ],
+   "tipo": "muro",
+   "h": 2.0,
+   "cor": "c8c8c0",
+   "nota": "muros de terreno vazio"
+  },
+  {
+   "rua": "Avenida Manoel Borba Gato",
+   "lado": "N",
+   "lon": [
+    -45.8985,
+    -45.8977
+   ],
+   "tipo": "muro",
+   "h": 2.4,
+   "cor": "3c3c3c",
+   "letreiros": [
+    [
+     "FUTEVÔLEI · VÔLEI · ESPAÇO FUNCIONAL",
+     "3c3c3c",
+     "ffffff"
+    ],
+    [
+     "arenapordosolsjc",
+     "3c3c3c",
+     "ffffff"
+    ]
+   ],
+   "nota": "muro da Arena Pôr do Sol"
+  },
+  {
+   "rua": "Avenida Manoel Borba Gato",
+   "lado": "N",
+   "lon": [
+    -45.8952,
+    -45.8947
+   ],
+   "tipo": "muro",
+   "h": 1.7,
+   "cor": "d8bc48",
+   "letreiros": [
+    [
+     "Fabiano Morciani",
+     "c02020",
+     "ffffff"
+    ]
+   ],
+   "nota": "muro amarelo da academia Fabiano Morciani (lote abaixo da rua)"
+  },
+  {
+   "rua": "Avenida Manoel Borba Gato",
+   "lado": "N",
+   "lon": [
+    -45.8947,
+    -45.8946
+   ],
+   "tipo": "grade",
+   "h": 1.7,
+   "cor": "b02828",
+   "nota": "portão vermelho da academia"
+  },
+  {
+   "rua": "Avenida Manoel Borba Gato",
+   "lado": "N",
+   "lon": [
+    -45.8946,
+    -45.8945
+   ],
+   "tipo": "muro",
+   "h": 1.7,
+   "cor": "d8bc48",
+   "nota": "muro amarelo (continuação)"
+  },
+  {
+   "rua": "Rua Luiz Antônio de Castro",
+   "lado": "S",
+   "lon": [
+    -45.9058,
+    -45.9042
+   ],
+   "tipo": "muro",
+   "h": 0.8,
+   "cor": "b4b4ae",
+   "nota": "mureta de placas de concreto com pilares brancos ao longo do canteiro da linha de transmissão (Street View ago/2025)"
+  },
+  {
+   "rua": "Rua Luiz Antônio de Castro",
+   "lado": "N",
+   "lon": [
+    -45.905,
+    -45.9042
+   ],
+   "tipo": "muro",
+   "h": 0.8,
+   "cor": "b4b4ae",
+   "nota": "mureta de placas de concreto com pilares brancos ao longo do canteiro da linha de transmissão (Street View ago/2025)"
+  }
+ ],
+ "_sem_letreiro": [
+  "Nakatani Dojo"
+ ],
+ "ea829508": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e8e0c8",
+  "abaixo": 3.0,
+  "letreiros": [],
+  "nota": "Borba Gato N, nº 128: Academia de Taekwondo Fabiano Morciani, abaixo do nível da rua atrás de muro amarelo"
+ },
+ "1438c82c": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d4d4d0",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "ARCANJO CASA",
+    "2b2b2b",
+    "d8d8d8"
+   ]
+  ],
+  "nota": "Borba Gato N, nº 38: loja cinza de térreo envidraçado, totem escuro"
+ },
+ "d6843b8a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcdcd8",
+  "toldo": "6a4a32",
+  "letreiros": [
+   [
+    "Guten Bier",
+    "dcdcd8",
+    "3a3a3a",
+    2.0
+   ]
+  ],
+  "nota": "Borba Gato N, nº 158: Guten Bier, fachada cinza clara com portas de madeira"
+ },
+ "2769f171": {
+  "floors": 4,
+  "kind": "apto",
+  "color": "e0c878",
+  "muro": [
+   "grade",
+   2.0,
+   "2f6a3a"
+  ],
+  "nota": "Borba Gato N, nº 900-920: prédio amarelo de janelas em arco, grade verde"
+ },
+ "3e431aea": {
+  "floors": 2,
+  "kind": "institucional",
+  "color": "f0f0ee",
+  "muro": [
+   "muro",
+   2.4,
+   "f0f0ee"
+  ],
+  "letreiros": [
+   [
+    "OPÇÃO",
+    "f0f0ee",
+    "e08020"
+   ]
+  ],
+  "nota": "Borba Gato S, nº 948: Colégio Opção, muro branco com faixas coloridas, portão roxo"
+ }
+}
