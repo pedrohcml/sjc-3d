@@ -488,7 +488,9 @@ function addSurf(surf, seg) {
 
 function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts = [], isl = []) {   // cut(x,z): ponto na divisa de chunk (pista continua no vizinho)
   const P = [], N = [], F = [], K = [], W = [];
-  const tri = (a, b, c, k, fac = [0, 0]) => {                      // triângulo com normal para cima/fora calculada
+  let RI = -1;                                                      // registro sendo desenhado
+  const tri = (a, b, c, k, fac = [0, 0]) => { k === 24 && RI >= 0 ? grass(a, b, c) : tri0(a, b, c, k, fac); };
+  const tri0 = (a, b, c, k, fac = [0, 0]) => {                      // triângulo com normal para cima/fora calculada
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
     let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const l = Math.hypot(...n) || 1, sn = Math.abs(n[1]) < 0.05 * l ? -0.45 * n[0] + 0.35 * n[2] : n[1];   // face em pé: frente para o sol (SUN_DIR), senão ela faz sombra em si mesma (chuvisco)
@@ -509,6 +511,20 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       const dx = bx - ax, dz = bz - az, t0 = ((c[0] - ax) * dx + (c[2] - az) * dz) / (dx * dx + dz * dz || 1), t = Math.max(0, Math.min(1, t0));
       if (flat && (e0 && t0 < 0 || e1 && t0 > 1)) continue;                        // ponta reta: a pista não existe além do fim do registro
       if (Math.hypot(ax + dx * t - c[0], az + dz * t - c[2]) < h - m && Math.abs(ay + (by - ay) * t - c[1]) < 1.5) return true; } return false; };
+  // grama do barranco que chega em outra pista passa por baixo do asfalto dela (cortar abriria vão); junto da borda da própria
+  // pista vira rampa de asfalto entre as duas cotas
+  const grass = (a, b, c) => {
+    const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), S = Math.min(24, Math.max(1, Math.ceil(Math.max(len(a, b), len(b, c), len(c, a)) / 0.8)));
+    let any = false;
+    const V = [], at = (i, j) => { const u = i / S, v = j / S, w = 1 - u - v, p = [0, 1, 2].map(d => a[d] * w + b[d] * u + c[d] * v); let top = null, own = false, deep = false;
+      for (const [ax, ay, az, bx, by, bz, h, ri] of SG.get(sgk(p[0], p[2])) || []) { const dx = bx - ax, dz = bz - az, t0 = ((p[0] - ax) * dx + (p[2] - az) * dz) / (dx * dx + dz * dz || 1), t = Math.max(0, Math.min(1, t0)), d = Math.hypot(ax + dx * t - p[0], az + dz * t - p[2]), y = ay + (by - ay) * t;
+        if (ri === RI && d < h - 0.4) deep = true; if (ri === RI && Math.abs(d - h) < 0.1 && Math.abs(t0 - 0.5) < 0.52) own = true; else if (d < (ri === RI ? h - 0.1 : h + 0.1) && Math.abs(y - p[1]) < 1.5 && (top === null || y < top)) top = y; }
+      const s = (!own || deep) && top !== null && p[1] > top - 0.06; if (s) { p[1] = top - 0.06; any = true; } return [p, s ? 1 : own ? 2 : 0]; };
+    for (let i = 0; i <= S; i++) { V.push([]); for (let j = 0; j <= S - i; j++) V[i].push(at(i, j)); }
+    if (!any) return tri0(a, b, c, 24);
+    const put = (p, q, r) => { const n = p[1] + '' + q[1] + r[1]; if (n === '111') return; tri0(p[0], q[0], r[0], n.includes('1') && n.includes('2') ? 25 : 24, n.includes('1') && n.includes('2') ? [0.5, 0] : undefined); };
+    for (let i = 0; i < S; i++) for (let j = 0; j < S - i; j++) { put(V[i][j], V[i + 1][j], V[i][j + 1]); if (j < S - i - 1) put(V[i + 1][j], V[i + 1][j + 1], V[i][j + 1]); }
+  };
   const MID = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const into = (p, q, r, me, flat = false) => onOther(cen(p, q, r), me, 0.15, flat) || onOther(MID(p, q), me, 1, flat) || onOther(MID(q, r), me, 1, flat) || onOther(MID(r, p), me, 1, flat);   // triângulo de grama entrando na pista vizinha
   const LOST = new Set();                                           // 'registro,lado,trecho' com talude descartado sobre outra pista: buildBridges fecha com piso ou mureta
@@ -585,7 +601,6 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       }
     }
   }
-  let RI = -1;
   const ends = [];                                                  // pontas de pista no chão (aterro que continua noutra via não leva tampa)
   for (const [, , fl, , q] of list) if (!(fl & 1) && q.length > 5) ends.push([q[0], q[2]], [q[q.length - 3], q[q.length - 1]]);
   const abut = [];                                                  // cabeceira em aterro (2048): talude e cones de streetscape já fecham
@@ -685,10 +700,10 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
         const p = E[i], q = E[i + 1], hp = hgt(p[0], p[2]), hq = hgt(q[0], q[2]);
         const gr = tal && tal.some((v, j) => j && (j - 1) % 4 === k * 2 && v > 0);   // lado com talude no resto do trecho: o degrau também é de grama, sem alternar com concreto
         if (p[1] - hp < 0.25 && q[1] - hq < 0.25) continue;
-        const tx = q[0] - p[0], tz = q[2] - p[2], l = Math.hypot(tx, tz) || 1, o = [tz / l * sg, 0, -tx / l * sg];
+        const tx = q[0] - p[0], tz = q[2] - p[2], l = Math.hypot(tx, tz) || 1, o = [tz / l * sg, 0, -tx / l * sg], kd = onOther(MID(p, q), RI, 0.1) ? 25 : gr ? 24 : 22;   // borda dentro de outra pista: degrau de asfalto
         const pb = [p[0], Math.min(hp, p[1]) - 0.3, p[2]], qb = [q[0], Math.min(hq, q[1]) - 0.3, q[2]];
         for (const v of sg > 0 ? [p, q, pb, q, qb, pb] : [p, pb, q, q, pb, qb])   // frente para fora (ao contrário o material descarta a face)
-          { P.push(...v); N.push(...o); F.push(v[0], v[2]); K.push(gr ? 24 : 22); W.push(1); }
+          { P.push(...v); N.push(...o); F.push(v[0], v[2]); K.push(kd); W.push(1); }
       }
     }
     // tampa das pontas do aterro: seção da pista até o chão e o fim de cada talude (sem vão para ver através). Onde a pista
@@ -700,7 +715,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       const l = L[j], r = R[j], hl = hgt(l[0], l[2]), hr = hgt(r[0], r[2]);
       if (l[1] - hl < 1.0 && r[1] - hr < 1.0) continue;              // só aterro de verdade (rua comum fica ~0,1-0,6 m acima da grade)
       const gl = [l[0], Math.min(hl, l[1]) - 0.3, l[2]], gr = [r[0], Math.min(hr, r[1]) - 0.3, r[2]];
-      tri(l, r, gr, 27); tri(l, gr, gl, 27);
+      const inn = onOther(MID(l, r), RI, 0.3); tri(l, r, gr, inn ? 25 : 27, [0.5, 0]); tri(l, gr, gl, inn ? 25 : 27, [0.5, 0]);   // dentro de outra pista: degrau de asfalto
       if (!tal) continue;
       const o = tal[0];
       for (const [k, E] of [[0, l], [1, r]]) {

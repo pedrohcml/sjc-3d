@@ -2339,6 +2339,7 @@ img.save(OUT / "ground.jpg", quality=88)
 MASK.tofile(OUT / "mask.bin")
 ((FH - FMIN) * 2).round().astype("<u2").tofile(OUT / "far.bin")
 import remates; log("remates", remates.aplica({tuple(map(int, str(k_).split("_"))): c_ for k_, c_ in chunks.items()}, VIAS, ground))
+import livra; log("livra", livra.aplica(chunks))                       # torre e canto de prédio em cima do asfalto
 # vizinhas de outro chunk perto de via erguida/ponte: o cliente enxerga a pista do lado na divisa (muro não atravessa, emenda sem quina)
 _gs, _gi = [], []
 for k, v in chunks.items():

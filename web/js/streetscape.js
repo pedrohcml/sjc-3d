@@ -3,6 +3,7 @@
 import * as THREE from './three.js';
 import { toon } from './materials.js';
 import { share } from './pack.js';
+import { nearCrossing } from './markings.js';
 
 const SIDEWALK = { 2: 3.2, 3: 3.0, 4: 2.8, 5: 2.2, 6: 2.0, 7: 2.0, 15: 2.0 };   // classe -> largura (m)
 const POLE_EVERY = 34, CELL = 10;
@@ -16,8 +17,8 @@ function roadIndex(list, flat = false) {   // flat: ponta reta no fim do registr
     for (let k = 0; k + 5 < xyz.length; k += 3) {
       const ax = xyz[k], az = xyz[k + 2], bx = xyz[k + 3], bz = xyz[k + 5], dx = bx - ax, dz = bz - az;
       const seg = { ax, az, dx, dz, l2: dx * dx + dz * dz || 1, hw: w / 2, id, nid, y: Math.max(xyz[k + 1], xyz[k + 4]), e0: k === 0, e1: k + 8 >= xyz.length };
-      const cells = new Set();                                       // células das duas pontas e as 8 em volta: a consulta olha uma célula só
-      for (const [x, z] of [[ax, az], [bx, bz]]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) cells.add(key(Math.floor(x / CELL) + i, Math.floor(z / CELL) + j));
+      const cells = new Set(), S = Math.max(1, Math.ceil(Math.hypot(dx, dz) / CELL));   // células do trecho todo e as 8 em volta: a consulta olha uma célula só
+      for (let s = 0; s <= S; s++) for (const [x, z] of [[ax + dx * s / S, az + dz * s / S]]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) cells.add(key(Math.floor(x / CELL) + i, Math.floor(z / CELL) + j));
       for (const c of cells) { const a = g.get(c); if (a) a.push(seg); else g.set(c, [seg]); }
     }
   });
@@ -100,7 +101,7 @@ export function buildStreetscape(list, ground, bm = [], ghosts = [], lost = null
           const tl = Math.hypot(tx, tz) || 1;
           const px = tz / tl, pz = -tx / tl, x = xyz[i * 3] + px * (hw + 0.45), z = xyz[i * 3 + 2] + pz * (hw + 0.45);
           const y = xyz[i * 3 + 1] + 0.15;                           // pé na calçada (pista erguida: não afunda no terreno)
-          if (slab(x, y, z) || noPiso(x, y, z) || onOther(x, z, id, 0.3) || onOther(x, z, id, 2.5, false, y + 1)) { prev = null; continue; }   // nem colado no muro/tabuleiro de pista mais alta
+          if (slab(x, y, z) || noPiso(x, y, z) || onOther(x, z, id, 0.3) || onOther(x, z, -1, -0.1) || onOther(x, z, id, 2.5, false, y + 1)) { prev = null; continue; }   // nem colado no muro/tabuleiro de pista mais alta
           poles.push([x, y, z, Math.atan2(-px, -pz)]);   // braço aponta para a rua
           if (prev) for (const h of [7.9, 8.1, 7.4]) wires.push(prev[0], prev[1] + h, prev[2], x, y + h, z);
           prev = [x, y, z];
@@ -228,6 +229,32 @@ const PROF_VIA = [[0, -1.4], [0, 0.95], [-0.2, 0.95], [-0.3, 0.3], [-0.42, 0.08]
 const PROF_PAS = [[0, -0.6], [0, 0.15], [-0.15, 0.15], [-0.15, 0]];
 const RAILS = [[0.2, 0.05], [0.55, 0.04], [1.08, 0.06]];               // gradil: altura, espessura
 const FENCE = [[1.6, 0.05], [2.35, 0.06]];                             // alambrado sobre a New Jersey (Komorek)
+// linha do canteiro central (defensa, mureta, grama) sem invadir pista: centrada entre as bordas internas das duas pistas e
+// interrompida onde outra rua cruza e nas faixas de pedestre. Devolve os pedaços livres, como [x, y, z, ...]
+function freeLine(q, all) {
+  const P = []; for (let k = 0; k + 5 < q.length; k += 3) { const L = Math.hypot(q[k + 3] - q[k], q[k + 5] - q[k + 2]), S = Math.max(1, Math.ceil(L)); for (let s = k ? 1 : 0; s <= S; s++) P.push([0, 1, 2].map(d => q[k + d] + (q[k + 3 + d] - q[k + d]) * s / S)); }
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
+  const R = []; for (const [cls, w, , , xyz] of all) if (cls <= 8 || cls === 15) for (let k = 0; k + 5 < xyz.length; k += 3) { const a = xyz.slice(k, k + 6), m = w / 2 + 6;
+    if (Math.max(a[0], a[3]) > x0 - m && Math.min(a[0], a[3]) < x1 + m && Math.max(a[2], a[5]) > z0 - m && Math.min(a[2], a[5]) < z1 + m) R.push([...a, w / 2]); }
+  const shift = [], cross = P.map((p, i) => { const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, P.length - 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, tx = (b[0] - a[0]) / l, tz = (b[2] - a[2]) / l;
+    let lo = -Infinity, hi = Infinity, c = false;                       // bordas internas à direita e à esquerda, em metros à esquerda da linha
+    for (const [ax, ay, az, bx, by, bz, hw] of R) { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 0.05) continue; const t = ((p[0] - ax) * dx + (p[2] - az) * dz) / (L * L); if (t < 0 || t > 1 || Math.abs(ay + (by - ay) * t - p[1]) > 1.5) continue;
+      const u = (ax + dx * t - p[0]) * tz - (az + dz * t - p[2]) * tx, par = Math.abs(tx * dx + tz * dz) / L > 0.9;
+      if (!par) { if (Math.hypot(ax + dx * t - p[0], az + dz * t - p[2]) < hw - 0.3) c = true; }
+      else if (u > 0) hi = Math.min(hi, u - hw); else lo = Math.max(lo, u + hw); }
+    const u = hi < 6 && lo > -6 ? Math.max(-2.5, Math.min(2.5, (hi + lo) / 2)) : hi < 0.3 && lo < -6 ? hi - 0.3 : lo > -0.3 && hi > 6 ? lo + 0.3 : 0;
+    shift.push([u, tz, -tx, Math.max(u - hi, lo - u)]);                  // último: quanto ainda entra no asfalto
+    return c || shift[i][3] > 1.6; });
+  const cut = P.map((p, i) => cross.slice(Math.max(0, i - 6), i + 7).some(Boolean) || nearCrossing(p[0], p[2], 3.5));   // 6 m: faixa e retenção
+  for (const I of [P.map((_, i) => i), P.map((_, i) => P.length - 1 - i)]) { let n = 0; for (const i of I) n = cut[i] ? 0 : n < 0 ? n : shift[i][3] > 0.5 && n < 25 ? (cut[i] = true, n + 1) : -1; }   // ponta que avança onde as pistas se juntam
+  const out = [[]];
+  P.forEach((p, i) => {
+    if (cut[i]) { if (out.at(-1).length) out.push([]); return; }
+    let s = 0, n = 0; for (let k = Math.max(0, i - 10); k <= Math.min(P.length - 1, i + 10); k++) { s += shift[k][0]; n++; }
+    out.at(-1).push(p[0] + shift[i][1] * s / n, p[1], p[2] + shift[i][2] * s / n); });
+  return out.filter(o => o.length >= 9).map(o => { const d = [...o.slice(0, 3)]; for (let k = 3; k + 3 < o.length; k += 3) if (k / 3 % 4 === 0) d.push(o[k], o[k + 1], o[k + 2]); return d.concat(o.slice(-3)); });   // volta a trechos de 4 m
+}
+
 export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], all = list, lost = new Set(), bc = [], ln = []) {   // lost: 'registro,lado,trecho' com talude descartado (buildRoads)
     // walls: [ax,az,bx,bz,ya,yb]* p/ colisão
   const P = [], N = [], F = [], K = [], W = [];
@@ -353,7 +380,9 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
             (walls.floor ||= []).push([...at(i, sd, g / 2, 0), ...at(i + 1, sd, g / 2, 0), g / 2 + 0.3, 1]);
           } else {
             const e0 = edge(0.02), e1 = edge(0.98), h = (f, o) => { const p = pt(f, o + 0.3); return Math.max(0, p[1] - hgt(p[0], p[2])); };
-            if (e > 0.1) quad(at(i, sd, -0.1, -0.04), at(i + 1, sd, -0.1, -0.04), at(i + 1, sd, e1, e > so ? -0.04 : 0.1), at(i, sd, e0, e > so ? -0.04 : 0.1), e > so ? 25 : 24, [0, 1, 0]);   // piso até a mureta (sob a calçada do build, onde ela foi recortada)
+            const over = pt(0.5, Math.max(e1, 0.6) / 2), on = e > 0.1 && idx(over[0], over[2], me, 0, false, over[1] - 1.5, over[1] + 1.5);   // embaixo já é outra pista: só o degrau, sem piso por cima dela
+            if (on) quad(at(i, sd, 0, -1.2), at(i + 1, sd, 0, -1.2), at(i + 1, sd, 0, -0.01), at(i, sd, 0, -0.01), 25, [O[i][0] * sd, 0, O[i][1] * sd]);
+            else if (e > 0.1) quad(at(i, sd, -0.1, -0.04), at(i + 1, sd, -0.1, -0.04), at(i + 1, sd, e1, e > so ? -0.04 : 0.1), at(i, sd, e0, e > so ? -0.04 : 0.1), e > so ? 25 : 24, [0, 1, 0]);   // piso até a mureta (sob a calçada do build, onde ela foi recortada)
             wallSeg(i, sd, e0, h(0, e0), h(1, e1), e1, true);
             if (dr > 1.5) need[sd > 0 ? 0 : 1][i0] = 1;
           }
@@ -390,7 +419,7 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
       }
       if (br[2] & 2048) continue;
       for (let q = 0; q < K; q++) { const a = pt(q / K), b = pt((q + 1) / K), ga = Math.min(hgt(a[0], a[2]), a[1]) - 0.4, gb = Math.min(hgt(b[0], b[2]), b[1]) - 0.4;
-        quad([a[0], ga, a[2]], [b[0], gb, b[2]], b, a, 27, out); }
+        quad([a[0], ga, a[2]], [b[0], gb, b[2]], b, a, onX(C[e][0], C[e][2], meX, -0.5, false, C[e][1] - 1.5, C[e][1] - 0.02) ? 25 : 27, out); }
     }
     if (!(fl & 5)) {                                                  // via no chão: fecha degraus ao lado; defensa onde o Street View mostra ou a queda pede
       for (let i = 0; i < n - 1; i++) for (const sd of [1, -1]) { expose(i, sd); if (fl & (sd > 0 ? 256 : 512)) need[sd > 0 ? 0 : 1][i] = 1; }
@@ -517,7 +546,8 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
     for (let s = 0; s < L; s += 2) { const f = s / L; box(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 0.9, a[2] + (b[2] - a[2]) * f, 0.12, 1.65, 0.08, r, 23); }
     walls.push(a[0], a[2], b[0], b[2], a[1], b[1]);
   };
-  for (const [tipo, alt, ...q] of ln) for (let k = 0; k + 5 < q.length; k += 3) {   // linhas vistas no Street View: 0 defensa, 1 muro baixo de blocos
+  const lines = ln.flatMap(([tipo, alt, ...q]) => freeLine(q, all).map(p => [tipo, alt, ...p]));
+  for (const [tipo, alt, ...q] of lines) for (let k = 0; k + 5 < q.length; k += 3) {   // linhas vistas no Street View: 0 defensa, 1 muro baixo de blocos
     const a = q.slice(k, k + 3), b = q.slice(k + 3, k + 6), L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
     if (tipo > 1) { const u = [(b[2] - a[2]) / L * 0.6, (a[0] - b[0]) / L * 0.6], g = (p, w) => [p[0] + u[0] * w, p[1] + 0.08, p[2] + u[1] * w]; quad(g(a, 1), g(b, 1), g(b, -1), g(a, -1), 24, [0, 1, 0]); }   // canteiro estreito de grama
     if (tipo !== 1) { if (tipo < 3) lineRail(a, b); continue; }
@@ -536,9 +566,10 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
       A.push(a); B.push(b); M.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]); U.push([(b[0] - a[0]) / l, (b[2] - a[2]) / l]);
     }
     for (let i = 0; i < m - 1; i++) {
+      { const x = (M[i][0] + M[i + 1][0]) / 2, y = (M[i][1] + M[i + 1][1]) / 2, z = (M[i][2] + M[i + 1][2]) / 2; if (tipo > 1 && (onFlat || (onFlat = roadIndex(all, true)))(x, z, -1, -0.9, false, y - 0.8, y + 0.8)) continue; }   // canteiro sobre asfalto: outra pista cruza ali
       const dn = (p, h) => [p[0], p[1] + h, p[2]];
       quad(dn(A[i], 0.01), dn(A[i + 1], 0.01), dn(B[i + 1], 0.01), dn(B[i], 0.01), top, [0, 1, 0]);   // topo em asfalto (Street View: pistas coladas, só a New Jersey no meio)
-      const w = (k, sd, h) => { const p = sd > 0 ? B[k] : A[k]; return [p[0] + U[k][0] * sd * 1.5, p[1] + h, p[2] + U[k][1] * sd * 1.5]; };   // aba sob a borda das pistas: curva não deixa fresta
+      const w = (k, sd, h) => { const p = sd > 0 ? B[k] : A[k]; const o = tipo > 1 ? 0.5 : 1.5; return [p[0] + U[k][0] * sd * o, p[1] + h - (tipo > 1 ? 0.1 : 0), p[2] + U[k][1] * sd * o]; };   // aba sob a borda das pistas: curva não deixa fresta
       const fw = (k, sd, g) => { const p = w(k, sd, -0.06), l = Math.hypot(M[i + 1][0] - M[i][0], M[i + 1][2] - M[i][2]) || 1; return [p[0] + (M[i + 1][0] - M[i][0]) / l * g, p[1], p[2] + (M[i + 1][2] - M[i][2]) / l * g]; };   // 0,8 m a mais em cada ponta: emenda em curva não deixa fresta
       const g0 = i || tipo > 1 ? 0 : -0.8, g1 = i < m - 2 || tipo > 1 ? 0 : 0.8;
       quad(fw(i, -1, g0), fw(i + 1, -1, g1), fw(i + 1, 1, g1), fw(i, 1, g0), top, [0, 1, 0]);

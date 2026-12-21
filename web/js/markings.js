@@ -11,6 +11,7 @@ const isRamp = r => r[0] <= 4 && r[1] < 6;                     // alça: 1 faixa
 const CELL = 8, key = (x, z) => (Math.floor(x / CELL) + 5000) * 20000 + Math.floor(z / CELL) + 5000;
 
 // ---------------------------------------------------------------- pontos reais
+export const nearCrossing = (x, z, R) => pts('c', x, z, R).length > 0;
 const near = { c: new Map(), s: new Map() };                     // travessias, semáforos: célula de 40 m -> [[x, z]]
 const nk = (x, z) => Math.floor(x / 40) + ',' + Math.floor(z / 40);
 let RINGS = [];                                                 // rotatórias [x, z, raio]
