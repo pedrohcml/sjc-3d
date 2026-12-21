@@ -12,8 +12,10 @@ const CELL = 8, key = (x, z) => (Math.floor(x / CELL) + 5000) * 20000 + Math.flo
 // ---------------------------------------------------------------- pontos reais
 const near = { c: new Map(), s: new Map() };                     // travessias, semáforos: célula de 40 m -> [[x, z]]
 const nk = (x, z) => Math.floor(x / 40) + ',' + Math.floor(z / 40);
+let RINGS = [];                                                 // rotatórias [x, z, raio]
 export async function loadSignals() {
   const d = await (await fetch('data/sinais.json')).json();
+  for (let i = 0; i < d.r.length; i += 3) RINGS.push(d.r.slice(i, i + 3));
   for (const k of ['c', 's']) for (let i = 0; i < d[k].length; i += 2) { const q = nk(d[k][i], d[k][i + 1]); (near[k].get(q) || near[k].set(q, []).get(q)).push([d[k][i], d[k][i + 1]]); }
 }
 function pts(kind, x, z, r) {
@@ -50,10 +52,19 @@ function chains(list, ghosts) {
   return out;
 }
 
+// anel de rotatória: mão única e preferência sobre toda entrada
+function isRing(c) {
+  const m = c.p[c.p.length >> 1];
+  for (const [x, z, r] of RINGS) { if (Math.hypot(m[0] - x, m[2] - z) > r * 1.6 + 4) continue;
+    let on = 0, all = 0; for (let i = 1; i < c.p.length; i++) { const a = c.p[i - 1], b = c.p[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]); all += l; if (Math.abs(Math.hypot((a[0] + b[0]) / 2 - x, (a[2] + b[2]) / 2 - z) - r) < r * 0.2 + 0.5) on += l; }
+    if (on > all * 0.7) return true; }
+  return false;
+}
+
 function prepare(cs) {
   const E = new Map(), ek = (x, z) => Math.round(x) + ',' + Math.round(z);
   cs.forEach((c, i) => { const n = c.p.length;
-    c.id = i; c.hw = c.w / 2; c.rank = c.cls + (c.ramp ? 4.5 : 0); c.imp = c.rank + (c.nid < 0 ? 0.9 : c.nid / 1e4);
+    c.id = i; c.hw = c.w / 2; c.ring = isRing(c); if (c.ring) c.one = true; c.rank = c.ring ? -1 : c.cls + (c.ramp ? 4.5 : 0); c.imp = c.rank + (c.nid < 0 ? 0.9 : c.nid / 1e4);
     for (const [e, a, b] of [[0, 0, 1], [1, n - 1, n - 2]]) { const k = ek(c.p[a][0], c.p[a][2]); (E.get(k) || E.set(k, []).get(k)).push([c, e, c.p[a], c.p[b]]); } });
   for (const c of cs) {
     const n = c.p.length; c.S = [0]; c.nx = []; c.nz = []; c.cont = [];
@@ -171,7 +182,10 @@ export function buildMarkings(list, ghosts = [], med = []) {
         A = B;
       }
     };
-    const line = (s0, s1, u, wd, kind) => strip(s0, s1, u - wd / 2, u + wd / 2, kind);
+    const line = (s0, s1, u, wd, kind) => {
+      const [T, on] = kind === K.dash ? [6, 2.52] : kind === K.dashFast ? [12, 4.56] : [0, 0];   // mesmos traços do shader
+      if (T) { const f = s0 % T, g = s1 % T; if (f < on && on - f < 1) s0 += on - f; if (g < 1) s1 -= g; }   // sem ponta de traço menor que 1 m
+      strip(s0, s1, u - wd / 2, u + wd / 2, kind); };
     const decal = (s, u, lw, ll, cell, dir) => {                      // figura do atlas (4 colunas) lida por quem vai no sentido dir
       const p = pos(me, s, u); if (!p.own) return;
       const v = (ds, du) => { const q = pos(me, s + ds * dir, u + du * dir); return isBusy(Math.max(0, Math.min(len, s))) ? lift(q) : q; };
@@ -187,7 +201,7 @@ export function buildMarkings(list, ghosts = [], med = []) {
     const nl = Math.max(1, Math.round((eL - eR) / (fast ? 3.6 : 3.1)));   // linhas de bordo, nº de faixas
     // ---- cruzamentos: 3 = rua mais importante atravessa, 2 = só ruas menores, 1 = junção em ângulo raso (alça)
     const drives = cls !== 8 && cls !== 15;
-    const X = drives ? runs(len, s => {
+    const X = drives && !me.ring ? runs(len, s => {
       if (!isBusy(s)) return 0;
       let v = 0; const minor = [false, false];
       for (const u of [-hw * 0.8, -Math.min(1, hw / 2), Math.min(1, hw / 2), hw * 0.8]) {
@@ -255,14 +269,14 @@ export function buildMarkings(list, ghosts = [], med = []) {
     });
 
     // ---- linhas ao longo da via
-    const free = minus([0, len], holes).filter(([a, b]) => b - a > 3 || b - a > len - 0.2);   // sem cotoco de linha no miolo do cruzamento
+    const free = minus([0, len], holes).filter(([a, b]) => b - a > 5 || b - a > len - 0.2);   // sem cotoco de linha no miolo do cruzamento
     const lanes = n => { for (let k = 1; k < n; k++) for (const [a, b] of free) {
       const u = eR + (eL - eR) * k / n, st = stops.filter(([s, d]) => d > 0 && Math.abs(s - b) < 1).length ? Math.max(a, b - 15) : b;
       line(a, st, u, 0.14, fast ? K.dashFast : K.dash); line(st, b, u, 0.14, K.white); } };
     if (cls <= 4 && !me.ramp) {
       if (one) { lanes(nl); if (tw) for (const [a, b] of free) if (tw.wall) line(a, b, tw.d > 0 ? eL : eR, 0.14, K.white); else if (tw.dot < 0) line(a, b, tw.d / 2 - Math.sign(tw.d) * 0.15, 0.13, K.yellow); else if (tw.d > 0) line(a, b, eL, 0.14, K.dash); }
       else for (const [a, b] of free) { line(a, b, 0.15, 0.13, K.yellow); line(a, b, -0.15, 0.13, K.yellow); }
-    } else if ((cls === 5 || cls === 6) && one && w >= 6) lanes(2);
+    } else if ((cls === 5 || cls === 6) && one && !me.ring && w >= 6) lanes(2);
     else if (cls >= 5 && cls <= 7 && !one)                                // rua local: a dupla amarela só aparece na chegada do PARE
       for (const [s, d] of stops) for (const [a, b] of free) if (s >= a - 0.1 && s <= b + 0.1) { const q = d > 0 ? [Math.max(a, s - 14), s] : [s, Math.min(b, s + 14)]; line(...q, 0.13, 0.11, K.yellow); line(...q, -0.13, 0.11, K.yellow); }
     // bordas: sarjeta em toda rua, linha branca de bordo nas vias principais; somem onde outra pista entra
