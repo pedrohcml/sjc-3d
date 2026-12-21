@@ -1,24 +1,26 @@
 // Jogador em 3ª pessoa (a pé e de carro), câmera, HUD, mapa com teleporte.
 import * as THREE from 'three';
 import { World } from './world.js';
+import { NOISE } from './materials.js';
 import { addLandmarks } from './landmarks.js';
 import { addWater } from './water.js';
+import { makePerson, makeCar } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;                       // PCF com raio (abaixo): borda macia, sem escadinha em encosta rasante
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;                    // cores vivas, sem o desbotado do ACES
 document.body.appendChild(renderer.domElement);
 
-const HAZE = 0xb9c7d3;
+const HAZE = 0xcfe6f2;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8fb4d9);
+scene.background = new THREE.Color(0x7cc4ee);
 scene.fog = new THREE.Fog(HAZE, 900, 8000);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 90000);
-scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 1.6));
-const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+scene.add(new THREE.HemisphereLight(0xd6e8ff, 0xb8ac98, 2.1));
+const sun = new THREE.DirectionalLight(0xfff0cf, 2.2);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 800 });
@@ -28,53 +30,26 @@ sun.shadow.radius = 4; sun.shadow.blurSamples = 8;                              
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
 
-// céu: gradiente simples
+// céu: gradiente + nuvens fofas chapadas em dois tons
 const sky = new THREE.Mesh(new THREE.SphereGeometry(80000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x4f86c6) }, bot: { value: new THREE.Color(HAZE) } },
+  uniforms: { top: { value: new THREE.Color(0x2f8fe0) }, bot: { value: new THREE.Color(HAZE) } },
   vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 top, bot; varying vec3 p; void main(){ gl_FragColor = vec4(mix(bot, top, pow(max(p.y,0.),0.6)),1.); }',
+  fragmentShader: `uniform vec3 top, bot; varying vec3 p; ${NOISE}
+    float puff(vec2 q){ return vnoise(q) * 0.55 + vnoise(q * 2.3 + 9.0) * 0.3 + vnoise(q * 5.1 + 3.0) * 0.15; }
+    void main(){
+      vec3 c = mix(bot, top, pow(max(p.y, 0.), 0.55));
+      if (p.y > 0.02) {
+        vec2 q = p.xz / (p.y + 0.22) * 2.1 + 4.0;
+        float d = puff(q), e = puff(q + vec2(-0.16, 0.12)), m = smoothstep(0.56, 0.59, d) * smoothstep(0.02, 0.12, p.y);
+        c = mix(c, mix(vec3(0.74, 0.86, 0.96), vec3(1.0), smoothstep(-0.02, 0.03, d - e + 0.02)), m * 0.94);
+      }
+      gl_FragColor = vec4(c, 1.); }`,
 }));
 scene.add(sky);
 
 const ui = (id) => document.getElementById(id);
 const world = new World(scene);
-
-// ---------------------------------------------------------------- modelos
-function makePerson() {
-  const g = new THREE.Group(), skin = new THREE.MeshLambertMaterial({ color: 0xc68e62 });
-  const shirt = new THREE.MeshLambertMaterial({ color: 0x2f6db5 }), pants = new THREE.MeshLambertMaterial({ color: 0x2b2f3a });
-  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-  box(0.5, 0.6, 0.28, shirt, 0, 1.15, 0);
-  box(0.26, 0.28, 0.26, skin, 0, 1.6, 0);
-  const legs = [box(0.2, 0.8, 0.22, pants, -0.13, 0.4, 0), box(0.2, 0.8, 0.22, pants, 0.13, 0.4, 0)];
-  const arms = [box(0.14, 0.6, 0.16, shirt, -0.34, 1.15, 0), box(0.14, 0.6, 0.16, shirt, 0.34, 1.15, 0)];
-  legs.forEach(l => l.geometry.translate(0, -0.4, 0)); legs.forEach(l => l.position.y = 0.8);
-  arms.forEach(a => a.geometry.translate(0, -0.3, 0)); arms.forEach(a => a.position.y = 1.45);
-  g.userData = { legs, arms };
-  return g;
-}
-
-function makeCar() {
-  const g = new THREE.Group();
-  const paint = new THREE.MeshLambertMaterial({ color: 0xc0c4c8 });
-  const glass = new THREE.MeshLambertMaterial({ color: 0x1c2630 });
-  const tire = new THREE.MeshLambertMaterial({ color: 0x151515 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.6, 4.1), paint); body.position.y = 0.65;
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.55, 2.1), glass); cab.position.set(0, 1.2, -0.15);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 1.9), paint); roof.position.set(0, 1.5, -0.2);
-  g.add(body, cab, roof);
-  const lights = (z, c) => { for (const x of [-0.6, 0.6]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.15, 0.05), new THREE.MeshBasicMaterial({ color: c })); l.position.set(x, 0.75, z); g.add(l); } };
-  lights(2.06, 0xfff6d0); lights(-2.06, 0xc01010);
-  const wheels = [];
-  for (const [x, z] of [[-0.85, 1.35], [0.85, 1.35], [-0.85, -1.3], [0.85, -1.3]]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 14), tire);
-    w.rotation.z = Math.PI / 2; w.position.set(x, 0.33, z); g.add(w); wheels.push(w);
-  }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  g.userData.wheels = wheels;
-  return g;
-}
 
 // ---------------------------------------------------------------- estado
 const person = makePerson(), car = makeCar();

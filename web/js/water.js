@@ -1,11 +1,11 @@
 // Lâmina d'água de rios, córregos e lagos (data/water.json, gerado pelo build/agua.py).
 // rib: [largura, x,y,z, ...] (eixo do córrego); pol: {o: [x,y,z,...], h: [[...]]} (Paraíba, lagos; y por vértice)
 import * as THREE from 'three';
-import { upLit } from './materials.js';
+import { upLit, toon } from './materials.js';
 
 const MAT = new THREE.MeshPhongMaterial({ color: 0x5b6150, specular: 0x8a9aa0, shininess: 60, side: THREE.DoubleSide });
 
-const CAN = upLit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+const CAN = upLit(toon({ vertexColors: true, side: THREE.DoubleSide }));
 
 // vala aberta conferida no Street View (AGUA.can): fundo de pedra, taludes de grama 1:1,5, lâmina d'água e testeiras nas pontas;
 // o terreno é recortado só dentro dela (world.cut), e a borda de cima pega a cota do próprio terreno (sem degrau nem vão)

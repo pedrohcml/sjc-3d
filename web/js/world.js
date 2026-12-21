@@ -1,8 +1,12 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
 import * as THREE from 'three';
-import { buildingMaterial, roadMaterial } from './materials.js';
+import { buildingMaterial, roadMaterial, toon, NOISE } from './materials.js';
 import { buildStreetscape, buildSidewalks, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
 import { buildSigns } from './signs.js';
+import { buildBuildings, buildDetails } from './buildings.js';
+import { buildMarkings, loadSignals } from './markings.js';
+const MARK_R = 1300;                    // pintura das pistas: montada quando o chunk entra neste raio
+const DET_R = 900;                     // sacadas, caixas d'água, antenas
 const SIGN_R = 650, SIGN_DROP = 850;   // placas/letreiros só perto do jogador (atlas de texto por chunk)
 
 const LOAD_R = 2400, DROP_R = 3000, GRID = 25;
@@ -25,26 +29,36 @@ export class World {
     this.h = new Uint16Array(await (await get('data/height.bin')).arrayBuffer());
     this.mask = new Uint8Array(await (await get('data/mask.bin')).arrayBuffer());
     this.far = new Uint16Array(await (await get('data/far.bin')).arrayBuffer());
+    await loadSignals();
     progress('textura do chão');
     const tex = this.groundTex = await new THREE.TextureLoader().loadAsync('data/ground.jpg');
     tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     tex.needsUpdate = true;
     this.hasContent = new Set(m.chunks);
     this.W = (m.nx - 1) * m.cell; this.D = (m.nz - 1) * m.cell;
-    this.groundMat = new THREE.MeshLambertMaterial({ map: tex });
-    this.midMat = new THREE.MeshLambertMaterial({ map: tex });
+    this.groundMat = toon({ map: tex });
+    this.midMat = toon({ map: tex });
     // recorte do terreno dentro das valas desenhadas à parte (water.js, AGUA.can): segmentos xz + meia largura
     this.cut = { cutSeg: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, cutA: { value: new THREE.Vector4() }, cutB: { value: new THREE.Vector4() },
                  cutN: { value: 0 }, cutW: { value: Array(64).fill(0) } };
     for (const mt of [this.groundMat, this.midMat]) mt.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.cut);
       sh.vertexShader = 'varying vec2 vCutXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCutXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      sh.fragmentShader = `varying vec2 vCutXZ; uniform vec4 cutSeg[64]; uniform vec4 cutA; uniform vec4 cutB; uniform int cutN; uniform float cutW[64];\n` +
+      sh.fragmentShader = `${NOISE} varying vec2 vCutXZ; uniform vec4 cutSeg[64]; uniform vec4 cutA; uniform vec4 cutB; uniform int cutN; uniform float cutW[64];\n` +
         sh.fragmentShader.replace('void main() {', `void main() {
   if (cutN > 0 && dot(vCutXZ - cutA.xy, cutA.zw) > 0.0 && dot(vCutXZ - cutB.xy, cutB.zw) > 0.0)   // só entre os planos das pontas
   for (int k = 0; k < 64; k++) { if (k >= cutN) break;
     vec2 a = cutSeg[k].xy, b = cutSeg[k].zw, d = b - a; float t = clamp(dot(vCutXZ - a, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
-    if (length(vCutXZ - a - d * t) < cutW[k]) discard; }`);
+    if (length(vCutXZ - a - d * t) < cutW[k]) discard; }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  { // grama e terra pintadas: verde mais vivo, manchas de borda macia e tufos perto da câmera
+    vec3 g = diffuseColor.rgb; float gr = smoothstep(0.0, 0.05, g.g - max(g.r, g.b));
+    g = mix(g * vec3(1.04, 1.0, 0.95), g * vec3(0.92, 1.16, 0.8), gr);
+    float n = vnoise(vCutXZ * 0.09) * 0.6 + vnoise(vCutXZ * 0.37) * 0.4;
+    g *= 0.93 + 0.14 * smoothstep(0.44, 0.52, n);
+    float nr = 1.0 - smoothstep(25.0, 110.0, vFogDepth); vec2 tc = vCutXZ / 1.3, ti = floor(tc), tf = fract(tc) - 0.5 - (vec2(h21(ti), h21(ti + 5.0)) - 0.5) * 0.5;
+    if (h21(ti + 11.0) > 0.45) g *= 1.0 + nr * 0.17 * gr * (1.0 - smoothstep(0.10, 0.16, abs(tf.x) + abs(tf.y + tf.x * tf.x * 3.0) * 0.8));
+    diffuseColor.rgb = g; }`);
     };
     this.bMat = buildingMaterial();
     this.rMat = roadMaterial();
@@ -175,12 +189,17 @@ export class World {
     }
     want.sort((a, b) => a[0] - b[0]);
     for (const [, k, i, j] of want.slice(0, Math.max(0, 3 - this.pending.size))) this.loadChunk(k, i, j);
+    let built = false;
     for (const [k, c] of this.loaded) {
       const [i, j] = k.split('_').map(Number);
       const dist = Math.hypot(m.gx0 + (i + 0.5) * ch - px, m.gz0 + (j + 0.5) * ch - pz);
-      for (const o of c.group.children) if (o.userData.trees) o.visible = dist < 1500;
+      for (const o of c.group.children) if (o.userData.trees) { o.visible = dist < 1500; for (const q of o.children) if (q.userData.lod) q.geometry = dist < 420 ? q.userData.lod.hi : q.userData.lod.lo; }
       if (c.sg && !c.signs && dist < SIGN_R) { c.signs = buildSigns(c.sg, m.sty, (x, z) => this.height(x, z)); c.group.add(c.signs); }
       if (c.signs && (dist > SIGN_DROP || dist > DROP_R)) { c.group.remove(c.signs); c.signs.userData.free(); c.signs = null; }
+      if (!c.marks && dist < MARK_R && !built) { built = true; c.marks = buildMarkings(c.mini || [], c.ghosts); c.group.add(c.marks); }   // um chunk por quadro
+      if (!c.det && c.bl && dist < DET_R && !built) { built = true; c.det = buildDetails(c.bl); c.group.add(c.det); }
+      if (c.det) c.det.visible = dist < DET_R + 200;
+      if (c.marks) c.marks.visible = dist < MARK_R + 300;
       if (dist > DROP_R) {
         this.scene.remove(c.group);
         c.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry && o.geometry.userData.own !== false) o.geometry.dispose(); });
@@ -200,7 +219,7 @@ export class World {
     group.add(this.terrainMesh(i, j));
     const grid = new Map(), hgrid = new Map(), bridges = [], roads = [], surf = new Map();
     if (data.b.length) {
-      const mesh = new THREE.Mesh(buildBuildings(data.b, grid), this.bMat);
+      const mesh = new THREE.Mesh(buildBuildings(data.b, grid, addEdge), this.bMat);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
@@ -229,7 +248,7 @@ export class World {
     if (t.length) group.add(buildTrees(t));
     
     this.scene.add(group);
-    this.loaded.set(k, { group, grid, hgrid, bridges, roads, surf, mini: data.r, sg: data.sg?.length ? data.sg : null, signs: null });
+    this.loaded.set(k, { group, grid, hgrid, bridges, roads, surf, mini: data.r, ghosts: data.g || [], bl: data.b.length ? data.b : null, sg: data.sg?.length ? data.sg : null, signs: null });
   }
 
   terrainMesh(i, j) {
@@ -282,7 +301,7 @@ export class World {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setIndex(gridIndex(n, n));
     g.computeVertexNormals();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = toon({ vertexColors: true });
     mat.onBeforeCompile = (s) => {   // neblina própria, bem mais longa: serras visíveis no horizonte
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>',
         'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(1500.0, 70000.0, vFogDepth) * 0.9);');
@@ -293,8 +312,8 @@ export class World {
   addBarriers() {
     // Barreiras de concreto (New Jersey) + placa nas saídas da cidade.
     const geo = new THREE.BoxGeometry(2, 0.9, 0.6); geo.translate(0, 0.45, 0);
-    const mat = new THREE.MeshLambertMaterial({ color: 0xd8d4cc });
-    const stripe = new THREE.MeshLambertMaterial({ color: 0xff7a00 });
+    const mat = toon({ color: 0xd8d4cc });
+    const stripe = toon({ color: 0xff7a00 });
     const sgeo = new THREE.BoxGeometry(2.02, 0.18, 0.62); sgeo.translate(0, 0.6, 0);
     for (const [x, y, z, ang, w] of this.meta.barriers) {
       const g = new THREE.Group();
@@ -305,7 +324,7 @@ export class World {
         b.castShadow = true;
         g.add(b, s);
       }
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.08), new THREE.MeshLambertMaterial({ map: signTexture() }));
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.08), toon({ map: signTexture() }));
       sign.position.set(0, 2.2, -0.2);
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6), mat);
       pole.position.set(0, 0.9, -0.2);
@@ -332,33 +351,35 @@ function signTexture() {
 
 // árvores: tronco + copa instanciados; copa achatada/variada por hash
 // árvores reais (mapa de copa 1 m): [x, y, z, altura, raio da copa]; o formato sai do tamanho da copa
-const TRUNK = new THREE.CylinderGeometry(0.12, 0.2, 1, 5, 1, true).translate(0, 0.5, 0);
-function lumps(parts) {             // junta icosaedros (cx, cy, cz, rx, ry, rz) numa copa de raio ~1, base em y=0, topo em y=1
-  const P = [];
-  for (const [cx, cy, cz, rx, ry, rz, det = 0] of parts) {
-    const g = new THREE.IcosahedronGeometry(1, det).toNonIndexed().scale(rx, ry, rz).translate(cx, cy, cz);
-    P.push(...g.attributes.position.array);
+const TRUNK = new THREE.CylinderGeometry(0.12, 0.22, 1, 8, 1, true).translate(0, 0.5, 0);
+const sph = (det) => new THREE.IcosahedronGeometry(1, det).toNonIndexed().attributes.position.array;
+function lumps(parts, det) {        // junta bolas (cx, cy, cz, rx, ry, rz) numa copa de raio ~1, base em y=0, topo em y=1; normal lisa de elipsoide
+  const P = [], N = [], C = [], S = sph(det);
+  for (const [cx, cy, cz, rx, ry, rz] of parts) for (let i = 0; i < S.length; i += 3) {
+    const x = S[i], y = S[i + 1], z = S[i + 2], l = Math.hypot(x / rx, y / ry * 0.6, z / rz) || 1, Y = cy + y * ry;
+    P.push(cx + x * rx, Y, cz + z * rz); N.push(x / rx / l, y / ry * 0.6 / l, z / rz / l);
+    const t = Math.min(1, Math.max(0, Y)), k = 0.66 + 0.46 * t; C.push(k * (0.94 + 0.12 * t), k, k * (1 - 0.2 * t));   // topo mais claro e amarelado
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.computeVertexNormals(); g.userData.own = false;
+  for (const [n, a] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3));
+  g.userData.own = false;
   return g;
 }
 const TREE_TYPES = [
-  // 0 pequena (copa < 5 m): bola única, tronco aparente
-  { crown: lumps([[0, 0.5, 0, 1, 0.5, 1]]), from: 0.42, trunkW: 0.8, minTr: 2.2 },
-  // 1 média (5–10 m): oval com um tufo em cima (oiti, ipê)
-  { crown: lumps([[0, 0.42, 0, 1, 0.42, 1], [0.15, 0.78, -0.1, 0.62, 0.24, 0.62]]), from: 0.35, trunkW: 1.1, minTr: 3 },
+  // 0 pequena (copa < 5 m): bola com tufos, tronco aparente
+  { lumps: [[0, 0.5, 0, 0.88, 0.48, 0.88], [0.45, 0.38, 0.3, 0.5, 0.3, 0.5], [-0.42, 0.45, -0.32, 0.52, 0.32, 0.52]], from: 0.42, trunkW: 0.8, minTr: 2.2 },
+  // 1 média (5–10 m): oval em nuvem (oiti, ipê)
+  { lumps: [[0, 0.42, 0, 0.8, 0.42, 0.8], [0.15, 0.78, -0.1, 0.55, 0.24, 0.55], [0.52, 0.42, 0.28, 0.46, 0.27, 0.46], [-0.5, 0.5, 0.25, 0.48, 0.28, 0.48], [-0.1, 0.4, -0.55, 0.45, 0.28, 0.45]], from: 0.35, trunkW: 1.1, minTr: 3 },
   // 2 guarda-chuva (> 10 m, baixa): copa larga e achatada em vários tufos (sibipiruna, flamboyant)
-  { crown: lumps([[0, 0.55, 0, 0.62, 0.45, 0.62], [0.5, 0.42, 0.1, 0.5, 0.36, 0.5], [-0.45, 0.45, 0.25, 0.52, 0.38, 0.5],
-                  [0.05, 0.4, -0.5, 0.5, 0.36, 0.48], [-0.2, 0.38, 0.55, 0.42, 0.34, 0.42]]), from: 0.5, trunkW: 1.5, minTr: 4 },
+  { lumps: [[0, 0.55, 0, 0.62, 0.45, 0.62], [0.5, 0.42, 0.1, 0.5, 0.36, 0.5], [-0.45, 0.45, 0.25, 0.52, 0.38, 0.5],
+            [0.05, 0.4, -0.5, 0.5, 0.36, 0.48], [-0.2, 0.38, 0.55, 0.42, 0.34, 0.42], [0.3, 0.72, -0.25, 0.36, 0.24, 0.36], [-0.3, 0.74, -0.1, 0.34, 0.22, 0.34]], from: 0.5, trunkW: 1.5, minTr: 4 },
   // 3 colunar (alta e estreita): eucalipto / pinheiro, tufos empilhados
-  { crown: lumps([[0, 0.25, 0, 1, 0.28, 1], [0.1, 0.55, 0.05, 0.8, 0.25, 0.8], [0, 0.82, 0, 0.5, 0.2, 0.5]]), from: 0.38, trunkW: 1.2, minTr: 3 },
-];
+  { lumps: [[0, 0.25, 0, 1, 0.26, 1], [0.1, 0.5, 0.05, 0.84, 0.24, 0.84], [-0.05, 0.7, 0, 0.64, 0.2, 0.64], [0, 0.88, 0, 0.42, 0.13, 0.42]], from: 0.38, trunkW: 1.2, minTr: 3 },
+].map(T => ({ ...T, hi: lumps(T.lumps, 2), lo: lumps(T.lumps.slice(0, 5), 1) }));
 const treeType = (h, r) => h > 2.6 * r && h > 12 ? 3 : r < 2.5 ? 0 : r < 5 ? 1 : 2;
-const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5a4636 });
-const crownMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
-const GREENS = [0x5e8f3a, 0x6c9a40, 0x557f33, 0x78a048, 0x648f3c, 0x86a552, 0x4d7a30].map(c => new THREE.Color(c));
+const trunkMat = toon({ color: 0x94704f });
+const crownMat = toon({ vertexColors: true });
+const GREENS = [0x5fb03a, 0x74bd3f, 0x4fa03c, 0x8cc84a, 0x67b548, 0x9ccc4e, 0x3f9440].map(c => new THREE.Color(c));
 
 function buildTrees(t) {
   const n = t.length / 5, g = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -368,7 +389,7 @@ function buildTrees(t) {
   let ti = 0;
   by.forEach((ids, k) => {
     if (!ids.length) return;
-    const T = TREE_TYPES[k], crowns = new THREE.InstancedMesh(T.crown, crownMat, ids.length);
+    const T = TREE_TYPES[k], crowns = new THREE.InstancedMesh(T.lo, crownMat, ids.length);
     ids.forEach((i, j) => {
       const x = t[i * 5], y = t[i * 5 + 1], z = t[i * 5 + 2], r = t[i * 5 + 4];
       const rn = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
@@ -379,7 +400,7 @@ function buildTrees(t) {
       crowns.setMatrixAt(j, m4.compose(p.set(x, y + tr - 0.4, z), q, s.set(r, h - tr + 0.4, r * (0.88 + 0.24 * rn))));
       crowns.setColorAt(j, GREENS[(rn * GREENS.length) | 0]);
     });
-    crowns.castShadow = true; crowns.receiveShadow = true;
+    crowns.castShadow = true; crowns.receiveShadow = true; crowns.userData.lod = T;
     g.add(crowns);
   });
   trunks.castShadow = true;
@@ -388,8 +409,8 @@ function buildTrees(t) {
   return g;
 }
 
-const palmMat = new THREE.MeshLambertMaterial({ color: 0x4f7a2e, side: THREE.DoubleSide });
-const palmTrunkMat = new THREE.MeshLambertMaterial({ color: 0x8a7d6a });
+const palmMat = toon({ color: 0x4f7a2e, side: THREE.DoubleSide });
+const palmTrunkMat = toon({ color: 0x8a7d6a });
 function buildPalms(t) {
   const n = t.length / 4, g = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const trunks = new THREE.InstancedMesh(PALM_TRUNK, palmTrunkMat, n), crowns = new THREE.InstancedMesh(PALM_CROWN, palmMat, n);
@@ -417,90 +438,6 @@ function gridIndex(nx, nz) {
 }
 
 // ---------------------------------------------------------------- geometria
-// kinds: 0 casa, 1 apto, 2 comércio, 3 indústria, 4 edícula, 5 institucional | 6 laje, 7 telhado cerâmico
-const PAL = [
-  [0xf2efe6, 0xf1e3b8, 0xf3d6b6, 0xd9e4d0, 0xcfe0e8, 0xe8c9a0, 0xc97c5d, 0xb8b8b0, 0xf5f0a8, 0x9fc2a6],
-  [0xf2f0ea, 0xeeeae0, 0xe9e4da, 0xf4f4f0, 0xd8cfc0, 0xc9b49a, 0xa8714f, 0xe4e7ea, 0xf1ece2],
-  [0xf4f4f0, 0xe5d3a1, 0xd0e2ef, 0xe9b98a, 0xc5d9b8, 0xb6c3cf, 0xf0c94a],
-  [0xd7d9da, 0xc4c8cc, 0xe6e6e1, 0xb8c4cf, 0x9fb0be],
-  [0xd8d2c4, 0xbfb6a6, 0xe6e0d4],
-  [0xe8e0cc, 0xd6c9a8, 0xcfd8de],
-  [], [],
-  [0xe8e4dc], [0x2b2b2b],            // 8 muro, 9 grade (cor vem do Street View)
-];
-const col = new THREE.Color();
-
-function buildBuildings(list, grid) {
-  const P = [], N = [], C = [], F = [], K = [];
-  const push = (x, y, z, nx, ny, nz, fu, fv, k) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(col.r, col.g, col.b); F.push(fu, fv); K.push(k); };
-  const tri = (a, b, c, k, fa, fb, fc) => {        // garante normal com y>=0 (tetos)
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    if (ny < 0) { [b, c] = [c, b]; [fb, fc] = [fc, fb]; nx = -nx; ny = -ny; nz = -nz; }
-    const l = Math.hypot(nx, ny, nz) || 1;
-    push(...a, nx / l, ny / l, nz / l, ...fa, k); push(...b, nx / l, ny / l, nz / l, ...fb, k); push(...c, nx / l, ny / l, nz / l, ...fc, k);
-  };
-  for (const [kind, base, h, hip, seed, ring, wall, fund] of list) {
-    const n = ring.length / 2, top = base + h;
-    const pal = PAL[kind];
-    col.setHex(wall ?? pal[(seed % 100) % pal.length]);
-    let u = 0, area = 0;
-    for (let i = 0; i < n; i++) area += ring[i * 2] * ring[(i + 1) % n * 2 + 1] - ring[(i + 1) % n * 2] * ring[i * 2 + 1];
-    const sgn = area > 0 ? 1 : -1;
-    for (let i = 0; i < n; i++) {
-      const ax = ring[i * 2], az = ring[i * 2 + 1], bx = ring[(i + 1) % n * 2], bz = ring[(i + 1) % n * 2 + 1];
-      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
-      if (L < 0.05) continue;
-      const nx = sgn * dz / L, nz = -sgn * dx / L;   // normal externa
-      const v1 = h;
-      const bb = kind >= 8 ? base : base - (fund ?? 3);   // fundação: parede desce abaixo do chão em terreno inclinado
-      const q = [[ax, bb, az, u, 0], [bx, bb, bz, u + L, 0], [bx, top, bz, u + L, v1], [ax, top, az, u, v1]];
-      // frente = anti-horário visto de fora: cross(b-a, c-a)·n > 0
-      const ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2];
-      const vx = q[2][0] - q[0][0], vy = q[2][1] - q[0][1], vz = q[2][2] - q[0][2];
-      const ok = (uy * vz - uz * vy) * nx + (ux * vy - uy * vx) * nz > 0;
-      const order = ok ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
-      for (const o of order) push(q[o][0], q[o][1], q[o][2], nx, 0, nz, q[o][3], q[o][4], kind + seed * 0.001);
-      u += L;
-      addEdge(grid, ax, az, bx, bz);
-    }
-    if (hip && n === 4) {
-      col.setHex([0xb5562f, 0xa94e2c, 0xc0673d, 0x9c4a30][seed % 4]);
-      const p = [0, 1, 2, 3].map(i => [ring[i * 2], ring[i * 2 + 1]]);
-      const e0 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), e1 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
-      const [A, B] = e0 >= e1 ? [p[0], p[1]] : [p[1], p[2]];
-      const Ll = Math.max(e0, e1), Ss = Math.min(e0, e1);
-      const ux = (B[0] - A[0]) / Ll, uz = (B[1] - A[1]) / Ll;
-      const cx = (p[0][0] + p[2][0]) / 2, cz = (p[0][1] + p[2][1]) / 2, half = Math.max(Ll / 2 - Ss / 2, 0), rh = Ss * 0.27;
-      const R = [[cx - ux * half, top + rh, cz - uz * half], [cx + ux * half, top + rh, cz + uz * half]];
-      const near = (q) => { const d0 = Math.hypot(q[0] - R[0][0], q[1] - R[0][2]), d1 = Math.hypot(q[0] - R[1][0], q[1] - R[1][2]); return d0 <= d1 ? 0 : 1; };
-      for (let i = 0; i < 4; i++) {
-        const a = p[i], b = p[(i + 1) % 4], ra = near(a), rb = near(b);
-        const A3 = [a[0], top, a[1]], B3 = [b[0], top, b[1]];
-        const ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez) || 1;
-        const f = (q) => [((q[0] - a[0]) * ex + (q[2] - a[1]) * ez) / el, Math.hypot(q[0] - (a[0] + ex * ((q[0] - a[0]) * ex + (q[2] - a[1]) * ez) / el / el), q[2] - (a[1] + ez * ((q[0] - a[0]) * ex + (q[2] - a[1]) * ez) / el / el))];
-        tri(A3, B3, R[rb], 7, f(A3), f(B3), f(R[rb]));
-        if (ra !== rb) tri(A3, R[rb], R[ra], 7, f(A3), f(R[rb]), f(R[ra]));
-      }
-    } else {
-      col.setHex(kind === 3 ? 0xc9ced2 : kind === 0 || kind === 4 ? 0x8e8a84 : 0xa7a39c);
-      const pts = [];
-      for (let i = 0; i < n; i++) pts.push(new THREE.Vector2(ring[i * 2], ring[i * 2 + 1]));
-      for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(pts, [])) {
-        tri([pts[a].x, top, pts[a].y], [pts[b].x, top, pts[b].y], [pts[c].x, top, pts[c].y], 6,
-          [pts[a].x, pts[a].y], [pts[b].x, pts[b].y], [pts[c].x, pts[c].y]);
-      }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.setAttribute('fac', new THREE.Float32BufferAttribute(F, 2));
-  g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 1));
-  return g;
-}
-
 function addEdge(grid, ax, az, bx, bz, ...ys) {
   // registra a parede em todas as células de GRID m que ela cruza (amostragem a cada 5 m)
   const L = Math.hypot(bx - ax, bz - az), steps = Math.ceil(L / 5), seen = new Set();
@@ -530,7 +467,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
     let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const l = Math.hypot(...n) || 1, sn = Math.abs(n[1]) < 0.05 * l ? -0.45 * n[0] + 0.35 * n[2] : n[1];   // face em pé: frente para o sol (SUN_DIR), senão ela faz sombra em si mesma (chuvisco)
     if (sn < 0) { n = n.map(q => -q); [b, c] = [c, b]; }
-    for (const p of [a, b, c]) { P.push(...p); N.push(n[0] / l, n[1] / l, n[2] / l); F.push(...(k === 24 ? [p[0], p[2]] : fac)); K.push(k); W.push(1); }
+    for (const p of [a, b, c]) { P.push(...p); N.push(n[0] / l, n[1] / l, n[2] / l); F.push(...(k === 24 || k === 28 ? [p[0], p[2]] : fac)); K.push(k); W.push(1); }
   };
   // bico (Street View: zebrado no asfalto): duas pistas no chão que saem do mesmo ponto na mesma cota. Piso de asfalto entre as
   // bordas internas das duas, da separação até 6 m de folga entre elas, cada borda na cota da própria pista; nariz com meio-fio
@@ -585,7 +522,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       let prev = null, sEnd = 0;
       for (let sv = 0; sv <= L; sv += 1) {
         const cu = Wu.at(sv), cv = Wv.at(sv), eu_ = edge(cu, hu, ku), ev_ = edge(cv, hv, kv);
-        if (prev) { const kg = (ev_[0] - eu_[0]) * cu[3] * ku + (ev_[2] - eu_[2]) * cu[4] * ku > 1.5 ? 24 : 25;   // bico: zebrado na ponta, canteiro de grama onde abre (distância com sinal: pistas ainda sobrepostas dão negativo)
+        if (prev) { const gap = (ev_[0] - eu_[0]) * cu[3] * ku + (ev_[2] - eu_[2]) * cu[4] * ku, kg = gap > 1.5 ? 24 : gap > 0.2 ? 28 : 25;   // bico: zebrado na ponta, canteiro de grama onde abre (distância com sinal: pistas ainda sobrepostas dão negativo)
           for (const v of [[prev[0], prev[1], eu_], [prev[1], ev_, eu_]]) { const c = [0, 1, 2].map(d => (v[0][d] + v[1][d] + v[2][d]) / 3); if (!LOST_isl(c) && !(kg === 24 && onOther(c, -1))) tri(...v, kg); }   // grama do bico não passa por cima de uma terceira rua
           GF.push([prev[0], prev[1], eu_], [prev[1], ev_, eu_]); }
         prev = [eu_, ev_]; sEnd = sv;
@@ -659,7 +596,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       if (!(flags & bit)) continue;
       const j2 = j ? j - 1 : 1, cx = xyz[j * 3], cy = xyz[j * 3 + 1] - 0.03, cz = xyz[j * 3 + 2];
       const ex = xyz[j2 * 3] - cx, ez = xyz[j2 * 3 + 2] - cz, el = Math.hypot(ex, ez) || 1, g = (xyz[j2 * 3 + 1] - xyz[j * 3 + 1]) / el;
-      const pt = a => { const px = Math.cos(a) * hw, pz = Math.sin(a) * hw; return [cx + px, cy + (px * ex + pz * ez) / el * g - Math.abs(g) * 0.3, cz + pz]; };   // inclinado como a pista
+      const pt = a => { const px = Math.cos(a) * hw, pz = Math.sin(a) * hw; const t = (px * ex + pz * ez) / el * g; return [cx + px, cy + (px * ex + pz * ez < 0 ? Math.min(0, t) : t) - Math.abs(g) * 0.3, cz + pz]; };   // inclinado como a pista; além da ponta nunca sobe (cobria a pintura da outra via)
       for (let q = 0; q < 12; q++) tri([cx, cy, cz], pt(q / 12 * Math.PI * 2), pt((q + 1) / 12 * Math.PI * 2), 25, [0.5, 0]);
     }
     // pista erguida/em aterro: fita de asfalto 8 cm abaixo e 12 cm mais larga de cada lado — fecha a fresta entre duas pistas

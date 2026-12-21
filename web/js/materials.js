@@ -1,10 +1,15 @@
 // Materiais procedurais: fachadas (janelas, vitrines, grades, telhas) e asfalto com faixas.
 import * as THREE from 'three';
 
+// luz de desenho animado: a transição claro/sombra é curta, em dois degraus macios
+const RAMP = new THREE.DataTexture(Uint8Array.from({ length: 128 }, (_, i) => { const d = i / 63.5 - 1, e = (a, b) => { const t = Math.min(1, Math.max(0, (d - a) / (b - a))); return t * t * (3 - 2 * t); }; return 255 * (0.62 * e(0, 0.12) + 0.38 * e(0.38, 0.55)); }), 128, 1, THREE.RedFormat);
+RAMP.minFilter = RAMP.magFilter = THREE.LinearFilter; RAMP.needsUpdate = true;
+export const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: RAMP, ...o });
+
 function inject(mat, decl, vert, frag) {
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${decl.replaceAll('varying', 'varying').replace(/^/, 'attribute vec2 fac; attribute float kind;\n')}`)
+      .replace('#include <common>', `#include <common>\nattribute vec2 fac; attribute float kind;\n${decl.match(/varying [^;]+;/g).join(' ')}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\n${decl}`)
@@ -14,86 +19,127 @@ function inject(mat, decl, vert, frag) {
   return mat;
 }
 
-const HASH = `float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-vec3 shopFront(vec3 c, vec2 m, float fy){ if (fy > 0.08 && fy < 0.82 && fract(m.x / 4.5) > 0.06 && fract(m.x / 4.5) < 0.94) c = h21(vec2(floor(m.x / 4.5), 3.0)) > 0.5 ? vec3(0.55, 0.58, 0.6) * (0.85 + 0.15 * step(0.5, fract(m.y * 8.0))) : vec3(0.16, 0.2, 0.24); return c; }`;
+export const NOISE = `float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`;
+const HASH = NOISE;
+
+// peças da fachada, em metros e com borda suavizada pela distância (px = tamanho do pixel na parede)
+const FACADE = `float px;
+float bx(vec2 p, vec2 c, vec2 h){ vec2 d = abs(p - c) - h; return 1.0 - smoothstep(-px, px, max(d.x, d.y)); }
+vec3 glassC(vec2 g, float r){                                             // vidro de desenho: degradê, brilho na diagonal, sombra em cima
+  vec3 c = mix(vec3(0.2, 0.42, 0.6), vec3(0.52, 0.8, 0.94), clamp(g.y * 0.5 + 0.5, 0.0, 1.0));
+  if (r > 0.82) c = mix(c, vec3(1.0, 0.86, 0.6), 0.45);
+  float d = fract((g.x + g.y) * 0.3 + r); c += 0.2 * (step(0.4, d) - step(0.52, d) + step(0.57, d) - step(0.61, d));
+  return c * (g.y > 0.72 ? 0.74 : 1.0); }
+vec3 window(vec3 c, vec2 q, vec2 o, vec2 h, float r, bool shut){           // moldura, folhas, peitoril com sombra e venezianas
+  c = mix(c, c * 0.74, bx(q, o + vec2(0.05, -h.y - 0.24), vec2(h.x + 0.16, 0.08)));
+  if (shut) c = mix(c, vec3(0.36, 0.56, 0.46) * (0.82 + 0.18 * step(0.5, fract(q.y / 0.13))), bx(vec2(abs(q.x - o.x), q.y), vec2(h.x + 0.3, o.y), vec2(0.2, h.y + 0.05)));
+  c = mix(c, vec3(0.99, 0.98, 0.95), bx(q, o, h + 0.09));
+  c = mix(c, glassC((q - o) / h, r), bx(q, o, h));
+  c = mix(c, vec3(0.99, 0.98, 0.95), bx(q, o, vec2(0.035, h.y)));
+  return mix(c, vec3(0.99, 0.98, 0.95), bx(q, o - vec2(0.0, h.y + 0.13), vec2(h.x + 0.17, 0.06))); }
+vec3 shopFront(vec3 c, vec2 q, float bw, float r, vec3 acc){                // vitrine ou porta de aço + toldo listrado
+  float w = bw * 0.44;
+  c = mix(c, vec3(0.97), bx(q, vec2(0.0, 1.15), vec2(w + 0.08, 1.2)));
+  vec3 f = r > 0.55 ? vec3(0.74, 0.79, 0.83) * (0.84 + 0.16 * step(0.5, fract(q.y / 0.26))) : glassC(vec2(q.x / w, q.y - 1.15), r);
+  c = mix(c, f, bx(q, vec2(0.0, 1.12), vec2(w, 1.1)));
+  if (r <= 0.55) { c = mix(c, vec3(0.97), bx(vec2(abs(q.x), q.y), vec2(w * 0.36, 1.1), vec2(0.035, 1.1))); c = mix(c, acc * 0.8, bx(q, vec2(0.0, 0.16), vec2(w, 0.18))); }
+  float s = q.x / 0.42, e = 2.2 - 0.07 * abs(sin(s * 3.1416));
+  if (abs(q.x) < w + 0.12 && q.y > e && q.y < 2.62) c = mix(acc, vec3(1.0), step(0.5, fract(s * 0.5))) * (q.y < 2.32 ? 0.88 : 1.0);
+  return c; }`;
 
 export function buildingMaterial() {
-  return inject(new THREE.MeshLambertMaterial({ vertexColors: true }),
-    `varying vec2 vFac; varying float vKind; ${HASH}`,
-    `vFac = fac; vKind = kind;`,
+  const m = inject(toon({ vertexColors: true }),
+    `varying vec2 vFac; varying float vKind; varying vec2 vDim; ${HASH} ${FACADE}`,
+    `vFac = fac; vKind = kind; vDim = dim;`,
     `{
-      vec3 c = diffuseColor.rgb;
+      vec3 c = diffuseColor.rgb, base = c;
       int k = int(vKind + 0.5);
-      vec2 m = vFac;
-      float sdAll = floor(fract(vKind + 0.0001) * 1000.0 + 0.5);
+      vec2 m = vFac; float H = vDim.x, L = vDim.y;
+      px = max(fwidth(m.x), fwidth(m.y)) * 0.7 + 0.004;
+      float sdAll = floor(fract(vKind + 0.0001) * 1000.0 + 0.5), sd = mod(sdAll, 100.0);
       int tr = int(sdAll / 100.0);                                         // térreo/fachada (overrides.json)
-      float fy = fract(m.y / 3.0), fl = floor(m.y / 3.0);
-      if (k == 8) {                       // muro de reboco
-        c *= 0.9 + 0.1 * h21(floor(m / vec2(0.6, 0.3)));
+      if (k == 10) {
+      } else if (k == 8) {                // muro de reboco: pilaretes, rufo e base escura
+        c *= 0.95 + 0.1 * vnoise(m * 0.8);
+        c = mix(c, c * 0.86, bx(vec2(mod(m.x, 3.0) - 1.5, 0.0), vec2(0.0), vec2(0.13, 9.0)));
+        c = mix(c, min(c * 1.18, vec3(1.0)), step(H - 0.14, m.y)); c = mix(c, c * 0.72, 1.0 - step(0.3, m.y));
       } else if (k == 9) {                // grade: mureta + barras verticais (o resto é vazado)
-        if (m.y > 0.45 && fract(m.x / 0.13) > 0.22) discard;
-        if (m.y <= 0.45) c = vec3(0.78, 0.76, 0.72);
-      } else if (tr == 2 && k < 6) {      // pele de vidro: caixilhos a cada 1,5 m e laje por andar
-        float fx = fract(m.x / 1.5);
-        c = mix(c * 0.55, vec3(0.55, 0.68, 0.78), 0.25 + 0.25 * h21(vec2(floor(m.x / 1.5), fl)));
-        if (fx < 0.04 || fy < 0.06) c = vec3(0.72, 0.74, 0.76);
-      } else if (k == 7) {                       // telha cerâmica: fiadas + canais
-        float row = fract(m.y / 0.35), col = fract(m.x / 0.22 + step(0.5, fract(m.y / 0.7)) * 0.5);
-        c *= 0.82 + 0.18 * smoothstep(0.0, 0.25, row) * (0.85 + 0.15 * sin(col * 6.283));
-        c *= 0.9 + 0.2 * h21(floor(m / vec2(0.22, 0.35)));
-      } else if (k == 6) {                // laje: manchas
-        c *= 0.85 + 0.15 * h21(floor(m / 2.0));
-      } else if (k == 3) {                // galpão: telha metálica ondulada + faixa de janelas no alto
-        c *= 0.88 + 0.12 * sin(m.x * 9.0);
-        if (fract(m.y / 6.0) > 0.78 && fract(m.x / 5.0) > 0.1) c = mix(c, vec3(0.25, 0.3, 0.33), 0.8);
-      } else if (k == 1) {                // torre residencial (ref. Av. Nove de Julho)
-        float sd = mod(sdAll, 100.0);
-        float fx = fract(m.x / 3.4);
-        vec3 acc = sd < 25.0 ? vec3(0.23, 0.42, 0.71) : sd < 50.0 ? vec3(0.66, 0.35, 0.24) : sd < 75.0 ? vec3(0.49, 0.52, 0.55) : vec3(0.82, 0.55, 0.43);
-        bool stripe = mod(sd, 3.0) < 1.0 && fract(m.x / 17.0) < 0.17;
-        if (stripe) c = acc;
-        if (m.y < 3.5 && tr == 1) {
-          c = shopFront(c, m, fy);
-        } else if (m.y < 3.5) {                                                    // térreo: pilotis/garagem
-          c = vec3(0.55, 0.55, 0.53);
-          if (fract(m.x / 5.5) < 0.1) c = vec3(0.86);
-        } else if (fy > 0.3 && fy < 0.82 && fx > 0.1 && fx < 0.9) {
-          float wx = (fx - 0.1) / 0.8;
-          if (wx < 0.55) c = mix(vec3(0.13, 0.17, 0.21), vec3(0.3, 0.38, 0.45), h21(vec2(floor(m.x / 3.4), fl)));
-          else c = vec3(0.8, 0.79, 0.75) * (0.85 + 0.15 * step(0.5, fract(m.y * 7.0)));   // veneziana
-          if (abs(wx - 0.55) < 0.02) c = vec3(0.85);                       // caixilho
-        } else if (fy < 0.07) {
-          c *= 0.88;                                                         // laje/peitoril
-        }
-      } else if (k != 4) {
-        float bay = k == 0 ? 3.6 : 3.2;
-        float fx = fract(m.x / bay);
-        float cellR = h21(vec2(floor(m.x / bay), fl));
-        bool shop = (k == 2 || tr == 1) && m.y < 3.6;
-        bool win = fx > 0.28 && fx < 0.72 && fy > 0.32 && fy < 0.78;
-        if (k == 0 && m.y < 3.0 && fx > 0.05 && fx < 0.2 && fy < 0.72) {   // porta
-          c = vec3(0.42, 0.3, 0.2);
-        } else if (shop) {                                                 // vitrine / porta de aço
-          if (fy > 0.08 && fy < 0.82 && fract(m.x / 4.5) > 0.06 && fract(m.x / 4.5) < 0.94)
-            c = cellR > 0.5 ? vec3(0.55, 0.58, 0.6) * (0.85 + 0.15 * step(0.5, fract(m.y * 8.0))) : vec3(0.16, 0.2, 0.24);
-          if (fy > 0.84) c = mix(c, vec3(h21(vec2(floor(m.x / 9.0), 1.0)), 0.3, 0.2), 0.5);  // letreiro
-        } else if (win) {
-          vec3 glass = mix(vec3(0.14, 0.18, 0.22), vec3(0.32, 0.4, 0.48), cellR);
-          if (k == 0) {                                                    // grade na janela das casas
-            float bar = step(0.85, fract((fx - 0.28) / 0.44 * 5.0));
-            glass = mix(glass, vec3(0.12), bar);
+        if (m.y > 0.45 && fract(m.x / 0.13) > 0.22 && abs(m.y - H + 0.1) > 0.04) discard;
+        if (m.y <= 0.45) c = vec3(0.86, 0.82, 0.74);
+      } else if (k == 7) {                // telha cerâmica: canais arredondados e fiadas desencontradas no tom
+        float row = m.y / 0.42, co = m.x / 0.3, fade = 1.0 - smoothstep(0.1, 0.35, px), w = abs(fract(co) - 0.5) * 2.0;
+        c *= 0.92 + 0.16 * vnoise(m * 0.5) + 0.1 * (h21(vec2(floor(co), floor(row))) - 0.5) * fade;
+        c = mix(c, c * mix(1.12, 0.74, smoothstep(0.35, 0.95, w)), fade);
+        c = mix(c, c * 0.7, fade * (1.0 - smoothstep(0.0, 0.2, fract(row))));
+      } else if (k == 6) {                // laje: manchas e juntas
+        c *= 0.93 + 0.14 * vnoise(m * 0.35);
+        c = mix(c, c * 0.86, 1.0 - smoothstep(0.03, 0.03 + px, min(abs(fract(m.x / 5.0) - 0.5), abs(fract(m.y / 5.0) - 0.5)) * 5.0));
+      } else if (k == 11) {               // telha metálica
+        c *= 0.95 + 0.1 * mix(step(0.5, fract(m.x / 0.9)), 0.5, smoothstep(0.2, 0.6, px)) ;
+      } else {
+        float bay = k == 1 ? 3.4 : k == 2 ? 4.0 : k == 3 ? 6.0 : 3.6, n = max(1.0, floor(L / bay + 0.5)), bw = L / n, ci = clamp(floor(m.x / bw), 0.0, n - 1.0);
+        float nf = max(1.0, floor(H / 3.1 + 0.5)), fh = H / nf, fl = floor(m.y / fh);
+        vec2 q = vec2(m.x - (ci + 0.5) * bw, m.y - fl * fh);                // metros: 0 = centro do vão / piso do andar
+        float r = h21(vec2(ci + sd * 1.7, fl + sd * 0.31)), rb = h21(vec2(sd, floor(L * 3.0)));
+        bool blank = bw < 1.7;                                               // pano estreito: parede cega
+        c *= (0.965 + 0.07 * vnoise(m * 0.45)) * mix(0.93, 1.03, clamp(m.y / max(H, 1.0), 0.0, 1.0));
+        vec3 acc = sd < 25.0 ? vec3(0.27, 0.53, 0.8) : sd < 50.0 ? vec3(0.82, 0.42, 0.28) : sd < 75.0 ? vec3(0.45, 0.6, 0.62) : vec3(0.95, 0.64, 0.36);
+        if (m.y > H) {                                                       // platibanda: friso
+          c = mix(c, vec3(1.0), 0.3 * step(H + 0.12, m.y)); if (m.y < H + 0.12) c *= 0.82;
+        } else if (tr == 2) {                                                // pele de vidro
+          float gx = mod(m.x, 1.5) - 0.75; vec2 g = vec2(gx / 0.75, q.y / fh * 2.0 - 1.0);
+          c = mix(base, glassC(g, h21(vec2(floor(m.x / 1.5), fl))), 0.75);
+          c = mix(vec3(0.86, 0.9, 0.92), c, bx(vec2(gx, q.y), vec2(0.0, fh * 0.5), vec2(0.7, fh * 0.5 - 0.09)));
+        } else if (k == 3) {                                                 // galpão: chapa ondulada, faixa de vidro no alto, portão
+          c *= 0.93 + 0.09 * mix(step(0.5, fract(m.x / 0.5)), 0.5, smoothstep(0.15, 0.4, px));
+          float hy = H - 1.3; vec2 w = vec2(q.x, m.y);
+          if (H > 4.5) { c = mix(c, vec3(0.97), bx(w, vec2(0.0, hy), vec2(bw * 0.42 + 0.08, 0.5))); c = mix(c, glassC(vec2(fract(q.x) * 2.0 - 1.0, (m.y - hy) / 0.42), r), bx(w, vec2(0.0, hy), vec2(bw * 0.42, 0.42))); }
+          if (mod(ci + sd, 3.0) < 1.0) { c = mix(c, vec3(0.95), bx(w, vec2(0.0, 1.75), vec2(2.0, 1.85))); c = mix(c, acc * (0.86 + 0.14 * step(0.5, fract(m.y / 0.4))), bx(w, vec2(0.0, 1.7), vec2(1.85, 1.75))); }
+          c = mix(c, acc, 0.85 * bx(vec2(0.0, m.y), vec2(0.0, H - 0.35), vec2(1.0, 0.16)));
+        } else if (k == 1) {                                                 // torre: colunas de sacada, janelas com persiana, laje marcada
+          bool balc = n > 1.5 && mod(ci + sd, 3.0) > 0.5 && mod(ci + sd, 3.0) < 1.5, ground = m.y < fh;
+          if (mod(sd, 3.0) < 1.0 && mod(ci + sd, 3.0) < 0.5) c = mix(c, acc, 0.85);
+          if (ground && tr == 1) c = shopFront(c, q, bw, r, acc);
+          else if (ground && tr != 3 && tr != 4) {                           // térreo: embasamento e portaria
+            c = base * 0.8; c = mix(c, vec3(0.98), bx(q, vec2(0.0, 1.3), vec2(1.15, 1.1))); c = mix(c, glassC(vec2(q.x, (q.y - 1.3)), r), bx(q, vec2(0.0, 1.3), vec2(1.02, 1.0)));
+            c = mix(c, vec3(0.98), bx(q, vec2(0.0, 1.3), vec2(0.04, 1.0)));
+          } else if (balc) {                                                 // fundo da sacada: vão em sombra com porta de correr
+            c = mix(c, c * 0.66, bx(q, vec2(0.0, fh * 0.5), vec2(bw * 0.43, fh * 0.5)));
+            c = mix(c, vec3(0.97), bx(q, vec2(0.0, 1.15), vec2(1.12, 1.15))); c = mix(c, glassC(vec2(q.x, q.y - 1.1), r), bx(q, vec2(0.0, 1.12), vec2(1.02, 1.04)));
+            c = mix(c, vec3(0.97), bx(q, vec2(0.0, 1.1), vec2(0.035, 1.05)));
+            c = mix(c, acc * 1.05, smoothstep(0.12, 0.4, px) * bx(q, vec2(0.0, 0.5), vec2(bw * 0.43, 0.45)));   // de longe, o peitoril
+          } else if (!blank) {
+            c = window(c, q, vec2(0.0, 1.6), vec2(0.78, 0.6), r, false);
+            if (r > 0.45) c = mix(c, vec3(0.95, 0.93, 0.86) * (0.86 + 0.14 * step(0.5, fract(q.y / 0.14))), bx(q, vec2(0.0, 1.6 + 0.6 * (1.0 - r * 0.6)), vec2(0.74, 0.6 * r * 0.6)));   // persiana meio aberta
           }
-          c = glass;
-        } else if (k == 1 && fy < 0.08) {
-          c *= 0.8;                                                        // laje de cada andar
+          c = mix(c, min(base * 1.12, vec3(1.0)), bx(vec2(0.0, q.y), vec2(0.0), vec2(1.0, 0.09)));
+        } else if (k != 4) {
+          float door = floor(rb * n); bool shop = fl < 0.5 && (k == 2 || tr == 1);
+          if (shop) c = shopFront(c, q, bw, r, acc);
+          else if (k == 0 && fl < 0.5 && ci == door && !blank && tr != 3) {   // porta com batente, almofadas e maçaneta
+            vec3 dc = rb < 0.3 ? vec3(0.56, 0.33, 0.18) : rb < 0.55 ? vec3(0.22, 0.45, 0.6) : rb < 0.8 ? vec3(0.72, 0.28, 0.2) : vec3(0.28, 0.5, 0.36);
+            c = mix(c, vec3(0.98), bx(q, vec2(0.0, 1.05), vec2(0.6, 1.17))); c = mix(c, dc, bx(q, vec2(0.0, 1.05), vec2(0.49, 1.07)));
+            c = mix(c, dc * 0.72, bx(vec2(abs(q.x), q.y), vec2(0.23, 0.55), vec2(0.15, 0.36))); c = mix(c, dc * 0.72, bx(vec2(abs(q.x), q.y), vec2(0.23, 1.5), vec2(0.15, 0.42)));
+            c = mix(c, vec3(1.0, 0.82, 0.3), bx(q, vec2(0.38, 1.02), vec2(0.045, 0.045)));
+            c = mix(c, c * 0.72, bx(q, vec2(0.06, 2.22), vec2(0.8, 0.09))); c = mix(c, acc, bx(q, vec2(0.0, 2.34), vec2(0.82, 0.09)));   // marquise
+          } else if (!blank) {
+            c = window(c, q, vec2(0.0, 1.55), k == 0 ? vec2(0.62, 0.55) : vec2(min(bw * 0.36, 1.2), 0.68), r, k == 0 && rb > 0.55);
+            if (k == 0 && rb <= 0.55 && rb > 0.25) c = mix(c, vec3(0.97), (1.0 - smoothstep(0.03, 0.12, px)) * bx(q, vec2(0.0, 1.55), vec2(0.6, 0.53)) * step(0.82, fract(q.x / 0.2)));   // grade branca
+          }
+          if (nf > 1.5) c = mix(c, min(base * 1.1, vec3(1.0)), bx(vec2(0.0, q.y), vec2(0.0), vec2(1.0, 0.07)) * step(0.5, fl + step(fh * 0.5, q.y)));
         }
+        if (tr == 3 && m.y < fh && m.y < H) {                                 // portão de garagem
+          c = mix(c, vec3(0.97), bx(q, vec2(0.0, 1.2), vec2(bw * 0.42 + 0.08, 1.28))); c = mix(c, vec3(0.78, 0.82, 0.85) * (0.84 + 0.16 * step(0.5, fract(q.y / 0.28))), bx(q, vec2(0.0, 1.2), vec2(bw * 0.42, 1.2)));
+        }
+        if (tr == 4 && m.y < fh && m.y < H) c = mix(vec3(0.22, 0.24, 0.3), base, 1.0 - bx(q, vec2(0.0, fh * 0.5), vec2(bw * 0.42, fh * 0.46)));   // pilotis
+        if (m.y < 0.45 && !(k == 2 || tr == 1)) c = mix(c, base * 0.62, bx(vec2(0.0, m.y), vec2(0.0), vec2(1.0, 0.45)) * (k == 0 && fl < 0.5 && ci == floor(rb * n) && abs(q.x) < 0.6 && m.y > 0.0 ? 0.0 : 1.0));   // barrado
+        c *= 1.0 - 0.16 * smoothstep(0.5, 0.0, H - m.y) * step(m.y, H);         // sombra do beiral
       }
-      if (tr == 3 && k < 6 && m.y < 2.8 && fract(m.x / 3.2) > 0.08 && fract(m.x / 3.2) < 0.92)
-        c = vec3(0.62, 0.63, 0.64) * (0.85 + 0.15 * step(0.5, fract(m.y * 8.0)));   // portão de garagem
-      if (tr == 4 && k < 6 && m.y < 3.2) c = fract(m.x / 5.0) < 0.12 ? vec3(0.85) : vec3(0.22, 0.22, 0.24);   // pilotis
-      if (k < 6 && m.y < 0.4) c *= 0.75;                                   // barrado sujo
       diffuseColor.rgb = c;
-    }`);
+    }`), prev = m.onBeforeCompile;
+  m.onBeforeCompile = s => { prev(s); s.vertexShader = s.vertexShader.replace('attribute float kind;', 'attribute float kind; attribute vec2 dim;'); };
+  return m;
 }
 
 // dupla face sem verso preto: no verso a normal só inverte se não ficar apontando para baixo (face vista por trás continua iluminada)
@@ -104,19 +150,32 @@ export function upLit(mat) {
   return mat;
 }
 
+// aproxima da câmera só a profundidade (fração eps da distância) das faces deitadas: pista ganha do terreno e pintura ganha da
+// pista sem polygonOffset, que puxava também as faces em pé (tampas e muros escondidos apareciam como riscos no asfalto)
+export const pull = eps => `#include <project_vertex>
+  if (normal.y > 0.3) { float zv = mvPosition.z * (1.0 - ${eps}); gl_Position.z = (projectionMatrix[2][2] * zv + projectionMatrix[3][2]) / -zv * gl_Position.w; }`;
+
 export function roadMaterial() {
-  const m = inject(new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide }),   // dupla face: talude/muro/aterro nunca ficam transparentes por trás
+  const m = inject(toon({ side: THREE.DoubleSide }),   // dupla face: talude/muro/aterro nunca ficam transparentes por trás
     `varying vec2 vFac; varying float vKind; varying float vW; ${HASH}`,
     `vFac = fac; vKind = kind; vW = width;`,
     `{
       int k = int(vKind + 0.5);
       // dupla face só no que fecha aterro (talude, piso do bico, face verde, tampa/cabeceira); o resto como sempre, sem verso
       // (muro e lateral coincidentes piscavam com o verso)
-      if (!gl_FrontFacing && k != 24 && k != 25 && k != 26 && k != 27) discard;
+      if (!gl_FrontFacing && k != 24 && k != 25 && k != 26 && k != 27 && k != 28) discard;
       bool oneway = k >= 50 && k < 100;
       if (oneway) k -= 50;
       float x = vFac.x, a = vFac.y, wx = x * vW;
-      vec3 c = vec3(0.23, 0.235, 0.24) * (0.9 + 0.1 * h21(floor(vec2(wx, a) * 2.0)));
+      // asfalto: tom azulado, manchas largas, remendos e a trilha mais clara dos pneus
+      vec2 ap = vec2(wx, a);
+      vec3 c = vec3(0.225, 0.235, 0.26) * (0.93 + 0.14 * vnoise(ap * 0.22)) * (0.97 + 0.06 * h21(floor(ap * 3.0)));
+      if (k <= 8) {
+        vec2 pc = floor(ap / vec2(2.6, 7.0)); vec2 pf = fract(ap / vec2(2.6, 7.0));
+        if (h21(pc + 7.0) > 0.965 && pf.x > 0.12 && pf.x < 0.88 && pf.y > 0.2 && pf.y < 0.7) c *= 0.84;
+        c *= 1.0 + 0.05 * sin(wx * 3.59);
+        if (k <= 1 && vW > 8.0 && wx > vW - min(2.6, vW - 7.4)) c *= 1.14;      // acostamento
+      }
       if (k >= 9 && k <= 14 && k != 13) c = vec3(0.62, 0.6, 0.56);          // calçadão/passeio
       if (k == 12 || k == 13) c = vec3(0.52, 0.44, 0.34);                   // trilha/terra
       if (k == 16) {                                                         // trilho: brita + 2 trilhos
@@ -134,6 +193,7 @@ export function roadMaterial() {
         if (fract(vFac.x / 0.9) < 0.04 || fract(vFac.y / 0.9) < 0.04) c *= 0.82;
       }
       if (k == 22 || k == 27) c = vec3(0.74, 0.73, 0.7);                   // 27: tampa/cabeceira de aterro (dupla face)
+      if (k == 28 && fract((vFac.x + vFac.y) / 2.4) < 0.42) c = vec3(0.92, 0.92, 0.89);   // bico entre pistas: zebrado
       if (k == 26) c = vec3(0.2, 0.42, 0.28) * (0.88 + 0.12 * step(0.5, fract(vFac.x / 0.6)));   // face do viaduto pintada de verde, nervurada (Ricci)
       if (k == 24) c = vec3(0.2, 0.27, 0.09) * (0.9 + 0.1 * h21(floor(vec2(wx, a) * 0.5)));   // talude de grama
       if (k == 23) c = vec3(0.46, 0.5, 0.52);                               // gradil metálico de passarela                              // meio-fio / borda da calçada
@@ -141,22 +201,10 @@ export function roadMaterial() {
         c = vec3(0.55, 0.2, 0.17) * (0.92 + 0.08 * h21(floor(vec2(wx, a) * 3.0)));
         if (wx < 0.12 || wx > vW - 0.12) c = vec3(0.88);
       }
-      float dash = step(0.5, fract(a / 9.0));
-      if (k <= 1) {                                                          // rodovia
-        if (wx < 0.35 || wx > vW - 0.35) c = mix(c, vec3(0.9), step(0.15, min(wx, vW - wx)) );
-        float lanes = max(1.0, floor(vW / 3.5 + 0.5)), lx = fract(x * lanes);
-        if (lanes > 1.0 && (lx < 0.012 || lx > 0.988) && x > 0.05 && x < 0.95) c = mix(c, vec3(0.9), dash);
-      } else if (k <= 4 && oneway) {                                         // mão única: faixas brancas tracejadas
-        float lanes = max(1.0, floor(vW / 3.3 + 0.5)), lx = fract(x * lanes);
-        if (lanes > 1.0 && (lx < 0.012 || lx > 0.988) && x > 0.05 && x < 0.95) c = mix(c, vec3(0.88), dash);
-      } else if (k <= 4) {                                                   // mão dupla: eixo amarelo
-        if (abs(wx - vW * 0.5) < 0.08) c = mix(c, vec3(0.85, 0.7, 0.15), k <= 2 ? 1.0 : dash);
-      }
-      if (k <= 8 && (wx < 0.25 || wx > vW - 0.25)) c *= 1.35;               // meio-fio
       diffuseColor.rgb = c;
     }`);
   // atributo extra só no shader de ruas
   const prev = m.onBeforeCompile;
-  m.onBeforeCompile = (s) => { prev(s); s.vertexShader = s.vertexShader.replace('attribute float kind;', 'attribute float kind; attribute float width;'); };
+  m.onBeforeCompile = (s) => { prev(s); s.vertexShader = s.vertexShader.replace('attribute float kind;', 'attribute float kind; attribute float width;').replace('#include <project_vertex>', pull('0.0015')); };
   return upLit(m);
 }

@@ -1,8 +1,9 @@
 // Marcos de SJC modelados com primitivas a partir de fotos de referência (ver tools/landmarks.json).
 import * as THREE from 'three';
+import { toon } from './materials.js';
 
 const mats = new Map();
-const M = (hex) => { if (!mats.has(hex)) mats.set(hex, new THREE.MeshLambertMaterial({ color: hex })); return mats.get(hex); };
+const M = (hex) => { if (!mats.has(hex)) mats.set(hex, toon({ color: hex })); return mats.get(hex); };
 
 // helpers: todas as medidas em metros, y=0 no chão, modelo olhando para +z (fachada principal)
 function box(g, w, h, d, c, x = 0, y = 0, z = 0) {
@@ -41,7 +42,7 @@ function sign(g, text, w, h, bg, fg, x, y, z, rotY = 0) {
   cx.fillStyle = fg; cx.font = `bold ${Math.round(cv.height * 0.6)}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
   cx.fillText(text, cv.width / 2, cv.height / 2, cv.width * 0.94);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t }));
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon({ map: t }));
   o.position.set(x, y, z); o.rotation.y = rotY; g.add(o); return o;
 }
 
@@ -170,7 +171,7 @@ export const BUILDERS = {
       for (let i = 0; i < C.length - 1; i++) { const p = o + i * 2; I.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
     }
     const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); ag.setIndex(I); ag.computeVertexNormals();
-    g.add(new THREE.Mesh(ag, new THREE.MeshLambertMaterial({ color: 0xd3cfc6, side: THREE.DoubleSide })));
+    g.add(new THREE.Mesh(ag, toon({ color: 0xd3cfc6, side: THREE.DoubleSide })));
     for (const x of [xa, xb]) box(g, 4.2, 2, 4, 0xcfccc5, x, 0, 0);
     const c = Math.cos(lm.rotY), sn = Math.sin(lm.rotY), v = [];
     for (const [ax, ay, az] of lm.anc || []) {

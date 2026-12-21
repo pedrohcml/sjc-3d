@@ -1,6 +1,7 @@
 // Mobiliário urbano gerado a partir das ruas de cada chunk (referência: Street View da Av. Nove de Julho, 2023–2025):
 // calçadas com guia, postes de concreto com fiação aérea, braço de iluminação, árvores e palmeiras de calçada.
 import * as THREE from 'three';
+import { toon } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SIDEWALK = { 2: 3.2, 3: 3.0, 4: 2.8, 5: 2.2, 6: 2.0, 7: 2.0, 15: 2.0 };   // classe -> largura (m)
@@ -41,7 +42,7 @@ const LAMP = new THREE.BoxGeometry(0.35, 0.12, 0.55).translate(0, 8.35, 2.1);
 const CROSS = new THREE.BoxGeometry(1.6, 0.12, 0.12).translate(0, 8.0, 0);
 const POLE_GEO = mergeGeometries([POLE, ARM, LAMP, CROSS]);
 POLE_GEO.userData.own = false;
-const poleMat = new THREE.MeshLambertMaterial({ color: 0xa8a49c });
+const poleMat = toon({ color: 0xa8a49c });
 // fio: linha fina e translúcida que some com a distância (a, b em metros)
 const fadeLine = (color, opacity, a, b) => {
   const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
@@ -196,7 +197,7 @@ const TOWER = (() => {
   }
   const g = mergeGeometries(P.map(q => q.toNonIndexed ? q.toNonIndexed() : q)); g.userData.own = false; return g;
 })();
-const towerMat = new THREE.MeshLambertMaterial({ color: 0x8f9396 });
+const towerMat = toon({ color: 0x8f9396 });
 const cableMat = fadeLine(0x4a4a4a, 0.5, 300, 1600);
 // pt: [x, y, z, ângulo, altura]; pw: [x0, y0, z0, x1, y1, z1] por vão de cabo (catenária aproximada por parábola)
 export function buildPower(pt, pw) {

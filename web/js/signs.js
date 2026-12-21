@@ -3,11 +3,12 @@
 // Registro: [x, y, z, ang, w, h, tipo, texto, estilo]; tipos: 0 loja, 1 placa de rua, 2 PARE, 3 sentido obrigatório,
 // 4 velocidade, 5 nome de prédio. ang = rumo da normal (0/2/4/5) ou do eixo da placa (1/3), atan2(x, z).
 import * as THREE from 'three';
+import { toon } from './materials.js';
 
 const ROW = 64, AW = 2048, MAXH = 4096;
 const POLE = new THREE.CylinderGeometry(0.035, 0.035, 1, 6).translate(0, 0.5, 0);
 POLE.userData.own = false;
-const poleMat = new THREE.MeshLambertMaterial({ color: 0x8c8f92 });
+const poleMat = toon({ color: 0x8c8f92 });
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 function fitText(ctx, text, maxW, size, weight = 'bold') {
