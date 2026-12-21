@@ -1,5 +1,5 @@
 // Marcos de SJC modelados com primitivas a partir de fotos de referência (ver tools/landmarks.json).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { toon } from './materials.js';
 
 const mats = new Map();

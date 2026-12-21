@@ -1,7 +1,8 @@
 // Sinalização horizontal: linhas, acostamentos, faixas de pedestre, retenção, PARE, setas e semáforos.
 // Tudo sai dos eixos das ruas do chunk (+ 20 m dos vizinhos, `ghosts`) e das travessias/semáforos reais (data/sinais.json).
 // Mão direita: `u` = metros à esquerda do eixo; quem anda no sentido do registro usa u < 0.
-import * as THREE from 'three';
+import * as THREE from './three.js';
+import { share } from './pack.js';
 import { toon, pull } from './materials.js';
 
 const K = { white: 0, dash: 1, dashFast: 2, yellow: 3, zebra: 4, curb: 5, cont: 6, decal: 7 };
@@ -14,7 +15,7 @@ const near = { c: new Map(), s: new Map() };                     // travessias, 
 const nk = (x, z) => Math.floor(x / 40) + ',' + Math.floor(z / 40);
 let RINGS = [];                                                 // rotatórias [x, z, raio]
 export async function loadSignals() {
-  const d = await (await fetch('data/sinais.json')).json();
+  const d = await (await fetch(new URL('../data/sinais.json', import.meta.url))).json();
   for (let i = 0; i < d.r.length; i += 3) RINGS.push(d.r.slice(i, i + 3));
   for (const k of ['c', 's']) for (let i = 0; i < d[k].length; i += 2) { const q = nk(d[k][i], d[k][i + 1]); (near[k].get(q) || near[k].set(q, []).get(q)).push([d[k][i], d[k][i + 1]]); }
 }
@@ -297,7 +298,7 @@ export function buildMarkings(list, ghosts = [], med = []) {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
     g.setAttribute('fac', new THREE.Float32BufferAttribute(F, 2));
     g.setAttribute('kind', new THREE.Float32BufferAttribute(KD, 1));
-    const m = new THREE.Mesh(g, paint()); m.receiveShadow = true; m.renderOrder = 1; out.add(m);
+    const m = new THREE.Mesh(g, paintMat); m.receiveShadow = true; m.renderOrder = 1; out.add(m);
   }
   if (lights.length) out.add(buildLights(lights));
   return out;
@@ -305,16 +306,14 @@ export function buildMarkings(list, ghosts = [], med = []) {
 
 // ---------------------------------------------------------------- tinta
 function atlas() {                                                   // 4 figuras: PARE, seta em frente
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d');
+  const c = new OffscreenCanvas(1024, 256), x = c.getContext('2d');
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
   x.save(); x.translate(128, 128); x.scale(1, 2.6); x.font = '900 84px Arial, sans-serif'; x.fillText('PARE', 0, 4, 236); x.restore();
   x.save(); x.translate(256, 0); x.beginPath(); for (const [a, b] of [[128, 8], [226, 104], [160, 104], [160, 248], [96, 248], [96, 104], [30, 104]]) x.lineTo(a, b); x.fill(); x.restore();
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
-let _paint;
-function paint() {
-  if (_paint) return _paint;
-  const m = _paint = toon({ side: THREE.DoubleSide }), map = atlas();
+const paintMat = share('paint', (() => {
+  const m = toon({ side: THREE.DoubleSide }), map = atlas();
   m.onBeforeCompile = s => {
     s.uniforms.atl = { value: map };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fac; attribute float kind; varying vec2 vF; varying float vK;')
@@ -334,12 +333,10 @@ function paint() {
       diffuseColor.rgb = c;`);
   };
   return m;
-}
+})());
 
 // ---------------------------------------------------------------- semáforo: poste, braço sobre a pista e grupo focal
-let _light;
-function lightGeo() {
-  if (_light) return _light;
+const LIGHT = share('light', (() => {
   const P = [], N = [], C = [], col = new THREE.Color();
   const add = (g, hex) => { g = g.toNonIndexed(); col.setHex(hex); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) C.push(col.r, col.g, col.b); };
   // origem no pé do poste; +z = sentido de quem chega; braço para -x·… lado da pista = +x
@@ -354,13 +351,13 @@ function lightGeo() {
   add(new THREE.CylinderGeometry(0.2, 0.24, 0.3, 8).translate(0, 0.15, 0), 0x555b60);
   add(new THREE.CylinderGeometry(0.05, 0.07, 4.2, 6).rotateZ(-Math.PI / 2).translate(2.1, 5.8, 0), 0x6f767c);
   head(3.9, 5.5); head(0.32, 3.1);
-  const g = _light = new THREE.BufferGeometry(); g.userData.own = false;
+  const g = new THREE.BufferGeometry(); g.userData.own = false;
   for (const [n, a] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3));
   return g;
-}
-const lightMat = toon({ vertexColors: true });
+})());
+const lightMat = share('lightMat', toon({ vertexColors: true }));
 function buildLights(L) {
-  const m = new THREE.InstancedMesh(lightGeo(), lightMat, L.length), M = new THREE.Matrix4();
+  const m = new THREE.InstancedMesh(LIGHT, lightMat, L.length), M = new THREE.Matrix4();
   L.forEach(([x, y, z, tx, tz, arm], i) => {                          // z local = (tx,tz); x local = esquerda de quem chega (tz,-tx)
     const k = Math.max(0.7, arm / 5); M.set(tz * k, 0, tx, x, 0, 1, 0, y, -tx * k, 0, tz, z, 0, 0, 0, 1); m.setMatrixAt(i, M); });
   m.castShadow = true; m.computeBoundingSphere?.();

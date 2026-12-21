@@ -1,8 +1,8 @@
 // Mobiliário urbano gerado a partir das ruas de cada chunk (referência: Street View da Av. Nove de Julho, 2023–2025):
 // calçadas com guia, postes de concreto com fiação aérea, braço de iluminação, árvores e palmeiras de calçada.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { toon } from './materials.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { share } from './pack.js';
 
 const SIDEWALK = { 2: 3.2, 3: 3.0, 4: 2.8, 5: 2.2, 6: 2.0, 7: 2.0, 15: 2.0 };   // classe -> largura (m)
 const POLE_EVERY = 34, CELL = 10;
@@ -10,27 +10,27 @@ const rnd = (x, z, k = 0) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k *
 
 // índice espacial dos eixos das ruas do chunk, para cortar calçadas/postes nos cruzamentos
 function roadIndex(list, flat = false) {   // flat: ponta reta no fim do registro (sem o meio-círculo de asfalto que não existe)
-  const g = new Map();
-  list.forEach(([cls, w, , , xyz], id) => {
+  const g = new Map(), key = (i, j) => (i + 8192) * 16384 + j + 8192;   // chave numérica: esta busca roda centenas de milhares de vezes por quarteirão
+  list.forEach(([cls, w, , nid, xyz], id) => {
     if (cls >= 9 && cls !== 15) return;
     for (let k = 0; k + 5 < xyz.length; k += 3) {
-      const seg = [xyz[k], xyz[k + 2], xyz[k + 3], xyz[k + 5], w / 2, id, Math.max(xyz[k + 1], xyz[k + 4]), k === 0, k + 8 >= xyz.length];
-      for (const [x, z] of [[xyz[k], xyz[k + 2]], [xyz[k + 3], xyz[k + 5]]]) {
-        const key = `${Math.floor(x / CELL)}_${Math.floor(z / CELL)}`;
-        let a = g.get(key); if (!a) g.set(key, a = []); a.push(seg);
-      }
+      const ax = xyz[k], az = xyz[k + 2], bx = xyz[k + 3], bz = xyz[k + 5], dx = bx - ax, dz = bz - az;
+      const seg = { ax, az, dx, dz, l2: dx * dx + dz * dz || 1, hw: w / 2, id, nid, y: Math.max(xyz[k + 1], xyz[k + 4]), e0: k === 0, e1: k + 8 >= xyz.length };
+      const cells = new Set();                                       // células das duas pontas e as 8 em volta: a consulta olha uma célula só
+      for (const [x, z] of [[ax, az], [bx, bz]]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) cells.add(key(Math.floor(x / CELL) + i, Math.floor(z / CELL) + j));
+      for (const c of cells) { const a = g.get(c); if (a) a.push(seg); else g.set(c, [seg]); }
     }
   });
-  return (x, z, self, pad, twin = false, above = -Infinity, below = Infinity) => {   // below: só rua mais baixa que isso   // está sobre outra rua (+pad)? twin: só a outra pista da mesma via; above: só rua mais alta que isso
-    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
-    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
-      for (const [ax, az, bx, bz, hw, id, y, e0, e1] of g.get(`${i}_${j}`) || []) {
-        if (id === self || y < above || y > below || twin && (list[id][3] < 0 || list[id][3] !== list[self][3])) continue;
-        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t0 = ((x - ax) * dx + (z - az) * dz) / l2, t = Math.max(0, Math.min(1, t0));
-        if (flat && (e0 && t0 < 0 && t0 * t0 * l2 > 0.04 || e1 && t0 > 1 && (t0 - 1) * (t0 - 1) * l2 > 0.04)) continue;
-        const qx = x - ax - dx * t, qz = z - az - dz * t;
-        if (qx * qx + qz * qz < (hw + pad) * (hw + pad)) return true;
-      }
+  // está sobre outra rua (+pad)? twin: só a outra pista da mesma via; above/below: só rua mais alta/mais baixa que isso
+  return (x, z, self, pad, twin = false, above = -Infinity, below = Infinity) => {
+    const a = g.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (a) for (let n = 0; n < a.length; n++) {
+      const s = a[n], y = s.y;
+      if (s.id === self || y < above || y > below || twin && (s.nid < 0 || s.nid !== list[self][3])) continue;
+      const l2 = s.l2, t0 = ((x - s.ax) * s.dx + (z - s.az) * s.dz) / l2, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0;
+      if (flat && (s.e0 && t0 < 0 && t0 * t0 * l2 > 0.04 || s.e1 && t0 > 1 && (t0 - 1) * (t0 - 1) * l2 > 0.04)) continue;
+      const qx = x - s.ax - s.dx * t, qz = z - s.az - s.dz * t, h = s.hw + pad;
+      if (qx * qx + qz * qz < h * h) return true;
     }
     return false;
   };
@@ -40,9 +40,9 @@ const POLE = new THREE.CylinderGeometry(0.11, 0.17, 9, 6).translate(0, 4.5, 0);
 const ARM = new THREE.BoxGeometry(0.08, 0.08, 2.2).translate(0, 8.4, 1.0);
 const LAMP = new THREE.BoxGeometry(0.35, 0.12, 0.55).translate(0, 8.35, 2.1);
 const CROSS = new THREE.BoxGeometry(1.6, 0.12, 0.12).translate(0, 8.0, 0);
-const POLE_GEO = mergeGeometries([POLE, ARM, LAMP, CROSS]);
+const POLE_GEO = share('pole', THREE.mergeGeometries([POLE, ARM, LAMP, CROSS]));
 POLE_GEO.userData.own = false;
-const poleMat = toon({ color: 0xa8a49c });
+const poleMat = share('poleMat', toon({ color: 0xa8a49c }));
 // fio: linha fina e translúcida que some com a distância (a, b em metros)
 const fadeLine = (color, opacity, a, b) => {
   const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
@@ -50,7 +50,7 @@ const fadeLine = (color, opacity, a, b) => {
     gl_FragColor.a *= 1.0 - smoothstep(${a.toFixed(1)}, ${b.toFixed(1)}, vFogDepth);`); };
   return m;
 };
-const wireMat = fadeLine(0x3a3a3a, 0.45, 60, 260);
+const wireMat = share('wireMat', fadeLine(0x3a3a3a, 0.45, 60, 260));
 
 export function buildStreetscape(list, ground, bm = [], ghosts = [], lost = null) {
   const slab = (x, y, z) => bm.some(f => { for (let k = 0; k + 5 < f.length; k += 6) if (Math.abs(f[k + 1] - y) < 2 && Math.hypot((f[k] + f[k + 3]) / 2 - x, (f[k + 2] + f[k + 5]) / 2 - z) < Math.hypot(f[k] - f[k + 3], f[k + 2] - f[k + 5]) / 2 + 2.5) return true; return false; });
@@ -132,7 +132,7 @@ for (let i = 0; i < 9; i++) {
   l.rotateX(0.35 + (i % 2) * 0.25); l.rotateY(i * Math.PI * 2 / 9);
   leaves.push(l);
 }
-export const PALM_CROWN = mergeGeometries(leaves);
+export const PALM_CROWN = THREE.mergeGeometries(leaves);
 export const PALM_TRUNK = new THREE.CylinderGeometry(0.16, 0.22, 1, 6, 1, true).translate(0, 0.5, 0);
 PALM_CROWN.userData.own = PALM_TRUNK.userData.own = false;
 
@@ -195,10 +195,11 @@ const TOWER = (() => {
     P.push(bar(V(s * 0.035, ay + 0.04, 0), V(s * ax, ay, 0), t * 0.8));
     P.push(bar(V(s * ax, ay, 0), V(s * ax, ay - 0.035, 0), t * 0.6));                // cadeia de isoladores
   }
-  const g = mergeGeometries(P.map(q => q.toNonIndexed ? q.toNonIndexed() : q)); g.userData.own = false; return g;
+  const g = THREE.mergeGeometries(P.map(q => q.toNonIndexed ? q.toNonIndexed() : q)); g.userData.own = false; return g;
 })();
-const towerMat = toon({ color: 0x8f9396 });
-const cableMat = fadeLine(0x4a4a4a, 0.5, 300, 1600);
+const towerMat = share('towerMat', toon({ color: 0x8f9396 }));
+share('tower', TOWER);
+const cableMat = share('cableMat', fadeLine(0x4a4a4a, 0.5, 300, 1600));
 // pt: [x, y, z, ângulo, altura]; pw: [x0, y0, z0, x1, y1, z1] por vão de cabo (catenária aproximada por parábola)
 export function buildPower(pt, pw) {
   const g = new THREE.Group();

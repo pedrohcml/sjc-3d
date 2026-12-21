@@ -1,5 +1,5 @@
 // Jogador em 3ª pessoa (a pé e de carro), câmera, HUD, mapa com teleporte.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { World } from './world.js';
 import { NOISE, LOD } from './materials.js';
 import { addLandmarks } from './landmarks.js';

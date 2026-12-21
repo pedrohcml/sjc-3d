@@ -1,6 +1,5 @@
 // Personagem e carro em estilo de animação: formas arredondadas, cores chapadas e contorno escuro fino.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from './three.js';
 import { toon } from './materials.js';
 
 const mat = new Map(), M = c => mat.get(c) || mat.set(c, toon({ color: c })).get(c);
@@ -79,7 +78,7 @@ export function makeCar() {
   add(g, new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6).rotateX(-0.5), DARK, 0, 1.68, -1.25, false);          // antena
   // roda: pneu, aro claro e 5 raios; geometria já no eixo x, `YXZ` deixa esterçar sem bambolear
   const tire = new THREE.TorusGeometry(0.235, 0.095, 10, 22).rotateY(Math.PI / 2).scale(1.15, 1, 1), hub = new THREE.CylinderGeometry(0.2, 0.2, 0.15, 18).rotateZ(Math.PI / 2);
-  const spokes = mergeGeometries([0, 1, 2, 3, 4].map(i => new THREE.BoxGeometry(0.19, 0.17, 0.055).translate(0, 0.09, 0).rotateX(i * Math.PI * 0.4)));
+  const spokes = THREE.mergeGeometries([0, 1, 2, 3, 4].map(i => new THREE.BoxGeometry(0.19, 0.17, 0.055).translate(0, 0.09, 0).rotateX(i * Math.PI * 0.4)));
   const wheels = [];
   for (const [x, z] of [[-0.78, 1.32], [0.78, 1.32], [-0.78, -1.3], [0.78, -1.3]]) {
     const w = new THREE.Group(); w.rotation.order = 'YXZ'; w.position.set(x, 0.33, z); g.add(w); wheels.push(w);

@@ -1,10 +1,11 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { buildingMaterial, roadMaterial, toon, NOISE, LOD, useLod } from './materials.js';
 import { buildStreetscape, buildSidewalks, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
 import { buildSigns } from './signs.js';
 import { buildBuildings, buildDetails } from './buildings.js';
-import { buildMarkings, loadSignals } from './markings.js';
+import { buildMarkings } from './markings.js';
+import { share, unpack } from './pack.js';
 const HALF = 350;                        // meia diagonal do chunk (as distâncias abaixo são até o centro dele)
 const SIGN_DROP = 200;                   // folga para não montar e desmontar na divisa (atlas de texto por chunk)
 
@@ -13,7 +14,7 @@ const LOAD_R = 2400, DROP_R = 3000, GRID = 25;
 export class World {
   constructor(scene) {
     this.scene = scene;
-    this.loaded = new Map();   // key -> {group, grid, bridges, roads}
+    this.loaded = new Map();   // key -> {group, grid, hgrid, surf, mini, ...} (build)
     this.pending = new Set();
     this.staticGrid = new Map();   // paredes dos marcos (sempre carregadas)
   }
@@ -28,14 +29,18 @@ export class World {
     this.h = new Uint16Array(await (await get('data/height.bin')).arrayBuffer());
     this.mask = new Uint8Array(await (await get('data/mask.bin')).arrayBuffer());
     this.far = new Uint16Array(await (await get('data/far.bin')).arrayBuffer());
-    await loadSignals();
     progress('textura do chão');
     const tex = this.groundTex = await new THREE.TextureLoader().loadAsync('data/ground.jpg');
     tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     tex.needsUpdate = true;
     this.hasContent = new Set(m.chunks);
+    const wk = this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });   // calcula a geometria sem parar o jogo
+    this.jobs = new Map(); this.jobId = 0;
+    wk.onmessage = ({ data: { id, out, err } }) => { const [ok, no] = this.jobs.get(id); this.jobs.delete(id); err ? no(err) : ok(out); };
+    wk.onerror = e => console.error('worker', e.message, e.filename, e.lineno);
+    wk.postMessage({ op: 'init', init: { meta: m, h: this.h, hasContent: this.hasContent } });
     this.W = (m.nx - 1) * m.cell; this.D = (m.nz - 1) * m.cell;
-    this.groundMat = toon({ map: tex });
+    this.groundMat = share('groundMat', toon({ map: tex }));
     this.midMat = toon({ map: tex });
     // recorte do terreno dentro das valas desenhadas à parte (water.js, AGUA.can): segmentos xz + meia largura
     this.cut = { cutSeg: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, cutA: { value: new THREE.Vector4() }, cutB: { value: new THREE.Vector4() },
@@ -58,11 +63,11 @@ export class World {
     if (h21(ti + 11.0) > 0.45) g *= 1.0 + nr * 0.17 * gr * (1.0 - smoothstep(0.10, 0.16, abs(tf.x) + abs(tf.y + tf.x * tf.x * 3.0) * 0.8)); }
     diffuseColor.rgb = g; }`);
     };
-    this.bMat = buildingMaterial();
-    this.rMat = roadMaterial();
+    this.bMat = share('bMat', buildingMaterial());
+    this.rMat = share('rMat', roadMaterial());
     this.rMat.shadowSide = THREE.BackSide;
     // sombra das pontes sem gradil/defensa (23) e sem talude (24): peça fina ou colada no chão fazia escadinha na encosta
-    this.bDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    this.bDepth = share('bDepth', new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
     this.bDepth.onBeforeCompile = sh => {
       sh.vertexShader = 'attribute float kind;\nvarying float vK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = kind;');
       sh.fragmentShader = 'varying float vK;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n int kk = int(vK + 0.5); if (kk >= 50 && kk < 100) kk -= 50; if (kk == 23 || kk == 24) discard;');
@@ -163,7 +168,8 @@ export class World {
   streetAt(x, z) {
     const c = this.loaded.get(this.key(x, z));
     let best = 18 * 18, name = null;
-    if (c) for (const [nid, xyz] of c.roads) {
+    if (c) for (const [, , , nid, xyz] of c.mini) {
+      if (nid < 0) continue;
       for (let k = 0; k + 5 < xyz.length; k += 3) {
         const ax = xyz[k], az = xyz[k + 2], dx = xyz[k + 3] - ax, dz = xyz[k + 5] - az;
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
@@ -187,35 +193,52 @@ export class World {
     }
     want.sort((a, b) => a[0] - b[0]);
     for (const [, k, i, j] of want.slice(0, Math.max(0, 3 - this.pending.size))) this.loadChunk(k, i, j);
-    let built = false;
     for (const [k, c] of this.loaded) {
       const [i, j] = k.split('_').map(Number);
       const dist = Math.hypot(m.gx0 + (i + 0.5) * ch - px, m.gz0 + (j + 0.5) * ch - pz);
-      for (const o of c.group.children) if (o.userData.trees) { o.visible = dist < TREE_R; for (const q of o.children) if (q.userData.lod) q.geometry = q.userData.lod[dist < near + HALF / 2 ? 'hi' : dist < mid + HALF / 2 ? 'lo' : 'far']; }
+      for (const o of c.group.children) if (o.userData.trees) { o.visible = dist < TREE_R; for (const q of o.children) if ('lod' in q.userData) q.geometry = TREE_TYPES[q.userData.lod][dist < near + HALF / 2 ? 'hi' : dist < mid + HALF / 2 ? 'lo' : 'far']; }
       if (c.sg && !c.signs && dist < SIGN_R) { c.signs = buildSigns(c.sg, m.sty, (x, z) => this.height(x, z)); c.group.add(c.signs); }
       if (c.signs && (dist > SIGN_R + SIGN_DROP || dist > DROP_R)) { c.group.remove(c.signs); c.signs.userData.free(); c.signs = null; }
-      if (!c.marks && dist < MARK_R && !built) { built = true; c.marks = buildMarkings(c.mini || [], c.ghosts, c.med); c.group.add(c.marks); }   // um chunk por quadro
-      if (!c.det && c.bl && dist < DET_R && !built) { built = true; c.det = buildDetails(c.bl); c.group.add(c.det); }
-      if (c.det) c.det.visible = dist < DET_R + 200;
+      if (!c.marks && dist < MARK_R) this.addLayer(c, k, 'marks');
+      if (!c.details && c.bl && dist < DET_R) this.addLayer(c, k, 'details');
+      if (c.details) c.details.visible = dist < DET_R + 200;
       if (c.marks) c.marks.visible = dist < MARK_R + 300;
       if (dist > DROP_R) {
         this.scene.remove(c.group);
         c.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry && o.geometry.userData.own !== false) o.geometry.dispose(); });
-        this.loaded.delete(k);
+        this.loaded.delete(k); this.worker.postMessage({ op: 'drop', k });
       }
     }
   }
 
+  ask(op, k, i, j) { return new Promise((ok, no) => { const id = this.jobId++; this.jobs.set(id, [ok, no]); this.worker.postMessage({ id, op, k, i, j }); }); }
+
   async loadChunk(k, i, j) {
     this.pending.add(k);
+    try {
+      const c = await this.ask('chunk', k, i, j);
+      c.group = unpack(c.group);
+      this.scene.add(c.group); this.loaded.set(k, c); this.pending.delete(k);
+    } catch (e) { console.error(e); }                                    // fica em pending: não tenta de novo a cada quadro
+  }
+
+  async addLayer(c, k, f) {                                             // pintura ('marks') e miudezas ('details'), pedidas ao chegar perto
+    c[f] = { visible: false };
+    try { const { group } = await this.ask(f, k); const g = unpack(group); if (this.loaded.get(k) === c) { c[f] = g; c.group.add(g); } } catch (e) { console.error(e); }
+  }
+
+  // ---------------------------------------------------------------- montagem (roda no worker)
+  marks({ r, g, med }) { return buildMarkings(r, g, med); }
+  details({ b }) { return buildDetails(b); }
+
+  async build(k, i, j) {
     let data = { b: [], r: [] };
     try {
-      if (this.hasContent.has(k)) data = await (await fetch(`data/chunks/${k}.json`)).json();
+      if (this.hasContent.has(k)) data = await (await fetch(new URL(`../data/chunks/${k}.json`, import.meta.url))).json();
     } catch (e) { console.warn(k, e); }
-    this.pending.delete(k);
     const group = new THREE.Group();
     group.add(this.terrainMesh(i, j));
-    const grid = new Map(), hgrid = new Map(), bridges = [], roads = [], surf = new Map();
+    const grid = new Map(), hgrid = new Map(), bridges = [], surf = new Map();
     if (data.b.length) {
       const mesh = new THREE.Mesh(buildBuildings(data.b, grid, addEdge), this.bMat);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -226,7 +249,6 @@ export class World {
       const mesh = new THREE.Mesh(buildRoads(data.r, bridges, surf, (x, z) => this.height(x, z), (x, z) => { const m = this.meta, fx = (x - m.gx0) / m.ch, fz = (z - m.gz0) / m.ch; return Math.min(Math.abs(fx - Math.round(fx)), Math.abs(fz - Math.round(fz))) * m.ch < 0.5; }, data.g, data.il), this.rMat);
       mesh.receiveShadow = true; lost = mesh.geometry.userData.lost;
       group.add(mesh);
-      for (const [, , , nid, xyz] of data.r) if (nid >= 0) roads.push([nid, xyz]);
       const br = data.r.filter(r => r[2] & 773 || r[6]);                      // 1 ponte, 4 erguida, 256/512 defensa (vias.json)
       const wl = [];
       if (br.length || data.bp || data.bm || data.ln) { const bm = new THREE.Mesh(buildBridges(br, data.bp || [], data.bm || [], (x, z) => this.height(x, z), wl, data.g ? data.r.concat(data.g) : data.r, lost, data.bc, data.ln), this.rMat); bm.castShadow = bm.receiveShadow = true; bm.customDepthMaterial = this.bDepth; group.add(bm); }
@@ -244,9 +266,7 @@ export class World {
     if (data.pt || data.pw) group.add(buildPower(data.pt || [], data.pw || []));
     const t = data.t || [];
     if (t.length) group.add(buildTrees(t));
-    
-    this.scene.add(group);
-    this.loaded.set(k, { group, grid, hgrid, bridges, roads, surf, mini: data.r, ghosts: data.g || [], med: medians(data), bl: data.b.length ? data.b : null, sg: data.sg?.length ? data.sg : null, signs: null });
+    return { group, grid, hgrid, surf, mini: data.r, bl: data.b.length > 0, sg: data.sg?.length ? data.sg : null, signs: null, keep: { r: data.r, g: data.g || [], med: medians(data), b: data.b } };
   }
 
   terrainMesh(i, j) {
@@ -375,8 +395,9 @@ const TREE_TYPES = [
   { lumps: [[0, 0.25, 0, 1, 0.26, 1], [0.1, 0.5, 0.05, 0.84, 0.24, 0.84], [-0.05, 0.7, 0, 0.64, 0.2, 0.64], [0, 0.88, 0, 0.42, 0.13, 0.42]], from: 0.38, trunkW: 1.2, minTr: 3 },
 ].map(T => ({ ...T, hi: lumps(T.lumps, 2), lo: lumps(T.lumps.slice(0, 5), 1), far: lumps(T.lumps.slice(0, 3), 0) }));
 const treeType = (h, r) => h > 2.6 * r && h > 12 ? 3 : r < 2.5 ? 0 : r < 5 ? 1 : 2;
-const trunkMat = toon({ color: 0x94704f });
-const crownMat = toon({ vertexColors: true });
+const trunkMat = share('trunkMat', toon({ color: 0x94704f }));
+const crownMat = share('crownMat', toon({ vertexColors: true }));
+share('trunk', TRUNK); TREE_TYPES.forEach((t, k) => share('tree' + k, t.lo));
 const GREENS = [0x5fb03a, 0x74bd3f, 0x4fa03c, 0x8cc84a, 0x67b548, 0x9ccc4e, 0x3f9440].map(c => new THREE.Color(c));
 
 function buildTrees(t) {
@@ -398,7 +419,7 @@ function buildTrees(t) {
       crowns.setMatrixAt(j, m4.compose(p.set(x, y + tr - 0.4, z), q, s.set(r, h - tr + 0.4, r * (0.88 + 0.24 * rn))));
       crowns.setColorAt(j, GREENS[(rn * GREENS.length) | 0]);
     });
-    crowns.castShadow = true; crowns.receiveShadow = true; crowns.userData.lod = T;
+    crowns.castShadow = true; crowns.receiveShadow = true; crowns.userData.lod = k;
     g.add(crowns);
   });
   trunks.castShadow = true;
@@ -479,7 +500,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
   // até o chão; sem talude interno nesse trecho (os dois taludes se cruzavam e dobravam sobre a ilha)
   const NOTAL = new Map();
   // faixas das pistas no chão (grade de 4 m): talude cujo centro cai sobre outra pista sai (grama por cima do asfalto no entroncamento)
-  const SG = new Map(), sgk = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4);
+  const SG = new Map(), sgk = (x, z) => (Math.floor(x / 4) + 16384) * 32768 + Math.floor(z / 4) + 16384;
   [...list, ...ghosts].forEach((r, ri) => { if (r[2] & 1 || r[0] === RAIL || r[0] > 8 && r[0] !== 15) return; const q = r[4];
     for (let j = 0; j + 5 < q.length; j += 3) { const s = [q[j], q[j + 1], q[j + 2], q[j + 3], q[j + 4], q[j + 5], r[1] / 2, ri, j === 0, j + 8 >= q.length];
       for (let x = Math.min(q[j], q[j + 3]) - 8; x <= Math.max(q[j], q[j + 3]) + 8; x += 4) for (let z = Math.min(q[j + 2], q[j + 5]) - 8; z <= Math.max(q[j + 2], q[j + 5]) + 8; z += 4) {
@@ -492,14 +513,22 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
   const into = (p, q, r, me, flat = false) => onOther(cen(p, q, r), me, 0.15, flat) || onOther(MID(p, q), me, 1, flat) || onOther(MID(q, r), me, 1, flat) || onOther(MID(r, p), me, 1, flat);   // triângulo de grama entrando na pista vizinha
   const LOST = new Set();                                           // 'registro,lado,trecho' com talude descartado sobre outra pista: buildBridges fecha com piso ou mureta
   const NOSL = new Set();                                           // 'registro,lado,ponto' sem talude (removido): tampa da ponta também sai
-  const GF = [];                                                    // triângulos do piso do bico (zebrado): talude por cima sai
-  const inT = (c, [p, q, r]) => { const d = (a, b) => (c[0] - b[0]) * (a[2] - b[2]) - (a[0] - b[0]) * (c[2] - b[2]);
-    const d1 = d(p, q), d2 = d(q, r), d3 = d(r, p); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)) && c[1] > Math.min(p[1], q[1], r[1]) - 0.5; };
+  const GF = new Map(); let nGF = 0;                                                    // triângulos do piso do bico (zebrado): talude por cima sai
+  const addGF = (p, q, r) => {                                       // grade de 4 m pelos limites do triângulo
+    const t = { p, q, r, n: nGF++, lo: Math.min(p[1], q[1], r[1]) - 0.5, hi: Math.max(p[1], q[1], r[1]) + 0.8 };
+    for (let x = Math.floor(Math.min(p[0], q[0], r[0]) / 4); x <= Math.floor(Math.max(p[0], q[0], r[0]) / 4); x++) for (let z = Math.floor(Math.min(p[2], q[2], r[2]) / 4); z <= Math.floor(Math.max(p[2], q[2], r[2]) / 4); z++) {
+      const k = sgk(x * 4, z * 4), a = GF.get(k); if (a) a.push(t); else GF.set(k, [t]); } };
+  const side = (c, a, b) => (c[0] - b[0]) * (a[2] - b[2]) - (a[0] - b[0]) * (c[2] - b[2]);
+  const inGF = (c, max = Infinity, top = false) => {                 // ponto sobre algum piso? max: só os primeiros (ilhas); top: e não acima dele
+    const a = GF.get(sgk(c[0], c[2])); if (!a) return false;
+    for (const t of a) { if (t.n >= max || c[1] <= t.lo || top && c[1] >= t.hi) continue;
+      const d1 = side(c, t.p, t.q), d2 = side(c, t.q, t.r), d3 = side(c, t.r, t.p);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true; }
+    return false; };
   for (const [k, t] of isl) for (let i = 0; i < t.length; i += 9) {   // ilha pequena entre pistas: piso no nível delas (remates.py); talude e bico por cima saem
-    const v = [t.slice(i, i + 3), t.slice(i + 3, i + 6), t.slice(i + 6, i + 9)]; tri(...v, k); GF.push(v); }
-  const LOST_isl = c => GF.slice(0, nIsl).some(t => inT(c, t));
-  const nIsl = GF.length, onIsl = (p, q, r) => nIsl && [MID(p, q), MID(q, r), MID(r, p)].some(c => GF.slice(0, nIsl).some(t => inT(c, t)));
-  const onGore = c => GF.some(t => inT(c, t));
+    const v = [t.slice(i, i + 3), t.slice(i + 3, i + 6), t.slice(i + 6, i + 9)]; tri(...v, k); addGF(...v); }
+  const nIsl = nGF, LOST_isl = c => nIsl > 0 && inGF(c, nIsl), onIsl = (p, q, r) => nIsl && (LOST_isl(MID(p, q)) || LOST_isl(MID(q, r)) || LOST_isl(MID(r, p)));
+  const onGore = c => inGF(c);
   const cen = (p, q, r) => [(p[0] + q[0] + r[0]) / 3, (p[1] + q[1] + r[1]) / 3, (p[2] + q[2] + r[2]) / 3];
   if (hgt) {
     const walk = (q, fromEnd) => {                                   // eixo percorrido a partir de uma ponta: pos(s), normal esquerda
@@ -512,7 +541,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
         return [q[a] + (q[b] - q[a]) * t, q[a + 1] + (q[b + 1] - q[a + 1]) * t, q[a + 2] + (q[b + 2] - q[a + 2]) * t, tz, -tx]; };
       return { at, len: S[n - 1], idx, S };
     };
-    const G = list.map((r, ri) => [r, ri]).filter(([r]) => !(r[2] & 1) && r[0] !== RAIL && r[4].length > 5);
+    const G = list.map((r, ri) => [r, ri]).filter(([r]) => r[6] && !(r[2] & 1) && r[0] !== RAIL && r[4].length > 5);
     for (let u = 0; u < G.length; u++) for (let v = u + 1; v < G.length; v++) for (const eu of [0, 1]) for (const ev of [0, 1]) {
       const [ru, iu] = G[u], [rv, iv] = G[v], qu = ru[4], qv = rv[4], pu = eu ? qu.length - 3 : 0, pv = ev ? qv.length - 3 : 0;
       if (Math.hypot(qu[pu] - qv[pv], qu[pu + 2] - qv[pv + 2]) > 1 || Math.abs(qu[pu + 1] - qv[pv + 1]) > 0.5) continue;
@@ -522,14 +551,13 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       const ku = (c5v[0] - c5u[0]) * c5u[3] + (c5v[2] - c5u[2]) * c5u[4] > 0 ? 1 : -1;   // lado de u voltado para v (+1 = esquerda)
       const kv = (c5u[0] - c5v[0]) * c5v[3] + (c5u[2] - c5v[2]) * c5v[4] > 0 ? 1 : -1;
       if (c5u[3] * c5v[3] + c5u[4] * c5v[4] < 0.8) continue;           // não seguem no mesmo sentido (continuação ou cruzamento)
-      if (!ru[6] || !rv[6]) continue;                                   // bico de pistas em aterro (com talude); no chão a ilha é outra
       const edge = (c, h, k) => [c[0] + c[3] * h * k, c[1] - 0.02, c[2] + c[4] * h * k];
       let prev = null, sEnd = 0;
       for (let sv = 0; sv <= L; sv += 1) {
         const cu = Wu.at(sv), cv = Wv.at(sv), eu_ = edge(cu, hu, ku), ev_ = edge(cv, hv, kv);
         if (prev) { const gap = (ev_[0] - eu_[0]) * cu[3] * ku + (ev_[2] - eu_[2]) * cu[4] * ku, kg = gap > 1.5 ? 24 : gap > 0.2 ? 28 : 25;   // bico: zebrado na ponta, canteiro de grama onde abre (distância com sinal: pistas ainda sobrepostas dão negativo)
           for (const v of [[prev[0], prev[1], eu_], [prev[1], ev_, eu_]]) { const c = [0, 1, 2].map(d => (v[0][d] + v[1][d] + v[2][d]) / 3); if (!LOST_isl(c) && !(kg === 24 && onOther(c, -1))) tri(...v, kg); }   // grama do bico não passa por cima de uma terceira rua
-          GF.push([prev[0], prev[1], eu_], [prev[1], ev_, eu_]); }
+          addGF(prev[0], prev[1], eu_); addGF(prev[1], ev_, eu_); }
         prev = [eu_, ev_]; sEnd = sv;
         if (Math.hypot(cu[0] - cv[0], cu[2] - cv[2]) - hu - hv > 6) break;
       }
@@ -688,7 +716,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
     }
   }
   const g = new THREE.BufferGeometry();
-  LOST.gore = onGore; LOST.isl = LOST_isl; LOST.goreAt = c => GF.some(t => c[1] < Math.max(t[0][1], t[1][1], t[2][1]) + 0.8 && inT(c, t)); g.userData.lost = LOST;
+  LOST.gore = onGore; LOST.isl = LOST_isl; LOST.goreAt = c => inGF(c, Infinity, true); g.userData.lost = LOST;
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('fac', new THREE.Float32BufferAttribute(F, 2));

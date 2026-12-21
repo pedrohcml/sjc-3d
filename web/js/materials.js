@@ -1,5 +1,5 @@
 // Materiais procedurais: fachadas (janelas, vitrines, grades, telhas) e asfalto com faixas.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 
 // luz de desenho animado: a transição claro/sombra é curta, em dois degraus macios
 const RAMP = new THREE.DataTexture(Uint8Array.from({ length: 128 }, (_, i) => { const d = i / 63.5 - 1, e = (a, b) => { const t = Math.min(1, Math.max(0, (d - a) / (b - a))); return t * t * (3 - 2 * t); }; return 255 * (0.62 * e(0, 0.12) + 0.38 * e(0.38, 0.55)); }), 128, 1, THREE.RedFormat);
@@ -8,8 +8,8 @@ export const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: RAMP, 
 
 // Qualidade por distância da câmera, em metros. near: tudo; near..mid: sem ruído nem miudezas; além de mid: cor chapada e janela
 // simples, menos polígonos nas árvores, e somem pintura, detalhes e placas (world.js usa os mesmos raios). PageUp/PageDown no jogo.
-export const LOD = { lodN: { value: +localStorage.lodRaio || 250 }, lodM: { value: 0 },
-  set(v) { this.lodN.value = localStorage.lodRaio = Math.min(1000, Math.max(100, v)); this.lodM.value = this.lodN.value * 2.8; return this.lodN.value; } };
+export const LOD = { lodN: { value: +globalThis.localStorage?.lodRaio || 250 }, lodM: { value: 0 },
+  set(v) { this.lodN.value = Math.min(1000, Math.max(100, v)); if (globalThis.localStorage) localStorage.lodRaio = this.lodN.value; this.lodM.value = this.lodN.value * 2.8; return this.lodN.value; } };
 LOD.set(LOD.lodN.value);
 export const useLod = s => { s.uniforms.lodN = LOD.lodN; s.uniforms.lodM = LOD.lodM; };
 

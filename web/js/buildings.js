@@ -1,6 +1,7 @@
 // Prédios: paredes com janelas inteiras por vão (materials.js pinta), beiral, platibanda, e detalhes 3D só perto do jogador
 // (sacadas, caixas d'água, antenas, aquecedor solar, cumeeiras, condensadoras).
-import * as THREE from 'three';
+import * as THREE from './three.js';
+import { share } from './pack.js';
 import { toon } from './materials.js';
 
 // kinds: 0 casa, 1 apto, 2 comércio, 3 indústria, 4 edícula, 5 institucional | 6 laje, 7 telhado cerâmico, 8 muro, 9 grade, 10 liso, 11 telha metálica
@@ -42,7 +43,7 @@ function writer() {
 }
 
 // peças 3D dos detalhes: caixa e cilindro unitários instanciados (montar triângulo a triângulo travava o jogo ~300 ms por chunk)
-const UBOX = new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0), UCYL = new THREE.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0), partMat = toon();
+const UBOX = share('ubox', new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0)), UCYL = share('ucyl', new THREE.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0)), partMat = share('partMat', toon());
 function parts() {
   const B = [[], []], C = [[], []];
   const put = (k, c, u, up, w, hex) => {

@@ -2,7 +2,7 @@
 // criado só quando o jogador está perto (world.update) e descartado ao se afastar.
 // Registro: [x, y, z, ang, w, h, tipo, texto, estilo]; tipos: 0 loja, 1 placa de rua, 2 PARE, 3 sentido obrigatório,
 // 4 velocidade, 5 nome de prédio. ang = rumo da normal (0/2/4/5) ou do eixo da placa (1/3), atan2(x, z).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { toon } from './materials.js';
 
 const ROW = 64, AW = 2048, MAXH = 4096;

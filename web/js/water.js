@@ -1,6 +1,6 @@
 // Lâmina d'água de rios, córregos e lagos (data/water.json, gerado pelo build/agua.py).
 // rib: [largura, x,y,z, ...] (eixo do córrego); pol: {o: [x,y,z,...], h: [[...]]} (Paraíba, lagos; y por vértice)
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { upLit, toon } from './materials.js';
 
 const MAT = new THREE.MeshPhongMaterial({ color: 0x5b6150, specular: 0x8a9aa0, shininess: 60, side: THREE.DoubleSide });
