@@ -194,7 +194,7 @@ export class World {
       for (const o of c.group.children) if (o.userData.trees) { o.visible = dist < TREE_R; for (const q of o.children) if (q.userData.lod) q.geometry = q.userData.lod[dist < near + HALF / 2 ? 'hi' : dist < mid + HALF / 2 ? 'lo' : 'far']; }
       if (c.sg && !c.signs && dist < SIGN_R) { c.signs = buildSigns(c.sg, m.sty, (x, z) => this.height(x, z)); c.group.add(c.signs); }
       if (c.signs && (dist > SIGN_R + SIGN_DROP || dist > DROP_R)) { c.group.remove(c.signs); c.signs.userData.free(); c.signs = null; }
-      if (!c.marks && dist < MARK_R && !built) { built = true; c.marks = buildMarkings(c.mini || [], c.ghosts); c.group.add(c.marks); }   // um chunk por quadro
+      if (!c.marks && dist < MARK_R && !built) { built = true; c.marks = buildMarkings(c.mini || [], c.ghosts, c.med); c.group.add(c.marks); }   // um chunk por quadro
       if (!c.det && c.bl && dist < DET_R && !built) { built = true; c.det = buildDetails(c.bl); c.group.add(c.det); }
       if (c.det) c.det.visible = dist < DET_R + 200;
       if (c.marks) c.marks.visible = dist < MARK_R + 300;
@@ -246,7 +246,7 @@ export class World {
     if (t.length) group.add(buildTrees(t));
     
     this.scene.add(group);
-    this.loaded.set(k, { group, grid, hgrid, bridges, roads, surf, mini: data.r, ghosts: data.g || [], bl: data.b.length ? data.b : null, sg: data.sg?.length ? data.sg : null, signs: null });
+    this.loaded.set(k, { group, grid, hgrid, bridges, roads, surf, mini: data.r, ghosts: data.g || [], med: medians(data), bl: data.b.length ? data.b : null, sg: data.sg?.length ? data.sg : null, signs: null });
   }
 
   terrainMesh(i, j) {
@@ -436,6 +436,13 @@ function gridIndex(nx, nz) {
 }
 
 // ---------------------------------------------------------------- geometria
+function medians(d) {                 // segmentos xz de defensa/mureta/canteiro (ln) e do meio das lajes entre pistas (bm)
+  const o = [];
+  for (const l of d.ln || []) for (let i = 2; i + 5 < l.length; i += 3) o.push([l[i], l[i + 2], l[i + 3], l[i + 5]]);
+  for (const f of d.bm || []) for (let i = 0; i + 11 < f.length; i += 6) o.push([(f[i] + f[i + 3]) / 2, (f[i + 2] + f[i + 5]) / 2, (f[i + 6] + f[i + 9]) / 2, (f[i + 8] + f[i + 11]) / 2]);
+  return o;
+}
+
 function addEdge(grid, ax, az, bx, bz, ...ys) {
   // registra a parede em todas as células de GRID m que ela cruza (amostragem a cada 5 m)
   const L = Math.hypot(bx - ax, bz - az), steps = Math.ceil(L / 5), seen = new Set();

@@ -107,18 +107,22 @@ function minus(iv, holes) {                                         // iv [a,b] 
   return o;
 }
 
-function twin(me, over, tan, len) {
+// med: segmentos [ax, az, bx, bz] de canteiro, mureta ou defensa entre pistas: com eles não há dupla amarela, e sim linha de bordo
+function twin(me, over, tan, len, med) {
   const by = new Map(), n = Math.max(3, Math.ceil(len / 6));
   for (let k = 0; k < n; k++) { const p = pos(me, len * (k + 0.5) / n, 0), [tx, tz] = tan(p.i);
     for (const o of over(p, me, tx, tz, -me.hw)) if (o.c.nid === me.nid && me.nid >= 0 && o.cos > 0.97 && !o.c.ramp && o.c.one) (by.get(o.c.cls + '|' + (o.dot > 0)) || by.set(o.c.cls + '|' + (o.dot > 0), []).get(o.c.cls + '|' + (o.dot > 0))).push([o.side, o.dot, o.c.hw]); }
   for (const L of by.values()) {
     const d = L.reduce((a, b) => a + b[0], 0) / L.length, touch = me.hw + L[0][2] - Math.abs(d);
-    if (L.length >= n * 0.6 && Math.abs(d) > 3 && touch > 0.5 && L.every(q => Math.abs(q[0] - d) < (L[0][1] < 0 ? 0.8 : 2))) return { d, dot: L[0][1] };
+    if (L.length >= n * 0.6 && Math.abs(d) > 3 && touch > 0.5 && L.every(q => Math.abs(q[0] - d) < (L[0][1] < 0 ? 0.8 : 2))) {
+      const wall = [0.2, 0.35, 0.5, 0.65, 0.8].filter(t => { const p = pos(me, len * t, d / 2); return med.some(([ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * u - p.x, az + dz * u - p.z) < 1.6; }); }).length > 1;
+      return { d, dot: L[0][1], wall };
+    }
   }
   return null;
 }
 
-export function buildMarkings(list, ghosts = []) {
+export function buildMarkings(list, ghosts = [], med = []) {
   const cs = chains(list, ghosts); prepare(cs);
   const G = new Map();
   for (const c of cs) for (let i = 1; i < c.p.length; i++) {
@@ -177,9 +181,9 @@ export function buildMarkings(list, ghosts = []) {
 
     const fast = cls <= 1 && w > 8, shoulder = fast ? Math.min(2.6, w - 7.4) : 0;
     // pistas gêmeas encostadas (duas mãos únicas lado a lado sem canteiro): a faixa vai só até o meio entre os eixos
-    const tw = one && cls <= 4 && !me.ramp ? twin(me, over, tan, len) : null;
+    const tw = one && cls <= 4 && !me.ramp ? twin(me, over, tan, len, med) : null;
     let eL = hw - (fast ? 0.5 : 0.45), eR = -hw + (fast ? shoulder : 0.45);
-    if (tw) tw.d > 0 ? eL = tw.d / 2 : eR = tw.d / 2;
+    if (tw) { const m = Math.sign(tw.d) * (Math.abs(tw.d) / 2 - (tw.wall ? 0.9 : 0)); tw.d > 0 ? eL = m : eR = m; }
     const nl = Math.max(1, Math.round((eL - eR) / (fast ? 3.6 : 3.1)));   // linhas de bordo, nº de faixas
     // ---- cruzamentos: 3 = rua mais importante atravessa, 2 = só ruas menores, 1 = junção em ângulo raso (alça)
     const drives = cls !== 8 && cls !== 15;
@@ -256,7 +260,7 @@ export function buildMarkings(list, ghosts = []) {
       const u = eR + (eL - eR) * k / n, st = stops.filter(([s, d]) => d > 0 && Math.abs(s - b) < 1).length ? Math.max(a, b - 15) : b;
       line(a, st, u, 0.14, fast ? K.dashFast : K.dash); line(st, b, u, 0.14, K.white); } };
     if (cls <= 4 && !me.ramp) {
-      if (one) { lanes(nl); if (tw) for (const [a, b] of free) if (tw.dot < 0) line(a, b, tw.d / 2 - Math.sign(tw.d) * 0.15, 0.13, K.yellow); else if (tw.d > 0) line(a, b, eL, 0.14, K.dash); }
+      if (one) { lanes(nl); if (tw) for (const [a, b] of free) if (tw.wall) line(a, b, tw.d > 0 ? eL : eR, 0.14, K.white); else if (tw.dot < 0) line(a, b, tw.d / 2 - Math.sign(tw.d) * 0.15, 0.13, K.yellow); else if (tw.d > 0) line(a, b, eL, 0.14, K.dash); }
       else for (const [a, b] of free) { line(a, b, 0.15, 0.13, K.yellow); line(a, b, -0.15, 0.13, K.yellow); }
     } else if ((cls === 5 || cls === 6) && one && w >= 6) lanes(2);
     else if (cls >= 5 && cls <= 7 && !one)                                // rua local: a dupla amarela só aparece na chegada do PARE
