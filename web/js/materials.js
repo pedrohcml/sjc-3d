@@ -6,13 +6,21 @@ const RAMP = new THREE.DataTexture(Uint8Array.from({ length: 128 }, (_, i) => { 
 RAMP.minFilter = RAMP.magFilter = THREE.LinearFilter; RAMP.needsUpdate = true;
 export const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: RAMP, ...o });
 
+// Qualidade por distância da câmera, em metros. near: tudo; near..mid: sem ruído nem miudezas; além de mid: cor chapada e janela
+// simples, menos polígonos nas árvores, e somem pintura, detalhes e placas (world.js usa os mesmos raios). PageUp/PageDown no jogo.
+export const LOD = { lodN: { value: +localStorage.lodRaio || 250 }, lodM: { value: 0 },
+  set(v) { this.lodN.value = localStorage.lodRaio = Math.min(1000, Math.max(100, v)); this.lodM.value = this.lodN.value * 2.8; return this.lodN.value; } };
+LOD.set(LOD.lodN.value);
+export const useLod = s => { s.uniforms.lodN = LOD.lodN; s.uniforms.lodM = LOD.lodM; };
+
 function inject(mat, decl, vert, frag) {
   mat.onBeforeCompile = (s) => {
+    useLod(s);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 fac; attribute float kind;\n${decl.match(/varying [^;]+;/g).join(' ')}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vert}`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\n${decl}`)
+      .replace('#include <common>', `#include <common>\nuniform float lodN, lodM;\n${decl}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${frag}`);
   };
   mat.customProgramCacheKey = () => frag;   // sem isso o three reusa o mesmo programa entre materiais
@@ -59,21 +67,29 @@ export function buildingMaterial() {
       px = max(fwidth(m.x), fwidth(m.y)) * 0.7 + 0.004;
       float sdAll = floor(fract(vKind + 0.0001) * 1000.0 + 0.5), sd = mod(sdAll, 100.0);
       int tr = int(sdAll / 100.0);                                         // térreo/fachada (overrides.json)
+      bool hi = vFogDepth < lodN;
       if (k == 10) {
+      } else if (vFogDepth > lodM && k != 9) {                             // longe: cor chapada + uma janela simples por vão
+        if (k < 6 && k != 4 && m.y < H && m.y > 0.0) {
+          float bw = L / max(1.0, floor(L / 3.6 + 0.5)), fh = H / max(1.0, floor(H / 3.1 + 0.5));
+          vec2 q = vec2(mod(m.x, bw) - bw * 0.5, mod(m.y, fh));
+          if (tr == 2) c = mix(c, vec3(0.42, 0.68, 0.84), 0.7);
+          else if (k != 3 && bw > 1.7) { c = mix(c, vec3(0.97), 0.8 * bx(q, vec2(0.0, 1.6), vec2(0.8, 0.68))); c = mix(c, vec3(0.38, 0.62, 0.78), bx(q, vec2(0.0, 1.6), vec2(0.7, 0.58))); }
+        } else if (k == 7) c *= 0.9;
       } else if (k == 8) {                // muro de reboco: pilaretes, rufo e base escura
-        c *= 0.95 + 0.1 * vnoise(m * 0.8);
+        c *= 0.95 + 0.1 * (hi ? vnoise(m * 0.8) : 0.5);
         c = mix(c, c * 0.86, bx(vec2(mod(m.x, 3.0) - 1.5, 0.0), vec2(0.0), vec2(0.13, 9.0)));
         c = mix(c, min(c * 1.18, vec3(1.0)), step(H - 0.14, m.y)); c = mix(c, c * 0.72, 1.0 - step(0.3, m.y));
       } else if (k == 9) {                // grade: mureta + barras verticais (o resto é vazado)
         if (m.y > 0.45 && fract(m.x / 0.13) > 0.22 && abs(m.y - H + 0.1) > 0.04) discard;
         if (m.y <= 0.45) c = vec3(0.86, 0.82, 0.74);
       } else if (k == 7) {                // telha cerâmica: canais arredondados e fiadas desencontradas no tom
-        float row = m.y / 0.42, co = m.x / 0.3, fade = 1.0 - smoothstep(0.1, 0.35, px), w = abs(fract(co) - 0.5) * 2.0;
-        c *= 0.92 + 0.16 * vnoise(m * 0.5) + 0.1 * (h21(vec2(floor(co), floor(row))) - 0.5) * fade;
+        float row = m.y / 0.42, co = m.x / 0.3, fade = hi ? 1.0 - smoothstep(0.1, 0.35, px) : 0.0, w = abs(fract(co) - 0.5) * 2.0;
+        c *= 0.92 + 0.16 * (hi ? vnoise(m * 0.5) : 0.5) + 0.1 * (h21(vec2(floor(co), floor(row))) - 0.5) * fade;
         c = mix(c, c * mix(1.12, 0.74, smoothstep(0.35, 0.95, w)), fade);
         c = mix(c, c * 0.7, fade * (1.0 - smoothstep(0.0, 0.2, fract(row))));
       } else if (k == 6) {                // laje: manchas e juntas
-        c *= 0.93 + 0.14 * vnoise(m * 0.35);
+        c *= 0.93 + 0.14 * (hi ? vnoise(m * 0.35) : 0.5);
         c = mix(c, c * 0.86, 1.0 - smoothstep(0.03, 0.03 + px, min(abs(fract(m.x / 5.0) - 0.5), abs(fract(m.y / 5.0) - 0.5)) * 5.0));
       } else if (k == 11) {               // telha metálica
         c *= 0.95 + 0.1 * mix(step(0.5, fract(m.x / 0.9)), 0.5, smoothstep(0.2, 0.6, px)) ;
@@ -83,7 +99,7 @@ export function buildingMaterial() {
         vec2 q = vec2(m.x - (ci + 0.5) * bw, m.y - fl * fh);                // metros: 0 = centro do vão / piso do andar
         float r = h21(vec2(ci + sd * 1.7, fl + sd * 0.31)), rb = h21(vec2(sd, floor(L * 3.0)));
         bool blank = bw < 1.7;                                               // pano estreito: parede cega
-        c *= (0.965 + 0.07 * vnoise(m * 0.45)) * mix(0.93, 1.03, clamp(m.y / max(H, 1.0), 0.0, 1.0));
+        c *= (0.965 + 0.07 * (hi ? vnoise(m * 0.45) : 0.5)) * mix(0.93, 1.03, clamp(m.y / max(H, 1.0), 0.0, 1.0));
         vec3 acc = sd < 25.0 ? vec3(0.27, 0.53, 0.8) : sd < 50.0 ? vec3(0.82, 0.42, 0.28) : sd < 75.0 ? vec3(0.45, 0.6, 0.62) : vec3(0.95, 0.64, 0.36);
         if (m.y > H) {                                                       // platibanda: friso
           c = mix(c, vec3(1.0), 0.3 * step(H + 0.12, m.y)); if (m.y < H + 0.12) c *= 0.82;
@@ -111,7 +127,7 @@ export function buildingMaterial() {
             c = mix(c, acc * 1.05, smoothstep(0.12, 0.4, px) * bx(q, vec2(0.0, 0.5), vec2(bw * 0.43, 0.45)));   // de longe, o peitoril
           } else if (!blank) {
             c = window(c, q, vec2(0.0, 1.6), vec2(0.78, 0.6), r, false);
-            if (r > 0.45) c = mix(c, vec3(0.95, 0.93, 0.86) * (0.86 + 0.14 * step(0.5, fract(q.y / 0.14))), bx(q, vec2(0.0, 1.6 + 0.6 * (1.0 - r * 0.6)), vec2(0.74, 0.6 * r * 0.6)));   // persiana meio aberta
+            if (hi && r > 0.45) c = mix(c, vec3(0.95, 0.93, 0.86) * (0.86 + 0.14 * step(0.5, fract(q.y / 0.14))), bx(q, vec2(0.0, 1.6 + 0.6 * (1.0 - r * 0.6)), vec2(0.74, 0.6 * r * 0.6)));   // persiana meio aberta
           }
           c = mix(c, min(base * 1.12, vec3(1.0)), bx(vec2(0.0, q.y), vec2(0.0), vec2(1.0, 0.09)));
         } else if (k != 4) {
@@ -120,8 +136,8 @@ export function buildingMaterial() {
           else if (k == 0 && fl < 0.5 && ci == door && !blank && tr != 3) {   // porta com batente, almofadas e maçaneta
             vec3 dc = rb < 0.3 ? vec3(0.56, 0.33, 0.18) : rb < 0.55 ? vec3(0.22, 0.45, 0.6) : rb < 0.8 ? vec3(0.72, 0.28, 0.2) : vec3(0.28, 0.5, 0.36);
             c = mix(c, vec3(0.98), bx(q, vec2(0.0, 1.05), vec2(0.6, 1.17))); c = mix(c, dc, bx(q, vec2(0.0, 1.05), vec2(0.49, 1.07)));
-            c = mix(c, dc * 0.72, bx(vec2(abs(q.x), q.y), vec2(0.23, 0.55), vec2(0.15, 0.36))); c = mix(c, dc * 0.72, bx(vec2(abs(q.x), q.y), vec2(0.23, 1.5), vec2(0.15, 0.42)));
-            c = mix(c, vec3(1.0, 0.82, 0.3), bx(q, vec2(0.38, 1.02), vec2(0.045, 0.045)));
+            if (hi) { c = mix(c, dc * 0.72, bx(vec2(abs(q.x), q.y), vec2(0.23, 0.55), vec2(0.15, 0.36))); c = mix(c, dc * 0.72, bx(vec2(abs(q.x), q.y), vec2(0.23, 1.5), vec2(0.15, 0.42)));
+            c = mix(c, vec3(1.0, 0.82, 0.3), bx(q, vec2(0.38, 1.02), vec2(0.045, 0.045))); }
             c = mix(c, c * 0.72, bx(q, vec2(0.06, 2.22), vec2(0.8, 0.09))); c = mix(c, acc, bx(q, vec2(0.0, 2.34), vec2(0.82, 0.09)));   // marquise
           } else if (!blank) {
             c = window(c, q, vec2(0.0, 1.55), k == 0 ? vec2(0.62, 0.55) : vec2(min(bw * 0.36, 1.2), 0.68), r, k == 0 && rb > 0.55);
@@ -169,8 +185,8 @@ export function roadMaterial() {
       float x = vFac.x, a = vFac.y, wx = x * vW;
       // asfalto: tom azulado, manchas largas, remendos e a trilha mais clara dos pneus
       vec2 ap = vec2(wx, a);
-      vec3 c = vec3(0.225, 0.235, 0.26) * (0.93 + 0.14 * vnoise(ap * 0.22)) * (0.97 + 0.06 * h21(floor(ap * 3.0)));
-      if (k <= 8) {
+      vec3 c = vec3(0.225, 0.235, 0.26) * (vFogDepth < lodN ? (0.93 + 0.14 * vnoise(ap * 0.22)) * (0.97 + 0.06 * h21(floor(ap * 3.0))) : 1.0);
+      if (k <= 8 && vFogDepth < lodM) {
         vec2 pc = floor(ap / vec2(2.6, 7.0)); vec2 pf = fract(ap / vec2(2.6, 7.0));
         if (h21(pc + 7.0) > 0.965 && pf.x > 0.12 && pf.x < 0.88 && pf.y > 0.2 && pf.y < 0.7) c *= 0.84;
         c *= 1.0 + 0.05 * sin(wx * 3.59);

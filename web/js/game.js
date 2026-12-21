@@ -1,7 +1,7 @@
 // Jogador em 3ª pessoa (a pé e de carro), câmera, HUD, mapa com teleporte.
 import * as THREE from 'three';
 import { World } from './world.js';
-import { NOISE } from './materials.js';
+import { NOISE, LOD } from './materials.js';
 import { addLandmarks } from './landmarks.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
@@ -64,6 +64,7 @@ addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyE') toggleCar();
   if (e.code === 'KeyM') toggleMap();
+  if (e.code === 'PageUp' || e.code === 'PageDown') { LOD.set(LOD.lodN.value + (e.code === 'PageUp' ? 50 : -50)); lodMsg = performance.now() + 3000; }
   if (e.code === 'KeyR' && driving) { C.speed = 0; C.vy = 0; C.y = world.ground(C.x, C.z) + 1; }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -252,12 +253,12 @@ const lonlat = (x, z) => {
   const KX = 111320 * Math.cos(-23.2 * Math.PI / 180);
   return [(-z / 110574 - 23.2).toFixed(5), (x / KX - 45.88).toFixed(5)];
 };
-let hudT = 0;
+let hudT = 0, lodMsg = 0;
 function hud(dt) {
   if ((hudT += dt) < 0.25) return; hudT = 0;
   const t = driving ? C : P, [la, lo] = lonlat(t.x, t.z);
   ui('street').textContent = world.streetAt(t.x, t.z) || '—';
-  ui('info').textContent = `${driving ? `${Math.abs(C.speed * 3.6).toFixed(0)} km/h` : 'a pé'}  •  ${la}, ${lo}  •  alt ${t.y.toFixed(0)} m`;
+  ui('info').textContent = `${driving ? `${Math.abs(C.speed * 3.6).toFixed(0)} km/h` : 'a pé'}  •  ${la}, ${lo}  •  alt ${t.y.toFixed(0)} m${performance.now() < lodMsg ? `  •  qualidade máxima até ${LOD.lodN.value} m` : ''}`;
   ui('hint').style.display = !driving && Math.hypot(P.x - C.x, P.z - C.z) < 4.5 ? 'block' : 'none';
 }
 

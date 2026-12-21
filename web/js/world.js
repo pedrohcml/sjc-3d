@@ -1,13 +1,12 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
 import * as THREE from 'three';
-import { buildingMaterial, roadMaterial, toon, NOISE } from './materials.js';
+import { buildingMaterial, roadMaterial, toon, NOISE, LOD, useLod } from './materials.js';
 import { buildStreetscape, buildSidewalks, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
 import { buildSigns } from './signs.js';
 import { buildBuildings, buildDetails } from './buildings.js';
 import { buildMarkings, loadSignals } from './markings.js';
-const MARK_R = 1300;                    // pintura das pistas: montada quando o chunk entra neste raio
-const DET_R = 900;                     // sacadas, caixas d'água, antenas
-const SIGN_R = 650, SIGN_DROP = 850;   // placas/letreiros só perto do jogador (atlas de texto por chunk)
+const HALF = 350;                        // meia diagonal do chunk (as distâncias abaixo são até o centro dele)
+const SIGN_DROP = 200;                   // folga para não montar e desmontar na divisa (atlas de texto por chunk)
 
 const LOAD_R = 2400, DROP_R = 3000, GRID = 25;
 
@@ -42,9 +41,9 @@ export class World {
     this.cut = { cutSeg: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, cutA: { value: new THREE.Vector4() }, cutB: { value: new THREE.Vector4() },
                  cutN: { value: 0 }, cutW: { value: Array(64).fill(0) } };
     for (const mt of [this.groundMat, this.midMat]) mt.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, this.cut);
+      Object.assign(sh.uniforms, this.cut); useLod(sh);
       sh.vertexShader = 'varying vec2 vCutXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCutXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      sh.fragmentShader = `${NOISE} varying vec2 vCutXZ; uniform vec4 cutSeg[64]; uniform vec4 cutA; uniform vec4 cutB; uniform int cutN; uniform float cutW[64];\n` +
+      sh.fragmentShader = `${NOISE} uniform float lodN, lodM; varying vec2 vCutXZ; uniform vec4 cutSeg[64]; uniform vec4 cutA; uniform vec4 cutB; uniform int cutN; uniform float cutW[64];\n` +
         sh.fragmentShader.replace('void main() {', `void main() {
   if (cutN > 0 && dot(vCutXZ - cutA.xy, cutA.zw) > 0.0 && dot(vCutXZ - cutB.xy, cutB.zw) > 0.0)   // só entre os planos das pontas
   for (int k = 0; k < 64; k++) { if (k >= cutN) break;
@@ -54,10 +53,9 @@ export class World {
   { // grama e terra pintadas: verde mais vivo, manchas de borda macia e tufos perto da câmera
     vec3 g = diffuseColor.rgb; float gr = smoothstep(0.0, 0.05, g.g - max(g.r, g.b));
     g = mix(g * vec3(1.04, 1.0, 0.95), g * vec3(0.92, 1.16, 0.8), gr);
-    float n = vnoise(vCutXZ * 0.09) * 0.6 + vnoise(vCutXZ * 0.37) * 0.4;
-    g *= 0.93 + 0.14 * smoothstep(0.44, 0.52, n);
-    float nr = 1.0 - smoothstep(25.0, 110.0, vFogDepth); vec2 tc = vCutXZ / 1.3, ti = floor(tc), tf = fract(tc) - 0.5 - (vec2(h21(ti), h21(ti + 5.0)) - 0.5) * 0.5;
-    if (h21(ti + 11.0) > 0.45) g *= 1.0 + nr * 0.17 * gr * (1.0 - smoothstep(0.10, 0.16, abs(tf.x) + abs(tf.y + tf.x * tf.x * 3.0) * 0.8));
+    if (vFogDepth < lodM) { float n = vnoise(vCutXZ * 0.09) * 0.6 + (vFogDepth < lodN ? vnoise(vCutXZ * 0.37) : 0.5) * 0.4; g *= mix(0.93 + 0.14 * smoothstep(0.44, 0.52, n), 1.0, smoothstep(lodN, lodM, vFogDepth)); }
+    if (vFogDepth < 110.0) { float nr = 1.0 - smoothstep(25.0, 110.0, vFogDepth); vec2 tc = vCutXZ / 1.3, ti = floor(tc), tf = fract(tc) - 0.5 - (vec2(h21(ti), h21(ti + 5.0)) - 0.5) * 0.5;
+    if (h21(ti + 11.0) > 0.45) g *= 1.0 + nr * 0.17 * gr * (1.0 - smoothstep(0.10, 0.16, abs(tf.x) + abs(tf.y + tf.x * tf.x * 3.0) * 0.8)); }
     diffuseColor.rgb = g; }`);
     };
     this.bMat = buildingMaterial();
@@ -179,7 +177,7 @@ export class World {
   // ---------------------------------------------------------------- streaming
   update(px, pz) {
     const m = this.meta, ch = m.ch;
-    const ci = Math.floor((px - m.gx0) / ch), cj = Math.floor((pz - m.gz0) / ch), R = Math.ceil(LOAD_R / ch);
+    const ci = Math.floor((px - m.gx0) / ch), cj = Math.floor((pz - m.gz0) / ch), R = Math.ceil(LOAD_R / ch), near = LOD.lodN.value, mid = LOD.lodM.value, SIGN_R = mid - 50, DET_R = mid + 200, MARK_R = mid + 600, TREE_R = mid + 800;
     const want = [];
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) {
       if (i < 0 || j < 0 || i * ch >= this.W || j * ch >= this.D) continue;
@@ -193,9 +191,9 @@ export class World {
     for (const [k, c] of this.loaded) {
       const [i, j] = k.split('_').map(Number);
       const dist = Math.hypot(m.gx0 + (i + 0.5) * ch - px, m.gz0 + (j + 0.5) * ch - pz);
-      for (const o of c.group.children) if (o.userData.trees) { o.visible = dist < 1500; for (const q of o.children) if (q.userData.lod) q.geometry = dist < 420 ? q.userData.lod.hi : q.userData.lod.lo; }
+      for (const o of c.group.children) if (o.userData.trees) { o.visible = dist < TREE_R; for (const q of o.children) if (q.userData.lod) q.geometry = q.userData.lod[dist < near + HALF / 2 ? 'hi' : dist < mid + HALF / 2 ? 'lo' : 'far']; }
       if (c.sg && !c.signs && dist < SIGN_R) { c.signs = buildSigns(c.sg, m.sty, (x, z) => this.height(x, z)); c.group.add(c.signs); }
-      if (c.signs && (dist > SIGN_DROP || dist > DROP_R)) { c.group.remove(c.signs); c.signs.userData.free(); c.signs = null; }
+      if (c.signs && (dist > SIGN_R + SIGN_DROP || dist > DROP_R)) { c.group.remove(c.signs); c.signs.userData.free(); c.signs = null; }
       if (!c.marks && dist < MARK_R && !built) { built = true; c.marks = buildMarkings(c.mini || [], c.ghosts); c.group.add(c.marks); }   // um chunk por quadro
       if (!c.det && c.bl && dist < DET_R && !built) { built = true; c.det = buildDetails(c.bl); c.group.add(c.det); }
       if (c.det) c.det.visible = dist < DET_R + 200;
@@ -375,7 +373,7 @@ const TREE_TYPES = [
             [0.05, 0.4, -0.5, 0.5, 0.36, 0.48], [-0.2, 0.38, 0.55, 0.42, 0.34, 0.42], [0.3, 0.72, -0.25, 0.36, 0.24, 0.36], [-0.3, 0.74, -0.1, 0.34, 0.22, 0.34]], from: 0.5, trunkW: 1.5, minTr: 4 },
   // 3 colunar (alta e estreita): eucalipto / pinheiro, tufos empilhados
   { lumps: [[0, 0.25, 0, 1, 0.26, 1], [0.1, 0.5, 0.05, 0.84, 0.24, 0.84], [-0.05, 0.7, 0, 0.64, 0.2, 0.64], [0, 0.88, 0, 0.42, 0.13, 0.42]], from: 0.38, trunkW: 1.2, minTr: 3 },
-].map(T => ({ ...T, hi: lumps(T.lumps, 2), lo: lumps(T.lumps.slice(0, 5), 1) }));
+].map(T => ({ ...T, hi: lumps(T.lumps, 2), lo: lumps(T.lumps.slice(0, 5), 1), far: lumps(T.lumps.slice(0, 3), 0) }));
 const treeType = (h, r) => h > 2.6 * r && h > 12 ? 3 : r < 2.5 ? 0 : r < 5 ? 1 : 2;
 const trunkMat = toon({ color: 0x94704f });
 const crownMat = toon({ vertexColors: true });

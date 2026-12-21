@@ -53,7 +53,7 @@ function chains(list, ghosts) {
 function prepare(cs) {
   const E = new Map(), ek = (x, z) => Math.round(x) + ',' + Math.round(z);
   cs.forEach((c, i) => { const n = c.p.length;
-    c.id = i; c.hw = c.w / 2; c.imp = c.cls + (c.ramp ? 4.5 : 0) + (c.nid < 0 ? 0.9 : c.nid / 1e4);
+    c.id = i; c.hw = c.w / 2; c.rank = c.cls + (c.ramp ? 4.5 : 0); c.imp = c.rank + (c.nid < 0 ? 0.9 : c.nid / 1e4);
     for (const [e, a, b] of [[0, 0, 1], [1, n - 1, n - 2]]) { const k = ek(c.p[a][0], c.p[a][2]); (E.get(k) || E.set(k, []).get(k)).push([c, e, c.p[a], c.p[b]]); } });
   for (const c of cs) {
     const n = c.p.length; c.S = [0]; c.nx = []; c.nz = []; c.cont = [];
@@ -73,6 +73,15 @@ function prepare(cs) {
       const tx = b[0] - a[0], tz = b[2] - a[2], l = Math.hypot(tx, tz) || 1; c.nx.push(tz / l); c.nz.push(-tx / l);
     }
   }
+}
+
+// a rua acaba neste ponto (haste do T), sem outra que a continue reto?
+const stem = (c, s, m) => c.cont[0] === undefined && s < m || c.cont[1] === undefined && s > c.len - m;
+// me dá preferência a o? classe maior manda; entre iguais, quem acaba para e quem passa segue; no cruzamento em X, a ordem do nome
+function yields(me, s, o) {
+  if (o.c.rank !== me.rank) return o.c.rank < me.rank;
+  const m = me.hw + o.c.hw + 2, a = stem(me, s, m), b = stem(o.c, o.s, m);
+  return a !== b ? a : o.c.imp < me.imp;
 }
 
 function pos(c, s, u) {
@@ -104,7 +113,7 @@ function twin(me, over, tan, len) {
     for (const o of over(p, me, tx, tz, -me.hw)) if (o.c.nid === me.nid && me.nid >= 0 && o.cos > 0.97 && !o.c.ramp && o.c.one) (by.get(o.c.cls + '|' + (o.dot > 0)) || by.set(o.c.cls + '|' + (o.dot > 0), []).get(o.c.cls + '|' + (o.dot > 0))).push([o.side, o.dot, o.c.hw]); }
   for (const L of by.values()) {
     const d = L.reduce((a, b) => a + b[0], 0) / L.length, touch = me.hw + L[0][2] - Math.abs(d);
-    if (L.length >= n * 0.6 && Math.abs(d) > 3 && touch > 0.5 && L.every(q => Math.abs(q[0] - d) < 2)) return { d, dot: L[0][1] };
+    if (L.length >= n * 0.6 && Math.abs(d) > 3 && touch > 0.5 && L.every(q => Math.abs(q[0] - d) < (L[0][1] < 0 ? 0.8 : 2))) return { d, dot: L[0][1] };
   }
   return null;
 }
@@ -113,7 +122,7 @@ export function buildMarkings(list, ghosts = []) {
   const cs = chains(list, ghosts); prepare(cs);
   const G = new Map();
   for (const c of cs) for (let i = 1; i < c.p.length; i++) {
-    const a = c.p[i - 1], b = c.p[i], h = c.hw, sg = [a, b, c, i === 1, i === c.p.length - 1];
+    const a = c.p[i - 1], b = c.p[i], h = c.hw, sg = [a, b, c, i === 1, i === c.p.length - 1, c.S[i - 1]];
     for (let x = Math.floor((Math.min(a[0], b[0]) - h) / CELL); x <= Math.floor((Math.max(a[0], b[0]) + h) / CELL); x++)
       for (let z = Math.floor((Math.min(a[2], b[2]) - h) / CELL); z <= Math.floor((Math.max(a[2], b[2]) + h) / CELL); z++) {
         const k = key(x * CELL + 1, z * CELL + 1); (G.get(k) || G.set(k, []).get(k)).push(sg); }
@@ -121,13 +130,13 @@ export function buildMarkings(list, ghosts = []) {
   // pistas que cobrem o ponto (pontas retas), com cota e ângulo em relação ao eixo de `me`
   const over = (p, me, tx, tz, inset = 0.1) => {
     const o = [];
-    for (const [a, b, c, e0, e1] of G.get(key(p.x, p.z)) || []) {
+    for (const [a, b, c, e0, e1, s0] of G.get(key(p.x, p.z)) || []) {
       if (c === me || c.id === me.cont[0] && p.s < me.hw + 2 || c.id === me.cont[1] && p.s > me.len - me.hw - 2) continue;
       const dx = b[0] - a[0], dz = b[2] - a[2], l2 = dx * dx + dz * dz || 1, l = Math.sqrt(l2), t0 = ((p.x - a[0]) * dx + (p.z - a[2]) * dz) / l2;
       if (e0 && t0 * l < (c.cont[0] >= 0 ? 0 : 0.3) || e1 && (1 - t0) * l < (c.cont[1] >= 0 ? 0 : 0.3)) continue;
       const t = Math.max(0, Math.min(1, t0)), y = a[1] + (b[1] - a[1]) * t;
       if (Math.hypot(a[0] + dx * t - p.x, a[2] + dz * t - p.z) > c.hw - inset || Math.abs(y - p.y) > 1.5) continue;
-      o.push({ c, y, dot: (dx * tx + dz * tz) / l, cos: Math.abs((dx * tx + dz * tz) / l), side: ((a[0] + dx * t - p.x) * tz - (a[2] + dz * t - p.z) * tx) });   // side: metros do eixo dela à esquerda de p
+      o.push({ c, y, s: s0 + t * l, dot: (dx * tx + dz * tz) / l, cos: Math.abs((dx * tx + dz * tz) / l), side: ((a[0] + dx * t - p.x) * tz - (a[2] + dz * t - p.z) * tx) });   // side: metros do eixo dela à esquerda de p
     }
     return o;
   };
@@ -181,12 +190,15 @@ export function buildMarkings(list, ghosts = []) {
         const p = pos(me, s, u), [tx, tz] = tan(p.i);
         for (const o of over(p, me, tx, tz)) {
           if (o.c.cls === 8 || o.c.cls === 15) continue;
-          if (o.cos > 0.75) { if (o.c.imp < me.imp && Math.abs(u) < hw * 0.7) v = Math.max(v, 1); }
-          else if (o.c.imp <= me.imp) v = 3;
+          if (o.cos > 0.75) { if ((o.c.imp < me.imp || o.c.imp === me.imp && me.nid < 0 && o.c.id < me.id) && Math.abs(u) < hw * 0.7) v = Math.max(v, 1); }
+          else if (yields(me, s, o)) v = 3;
           else minor[u > 0 ? 1 : 0] = true;
         }
       }
-      return v || (minor[0] && minor[1] ? 2 : 0);
+      if (v) return v;
+      if (minor[0] && minor[1]) return 2;
+      if (minor[0] || minor[1]) { const p = pos(me, s, 0); return pts('s', p.x, p.z, 16).length ? 2 : 0; }   // T com semáforo: a avenida também para
+      return 0;
     }, 9) : [];
     const real = [];                                                   // travessias reais sobre esta rua: posição s
     if (drives || cls === 8) for (let i = 1; i < me.p.length; i++) {
@@ -197,17 +209,20 @@ export function buildMarkings(list, ghosts = []) {
         if (Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z) < Math.min(2.5, hw) && !real.some(q => Math.abs(q - s) < 5)) real.push(s);
       }
     }
-    const zl = cls <= 4 ? 4 : 3, holes = [], stops = [], used = new Set();
+    const zl = cls <= 4 ? 4 : 3, holes = [], stops = [], used = new Set(), sigAt = new Set();
     for (const [xi, [a, b, type]] of X.entries()) {
       if (type === 1) { holes.push([a, b]); continue; }
       const m = pos(me, (a + b) / 2, 0), sig = cls <= 7 && pts('s', m.x, m.z, (b - a) / 2 + 16).length > 0;
       let h0 = a, h1 = b;
       for (const [e, dir] of [[a, 1], [b, -1]]) {                      // dir = sentido de quem CHEGA ao cruzamento por este lado
         const pv = X.slice(0, xi).reverse().find(x => x[2] > 1), nx = X.slice(xi + 1).find(x => x[2] > 1);
-        const room = dir > 0 ? a - (pv ? pv[1] : 0) : (nx ? nx[0] : len) - b, inner = room < 22 && !!(dir > 0 ? pv : nx);   // inner: miolo entre dois cruzamentos colados
+        const room = dir > 0 ? a - (pv ? pv[1] : 0) : (nx ? nx[0] : len) - b, inner = room < (sig ? 22 : 10) && !!(dir > 0 ? pv : nx);   // inner: miolo entre dois cruzamentos colados
         if (room < 7) { if (dir > 0) h0 = Math.max(0, a - 0.8); else h1 = Math.min(len, b + 0.8); continue; }
         const rk = real.findIndex((s, k) => !used.has(k) && (dir > 0 ? s > a - 9 && s < (a + b) / 2 + 1 : s < b + 9 && s >= (a + b) / 2 - 1));
         if (rk >= 0) used.add(rk);
+        const far = rk < 0 ? real.findIndex((s, k) => !used.has(k) && (dir > 0 ? s < a && s > a - 24 : s > b && s < b + 24)) : -1;
+        if (far >= 0) {                                                  // a travessia real fica um pouco adiante: ela serve de faixa e retenção deste lado
+          if (sig) sigAt.add(far); if (dir > 0) h0 = Math.max(0, Math.min(a, real[far])); else h1 = Math.min(len, Math.max(b, real[far])); continue; }
         const arrive = !one || dir > 0, zebra = rk >= 0 || sig && !me.ramp && !inner;
         let d = 0.8;
         if (zebra) { const z0 = e - dir * d, z1 = e - dir * (d + zl); strip(Math.min(z0, z1), Math.max(z0, z1), -hw + 0.35, hw - 0.35, K.zebra); d += zl + 1; }
@@ -215,21 +230,22 @@ export function buildMarkings(list, ghosts = []) {
           const s0 = e - dir * d, s1 = e - dir * (d + 0.45);
           strip(Math.min(s0, s1), Math.max(s0, s1), ...(one ? [-hw + 0.35, hw - 0.35] : dir > 0 ? [-hw + 0.35, -0.05] : [0.05, hw - 0.35]), K.white);
           d += 0.45; stops.push([s1, dir]);
-          if (type === 3 && !sig && cls >= 4 && !me.ramp && room > d + 6) decal(e - dir * (d + 2.9), one ? 0 : -dir * hw / 2, Math.min(one ? 3 : hw * 0.8, 3), 2.6, 0, dir);
+          if (type === 3 && !sig && cls >= 4 && !me.ramp && room > d + 6) for (let k = 0; k < (one ? nl : 1); k++) decal(e - dir * (d + 2.9), one ? eR + (k + 0.5) * (eL - eR) / nl : -dir * hw / 2, Math.min(3, one ? (eL - eR) / nl * 0.8 : hw * 0.8), 2.6, 0, dir);
           if (sig && !inner) { const u = -dir * (hw + 0.9), p = pos(me, s1, u); if (p.own && !over(p, me, 0, 1, -0.3).length) lights.push([p.x, p.y, p.z, ...tan(p.i).map(v => v * dir), Math.min(hw, 5)]); }
-          if (cls <= 4 && one && !me.ramp && room > d + 16) { for (let k = 0; k < nl; k++) decal(e - dir * (d + 11), eR + (k + 0.5) * (eL - eR) / nl, 1.1, 4.2, 1, dir); }
+          if (cls <= 4 && one && !me.ramp && room > d + 16) { for (let k = 0; k < nl; k++) { const u = eR + (k + 0.5) * (eL - eR) / nl, sa = e - dir * (d + 11); if (![-2, 0, 2].some(q => over(pos(me, sa + q, u), me, 0, 1, -0.6).length)) decal(sa, u, 1.1, 4.2, 1, dir); } }
         }
         if (dir > 0) h0 = e - d; else h1 = e + d;
       }
       holes.push([h0, h1]);
     }
     real.forEach((s, k) => {                                            // meio de quadra
-      if (used.has(k) || X.some(([a, b]) => s > a - 2 && s < b + 2)) return;
+      if (used.has(k) || X.some(([a, b, t]) => t > 1 && s > a - 2 && s < b + 2)) return;
       const z0 = Math.max(0, s - zl / 2), z1 = Math.min(len, s + zl / 2);
       strip(z0, z1, -hw + 0.35, hw - 0.35, K.zebra);
       if (z0 > 3) strip(z0 - 1.45, z0 - 1, -hw + 0.35, one ? hw - 0.35 : -0.05, K.white);
       if (!one && z1 < len - 3) strip(z1 + 1, z1 + 1.45, 0.05, hw - 0.35, K.white);
-      const sig = pts('s', pos(me, s, 0).x, pos(me, s, 0).z, 12).length > 0;
+      const sig = sigAt.has(k) || pts('s', pos(me, s, 0).x, pos(me, s, 0).z, 12).length > 0;
+      if (z0 > 3) stops.push([z0 - 1.45, 1]); if (!one && z1 < len - 3) stops.push([z1 + 1.45, -1]);
       if (sig) for (const dir of one ? [1] : [1, -1]) { const q = pos(me, s - dir * (zl / 2 + 1.2), -dir * (hw + 0.9)); if (q.own && !over(q, me, 0, 1, -0.3).length) lights.push([q.x, q.y, q.z, ...tan(q.i).map(v => v * dir), Math.min(hw, 5)]); }
       holes.push([z0 - 1.45, z1 + (one ? 0.5 : 1.45)]);
     });
@@ -247,7 +263,7 @@ export function buildMarkings(list, ghosts = []) {
       for (const [s, d] of stops) for (const [a, b] of free) if (s >= a - 0.1 && s <= b + 0.1) { const q = d > 0 ? [Math.max(a, s - 14), s] : [s, Math.min(b, s + 14)]; line(...q, 0.13, 0.11, K.yellow); line(...q, -0.13, 0.11, K.yellow); }
     // bordas: sarjeta em toda rua, linha branca de bordo nas vias principais; somem onde outra pista entra
     for (const sd of [1, -1]) {
-      const cov = u => runs(len, s => { if (!isBusy(s)) return 0; const p = pos(me, s, u), [tx, tz] = tan(p.i); const o = over(p, me, tx, tz, 0.05); return o.length ? o.every(q => q.cos > 0.75) ? 1 : 2 : 0; });
+      const cov = u => runs(len, s => { if (!isBusy(s)) return 0; const p = pos(me, s, u), [tx, tz] = tan(p.i); const o = over(p, me, tx, tz, 0.05); return o.length ? o.every(q => q.cos > 0.75 && (q.c.ramp || q.cos > 0.985)) ? 1 : 2 : 0; });
       for (const [a, b] of minus([0, len], cov(sd * (hw - 0.12)))) line(a, b, sd * (hw - 0.12), 0.24, K.curb);
       if (cls > 4) continue;
       if (tw && (tw.d > 0) === (sd > 0)) continue;
