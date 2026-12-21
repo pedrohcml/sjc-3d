@@ -15,16 +15,19 @@ Open http://localhost:8781 and use these controls:
 - Space: jump (on foot) or handbrake (in the car).
 - E: enter or leave the car. R: flip the car back over.
 - M: open the map; click on it to teleport.
+- PageUp / PageDown: change the full-quality radius (250 m by default, 100 to 1,000 m). Detail drops with distance beyond it.
 
 ## Rebuild the data
 
 ```powershell
 .venv\Scripts\python tools\fetch_overture.py
 .venv\Scripts\python tools\build.py
+.venv\Scripts\python tools\sinais.py
 ```
 
 - `fetch_overture.py` downloads the Overture Maps layers to `data/raw/`.
 - `build.py` reads `data/raw/` and generates `web/data/`.
+- `sinais.py` writes `web/data/sinais.json`: crosswalks, traffic signals, stop signs and roundabouts. `web/js/markings.js` uses it to paint the streets.
 
 These files also go in `data/raw/` and are downloaded manually:
 
