@@ -175,6 +175,7 @@ if "--rapido" in sys.argv:
         v["b"] = [b for b in v["b"] if b[0] < 8]                  # muros/grades (8, 9) saem e voltam de signs.py
         chunks[f.stem] = v
     exec(open(ROOT / "tools/signs.py", encoding="utf-8").read())
+    import livra; log("livra", livra.aplica(chunks))
     for k, v in chunks.items():
         (OUT / "chunks" / f"{k}.json").write_text(json.dumps(v, separators=(",", ":")), encoding="utf-8")
     log("modo rápido ok", len(chunks), "chunks")
