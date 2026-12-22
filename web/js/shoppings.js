@@ -101,10 +101,10 @@ function garagem(scene, world) {
   // placa sobre a saída do pátio
   const s = new THREE.Group(), q = xzG(-0.4, 33.6); H.sign(s, 'SAÍDA DE VEÍCULOS', 9, 0.8, '#f1eee7', '#3a3a3e', q[0], Y(1) - 0.2, q[1], Math.atan2(-G.ux, -G.uz)); scene.add(perto(s, q[0], y0, q[1], 250));
 }
-function perto(g, x, y, z, d) { const l = new THREE.LOD(); l.position.set(x, y, z); g.position.set(-x, -y, -z); l.addLevel(g, 0); l.addLevel(new THREE.Object3D(), d); return l; }
+export function perto(g, x, y, z, d) { const l = new THREE.LOD(); l.position.set(x, y, z); g.position.set(-x, -y, -z); l.addLevel(g, 0); l.addLevel(new THREE.Object3D(), d); return l; }
 
 // ---------------------------------------------------------------- fachadas: frente em (x,z) olhando para o rumo da normal
-function frente(P, S, world, x, z, nx, nz) {
+export function frente(P, S, world, x, z, nx, nz) {
   const l = Math.hypot(nx, nz); nx /= l; nz /= l; const tx = nz, tz = -nx, y0 = world.height(x + nx * 2, z + nz * 2) + 0.3;   // tangente: direita de quem olha a fachada
   const at = (a, y, d) => [x + tx * a + nx * d, y0 + y, z + tz * a + nz * d];
   return {
@@ -114,8 +114,8 @@ function frente(P, S, world, x, z, nx, nz) {
     solido: (a, w, d0, d1) => { const q = [[a - w / 2, d0], [a + w / 2, d0], [a + w / 2, d1], [a - w / 2, d1]].map(([i, d]) => { const p = at(i, 0, d); return [p[0], p[2]]; }); for (let i = 0; i < 4; i++) world.addStaticWall(...q[i], ...q[(i + 1) % 4]); },
   };
 }
-const RED = 0xc8232c, GLASS = 0x5fa8d0, GRAF = 0x3a3b40;
-function portas(f, a, w, h, d = 0.15) { f.b(a, 0, d, w, h, 0.2, GLASS); for (let i = 0; i <= Math.round(w / 2); i++) f.b(a - w / 2 + i * w / Math.round(w / 2), 0, d + 0.12, 0.12, h, 0.1, 0x4a4d52); f.b(a, h, d + 0.1, w + 0.4, 0.3, 0.4, 0x4a4d52); }
+export const RED = 0xc8232c, GLASS = 0x5fa8d0, GRAF = 0x3a3b40;
+export function portas(f, a, w, h, d = 0.15) { f.b(a, 0, d, w, h, 0.2, GLASS); for (let i = 0; i <= Math.round(w / 2); i++) f.b(a - w / 2 + i * w / Math.round(w / 2), 0, d + 0.12, 0.12, h, 0.1, 0x4a4d52); f.b(a, h, d + 0.1, w + 0.4, 0.3, 0.4, 0x4a4d52); }
 // CenterVale: duas torres cinza, grade de brises brancos, o "C" vermelho, letreiro sobre as portas
 function porticoCV(f) {
   for (const a of [-7.2, 7.2]) { f.b(a, 0, 1.2, 4, 14.5, 2.6, 0xd4d3d0); f.solido(a, 4, 0, 2.5); }
@@ -161,7 +161,7 @@ function colinas(P, S, w) {
   const f = F(-2885, 475, 0.735, -0.68);                                                         // torre de vidro com laterais avermelhadas, cubo escuro em losango e pórtico vermelho
   f.b(0, 0, 1.4, 9, 19, 2.8, 0x6fa9c4); for (const a of [-5.3, 5.3]) f.b(a, 0, 1.4, 1.7, 18.5, 3.2, 0xcf957c); for (let i = -2; i <= 2; i++) f.b(i * 1.9, 4, 2.86, 0.12, 15, 0.1, 0x46525c); for (let i = 0; i < 6; i++) f.b(0, 4.5 + i * 2.5, 2.86, 9, 0.12, 0.1, 0x46525c);
   for (let i = -6; i <= 6; i++) f.b(0, 19.4 + i * 0.42, 1.7, 5.4 - Math.abs(i) * 0.78, 0.43, 3, GRAF);
-  for (const a of [-6.4, -3.4, 3.4, 6.4]) { f.b(a, 0, 7.5, 0.6, 4, 0.6, RED); f.solido(a, 0.6, 7.2, 7.8); } for (let i = -7; i <= 7; i++) f.b(i, 4 + (7 - Math.abs(i)) * 0.18, 5.2, 1.02, 0.7, 5.6, RED); portas(f, 0, 6.5, 3.4, 2.9); f.s('COLINAS SHOPPING', 0, 4.95, 8.05, 6.5, 0.7, '#c8232c', '#ffffff');
+  for (const a of [-6.4, -3.4, 3.4]) { f.b(a, 0, 8.6, 0.6, 4, 0.6, RED); f.solido(a, 0.6, 8.3, 8.9); } for (let i = -7; i <= 7; i++) f.b(i, 4 + (7 - Math.abs(i)) * 0.18, 5.6, 1.02, 0.7, 7, RED); portas(f, 0, 6.5, 3.4, 2.9); f.s('COLINAS SHOPPING', 0, 4.95, 9.15, 6.5, 0.7, '#c8232c', '#ffffff');
   f.solido(0, 12, 0, 3);
   F(-2912, 405, 0.715, -0.7).s('CINEMARK', 0, 8.4, 0.25, 11, 1.9, '#f1ece0', '#c8232c');
   P.box([-2872, 641.6, 571], [0.72, 0, 0.69], [-0.69, 0, 0.72], 11, 0.6, 11, 0x3d74b8); for (const [a, l, m] of [[-2.5, 0.5, 4], [2.5, 0.5, 4], [0, 2.5, 0.5]]) P.box([-2872 + 0.72 * a, 642.2, 571 + 0.69 * a], [0.72, 0, 0.69], [-0.69, 0, 0.72], l, 0.05, m, 0xffffff);   // heliponto da torre

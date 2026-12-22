@@ -437,7 +437,7 @@ function buildTrees(t) {
 
 const palmMat = toon({ color: 0x4f7a2e, side: THREE.DoubleSide });
 const palmTrunkMat = toon({ color: 0x8a7d6a });
-function buildPalms(t) {
+export function buildPalms(t) {
   const n = t.length / 4, g = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const trunks = new THREE.InstancedMesh(PALM_TRUNK, palmTrunkMat, n), crowns = new THREE.InstancedMesh(PALM_CROWN, palmMat, n);
   for (let i = 0; i < n; i++) {

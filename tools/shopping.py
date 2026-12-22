@@ -9,16 +9,31 @@ GAR = shapely.Polygon([_p(0, 0), _p(_g["L"], 0), _p(_g["L"], _g["W"]), _p(0, _g[
 SHOP = [("CenterVale", (-150, 20), 3e4, 2, 11.5, 501, 0xe4d9c6), ("Vale Sul", (-1300, 1840), 3e4, 2, 12, 502, 0xf7f1e2), ("Colinas", (-2960, 420), 1e4, 2, 13, 503, 0xf1ece0),
         ("torre Colinas", (-2872, 571), 800, 2, 76, 600, 0xf2f2f0), ("Jardim Oriente", (-1700, 4060), 3e4, 2, 11, 504, 0xf1ece0),
         ("Shopping Centro", (-590, -1720), 2e3, 2, 13, 505, 0xe0d2b8), ("Faro", (-530, -2030), 2e3, 2, 10, 506, 0xeeeeec), ("Aquarius Open Mall", (-2180, 1581), 800, 2, 6, 200, 0x9a8c82),
-        ("Esplanada", (-1900, -335), 800, 2, 6.2, 508, 0xe9e1d2), ("Madrid Open Mall", (-6200, 455), 1000, 2, 8, 200, 0x4a4e55)]
+        ("Esplanada", (-1900, -335), 800, 2, 6.2, 508, 0xe9e1d2), ("Madrid Open Mall", (-6200, 455), 1000, 2, 8, 200, 0x4a4e55),
+        # construções dentro dos terrenos
+        ("Atacadão", (-1235, 1710), 5e3, 2, 11, 510, 0x9aa0a8), ("Brescia", (-1510, 1735), 300, 2, 6, 100, 0x7a2c2c), ("Coworking Vale Sul", (-1465, 1800), 500, 2, 7, 200, 0xe9e2d2),
+        ("Capital Veículos", (-1100, 2100), 900, 2, 5, 100, 0xf4f3ef), ("Tok&Stok", (-270, -150), 900, 2, 8, 511, 0xf4f2ec), ("Rede Vanguarda", (-325, -100), 900, 2, 8, 200, 0xe6e4de),
+        ("casa de máquinas CenterVale", (-197, 88), 200, 2, 6, 512, 0xd9d0c0), ("caixa d'água CenterVale", (-182, 109), 150, 2, 9, 512, 0xcfcabd),
+        ("Golden Tulip", (-3018, 408), 500, 2, 28, 0, 0xe8dcc4), ("bloco redondo Colinas", (-2952, 530), 100, 2, 14, 513, 0xc9c8c4), ("Coco Bambu", (-2812, 682), 700, 2, 9, 514, 0xa9a69e), ("Vasto", (-2833, 655), 200, 2, 6, 200, 0x4a4a4c),
+        ("Colégio ELO", (-1840, 4170), 5e3, 2, 10, 515, 0xf1ece0), ("anexo Jardim Oriente", (-1798, 4080), 800, 2, 8, 516, 0xf1ece0), ("Redfit", (-1660, 4280), 1500, 2, 8, 517, 0xc62a2c)]
+# terrenos (contorno do quarteirão menos os vizinhos): casa e edícula aqui dentro são cobertura de vaga, guarita ou quiosque que o mapa-base confundiu; quem desenha é shoppings.js
+SITIO = {"CenterVale": [(-380, -74), (-305, -149), (-255, -195), (-110, -186), (-95, -170), (61, -20), (30, 12), (-126, 178), (-357, -51)],
+         "Vale Sul": [(-1550, 1758), (-1557, 1790), (-1547, 1819), (-1170, 2188), (-1155, 2150), (-1138, 2140), (-1066, 2064), (-1038, 2048), (-1026, 2016), (-980, 1974), (-928, 1950), (-904, 1921), (-896, 1905), (-1290, 1518), (-1314, 1519)],
+         "Colinas": [(-3197, 266), (-2804, 720), (-2729, 602), (-2729, 588), (-3100, 203)],
+         "Jardim Oriente": [(-1822, 3805), (-1822, 3880), (-1816, 4012), (-1912, 4128), (-1912, 4236), (-1862, 4240), (-1852, 4324), (-1834, 4342), (-1572, 4307), (-1572, 4092), (-1552, 4085), (-1552, 3761)]}
+SITIO = {k: shapely.Polygon(v) for k, v in SITIO.items()}
+def galpao(b, p): return b[0] in (0, 1) and SITIO["Jardim Oriente"].contains(p) and p.x > -1645 and p.y > 4095   # galpões de telha da antiga fábrica
 _poly = lambda r: shapely.make_valid(shapely.Polygon(np.array(r).reshape(-1, 2)))
 
 def antes(chunks, BLD, chave):
     """antes de estac: a garagem ocupa o lugar dela (nada de vaga, canteiro ou árvore embaixo); letreiros soltos não grudam nos shoppings."""
     sai = lambda q: q.intersection(GAR).area > 0.5 * q.area
     for c in chunks.values(): c["b"] = [b for b in c["b"] if not sai(_poly(b[5]))]
+    P = [shapely.Point(s[1]) for s in SHOP]; nome = lambda g: any(g.area > s[2] and g.contains(p) for s, p in zip(SHOP, P)); sitio = shapely.union_all(list(SITIO.values()))
+    def falsa(b): g = _poly(b[5]); p = g.centroid; return b[0] in (0, 4) and sitio.contains(p) and not galpao(b, p) and not nome(g)
+    for c in chunks.values(): c["b"] = [b for b in c["b"] if not falsa(b)]
     c = GAR.centroid; chunks[chave(c.x, c.y)]["b"].append([2, 596.4, 14.9, 0, 500, np.round(np.array(GAR.exterior.coords)[:4], 2).ravel().tolist(), 0xf1eee7])
-    P = [shapely.Point(s[1]) for s in SHOP]
-    BLD[:] = [b for b in BLD if not (sai(shapely.make_valid(b[0])) or any(b[0].area > s[2] and b[0].contains(p) for s, p in zip(SHOP, P)))]
+    BLD[:] = [b for b in BLD if not (sai(shapely.make_valid(b[0])) or nome(b[0]) or b[0].area < 600 and sitio.contains(b[0].centroid))]
 
 def limpa(c):
     """corredores que o mapa trazia como pontes dentro da garagem, e o que nasceu deles"""
@@ -36,20 +51,21 @@ def limpa(c):
         if not k.all(): c["swi"] = i[k].ravel().tolist()
 
 def aplica(chunks):
-    n = {}
+    n = {}; sitio = shapely.union_all(list(SITIO.values()))
     for c in chunks.values():
         limpa(c)
-        c["b"] = [b for b in c["b"] if not (b[0] == 2 and b[4] == 500)]
+        c["b"] = [b for b in c["b"] if not (b[0] == 2 and b[4] == 500 or b[0] == 10 and sitio.contains(_poly(b[5]).centroid))]
         for b in c["b"]:
             if b[0] >= 8: continue
             q = _poly(b[5])
+            if galpao(b, q.centroid): b[0], b[2], b[3], b[4] = 3, 4.5, int(len(b[5]) == 8), 1; b[6:7] = [0xf2efe6]; continue
             for nome, p, a, kind, h, seed, cor in SHOP:
                 if q.area > a and q.contains(shapely.Point(p)):
-                    b[0], b[2], b[3], b[4] = kind, h, 0, seed; b[6:7] = [cor]; n[nome] = round(q.area)
+                    b[0], b[2], b[3], b[4] = kind, h, 0, seed; b[6:7] = [cor]; n[nome] = round(q.area); break
     falta = [s[0] for s in SHOP if s[0] not in n]
     return n, "não achados", falta
 
 if __name__ == "__main__":
-    k = {"a": {"b": [[1, 0, 9, 0, 3, [-160, -130, -90, -70, -60, -110, -125, -170]], [1, 0, 9, 0, 3, [-400, -200, 100, -200, 100, 300, -400, 300]]]}}
-    antes(k, [], lambda x, z: "a"); assert len(k["a"]["b"]) == 2 and k["a"]["b"][-1][4] == 500
-    r = aplica(k); assert len(k["a"]["b"]) == 1 and k["a"]["b"][0][4] == 501 and k["a"]["b"][0][6] == 0xe4d9c6, k; print("ok", round(GAR.area))
+    k = {"a": {"b": [[1, 0, 9, 0, 3, [-160, -130, -90, -70, -60, -110, -125, -170]], [1, 0, 9, 0, 3, [-400, -200, 100, -200, 100, 300, -400, 300]], [0, 0, 3, 0, 3, [-1070, 1800, -1060, 1800, -1060, 1810, -1070, 1810]], [0, 0, 3, 0, 3, [-1600, 4140, -1590, 4140, -1590, 4146, -1600, 4146]]]}}
+    antes(k, [], lambda x, z: "a"); assert len(k["a"]["b"]) == 3 and k["a"]["b"][-1][4] == 500   # casa falsa do Vale Sul sai, galpão fica
+    r = aplica(k); assert len(k["a"]["b"]) == 2 and k["a"]["b"][1][0] == 3 and k["a"]["b"][0][4] == 501 and k["a"]["b"][0][6] == 0xe4d9c6, k; print("ok", round(GAR.area))

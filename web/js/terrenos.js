@@ -1,0 +1,181 @@
+// Terrenos dos shoppings: cercas e portões no contorno, cancelas (a haste sobe quando se chega perto), coberturas de vaga,
+// as demais entradas de cada prédio e as construções internas. Cores e formas do Street View, posições do satélite.
+import * as THREE from './three.js';
+import D from './shoppings_dados.js';
+import { parts, buildBuildings } from './buildings.js';
+import { buildPalms } from './world.js';
+import { H } from './landmarks.js';
+import { frente, portas, perto, RED, GLASS, GRAF } from './shoppings.js';
+
+const WHT = 0xf6f5f1, CREME = 0xf7f1e2, LAR = 0xe8842c, AZ = 0x2f4fa8;
+const EST = {
+  VS: { muro: 0x8d97a6, hm: 0.75, grade: 0x2c2d31, hg: 1.35, pilar: 12, meio: [-1230, 1850] },
+  CV: { muro: 0x8a8078, hm: 0.6, grade: 0x2b5548, hg: 1.6, meio: [-150, 0], alto: (x, z) => (x > -42 && z < -20 ? 1.3 : 0) },   // Rua Viena: muro de arrimo
+  COL: { muro: 0xb3aa9a, hm: 0.45, grade: 0x2c5a46, hg: 1.6, meio: [-2950, 450] },
+  JO: { muro: 0x9a9a98, hm: 0.45, grade: 0x2a5cc0, hg: 1.7, meio: [-1700, 4050] },
+};
+
+function cercas(scene, world, P, k) {
+  const E = EST[k], B = [], no = () => {}, g = (x, z) => world.height(x, z) + 0.15;
+  const pano = (ax, az, bx, bz, grade) => {                                       // mureta e grade: anel fino
+    const L = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / L * 0.1, (bx - ax) / L * 0.1], a = g(ax, az), b = g(bx, bz), t = Math.max(a, b) + E.hm + (E.alto ? E.alto(ax, az) : 0), f = Math.min(a, b) - 1.2;
+    const anel = e => [ax - n[0] * e, az - n[1] * e, bx - n[0] * e, bz - n[1] * e, bx + n[0] * e, bz + n[1] * e, ax + n[0] * e, az + n[1] * e];
+    if (!grade) B.push([8, f, t - f, 0, 0, anel(1), E.muro]);
+    B.push([9, grade ? t - E.hm : t, grade ? E.hm + E.hg - 0.2 : E.hg, 0, 0, anel(0.35), E.grade]); return t;
+  };
+  for (const c of D[k].c) for (let i = 0; i + 3 < c.length; i += 2) {
+    const [ax, az, bx, bz] = c.slice(i, i + 4), L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 4)), v = E.pilar && Math.max(1, Math.round(L / E.pilar));
+    if (L < 0.4) continue;
+    world.addStaticWall(ax, az, bx, bz);
+    for (let j = 0; j < n; j++) pano(ax + (bx - ax) * j / n, az + (bz - az) * j / n, ax + (bx - ax) * (j + 1) / n, az + (bz - az) * (j + 1) / n);
+    for (let j = 0; v && j <= v; j++) {                                            // pilar cinza com capuz e pinha branca (Vale Sul)
+      const x = ax + (bx - ax) * j / v, z = az + (bz - az) * j / v, y = g(x, z), q = [[1, 0, 0], [0, 0, 1]];
+      P.box([x, y - 1, z], ...q, 0.28, 3.25, 0.28, E.muro); P.box([x, y + 2.25, z], ...q, 0.38, 0.14, 0.38, WHT); P.box([x, y + 2.39, z], ...q, 0.17, 0.22, 0.17, WHT); P.box([x, y + 2.61, z], ...q, 0.09, 0.2, 0.09, WHT);
+    }
+  }
+  for (const [x, z, ux, uz, w] of D[k].p) {                                        // folhas do portão abertas para dentro
+    const s = (E.meio[0] - x) * ux + (E.meio[1] - z) * uz > 0 ? 3.2 : -3.2;
+    for (const e of [-w, w]) { const a = x - uz * e, b = z + ux * e; pano(a, b, a + ux * s, b + uz * s, true); P.box([a, g(a, b) - 0.6, b], [ux, 0, uz], [-uz, 0, ux], 0.12, E.hm + E.hg + 0.9, 0.12, E.grade); }
+  }
+  const m = new THREE.Mesh(buildBuildings(B, null, no), world.bMat); m.receiveShadow = true; scene.add(perto(m, E.meio[0], world.height(...E.meio), E.meio[1], 900));
+}
+
+// ---------------------------------------------------------------- cancela: ilhas com totem de ticket, duas hastes e a cobertura de cada shopping
+const V = new THREE.Vector3();
+function haste(scene, x, y, z, ang) {
+  const P = parts(); for (let i = 0; i < 6; i++) P.box([0.25 + i * 0.4, -0.05, 0], [1, 0, 0], [0, 0, 1], 0.2, 0.1, 0.04, i % 2 ? RED : 0xffffff);
+  const g = P.done(), p = new THREE.Group(); p.add(g); p.rotation.y = ang;
+  g.children[0].castShadow = false; g.children[0].frustumCulled = false;
+  g.children[0].onBeforeRender = (r, s, cam) => { const d = V.setFromMatrixPosition(cam.matrixWorld).distanceTo(p.userData.o), a = d < 26 ? 1.45 : 0; g.rotation.z += (a - g.rotation.z) * 0.08; };
+  p.userData.o = new THREE.Vector3(x, y, z); p.position.copy(p.userData.o); const l = new THREE.LOD(); l.addLevel(p, 0); l.addLevel(new THREE.Object3D(), 220); l.position.copy(p.position); p.position.set(0, 0, 0); scene.add(l);
+}
+function cancela(scene, P, S, world, k, [x, z, ux, uz, ...ilha]) {
+  const f = frente(P, S, world, x, z, ux, uz), y = world.height(x, z) + 0.3, tx = uz, tz = -ux, A = 2.55;
+  const L = [-1, 1].filter((s, i) => ilha[i]), AS = L.map(s => s * A);                  // só há ilha onde não passa outra faixa
+  for (const s of L) {
+    f.b(s * A, -0.3, 0, 0.7, 0.5, 5.2, 0xb9b6ae); for (const d of [-2.5, 2.5]) f.b(s * A, 0.2, d, 0.7, 0.25, 0.25, 0xf5c518); f.solido(s * A, 0.7, -2.6, 2.6);
+    f.b(s * A, 0.2, s * 0.9, 0.45, 1.35, 0.4, k === 'VS' ? 0xd8d8d6 : GRAF); f.b(s * (A - 0.23), 0.95, s * 0.9, 0.03, 0.35, 0.28, 0x7fc4e8);      // ticket
+    f.b(s * A, 0.2, -s * 1.5, 0.4, 0.95, 0.4, RED);
+    haste(scene, x + tx * s * (A - 0.2) - ux * s * 1.5, y + 1.05, z + tz * s * (A - 0.2) - uz * s * 1.5, Math.atan2(tz * s, -tx * s));
+  }
+  const col = (a, d, h, r, hex) => f.b(a, 0.2, d, r, h - 0.2, r, hex);
+  if (k === 'VS') {                                                                // laje branca, colunas creme com pé laranja
+    for (const a of AS) for (const d of [-2, 2]) { col(a, d, 3.7, 0.62, CREME); f.b(a, 0.2, d, 0.7, 1.5, 0.7, LAR); }
+    f.b(0, 3.7, 0, 9.4, 0.75, 7, WHT); f.b(0, 4.45, 0, 9.9, 0.16, 7.5, 0xffffff);
+    f.s('ENTRADA', 1.8, 4.08, 3.53, 2.6, 0.5, '#c8232c', '#ffffff'); { const g = frente(P, S, world, x, z, -ux, -uz); g.s('SAÍDA', 1.8, 4.08, 3.53, 2.6, 0.5, '#c8232c', '#ffffff'); }
+  } else if (k === 'JO') {                                                         // laje branca fina com o nome em vermelho
+    for (const a of AS) for (const d of [-1.8, 1.8]) col(a, d, 3.8, 0.45, 0xe9e9e6);
+    f.b(0, 3.8, 0, 9.2, 0.65, 5.6, 0xf4f4f1); f.s('ENTRADA', 0, 4.13, 2.83, 3, 0.5, '#f4f4f1', '#c8232c'); frente(P, S, world, x, z, -ux, -uz).s('SAÍDA', 0, 4.13, 2.83, 2.4, 0.5, '#f4f4f1', '#c8232c');
+  } else if (k === 'COL') {                                                        // marquise branca atirantada em dois mastros
+    f.b(0, 3.9, 0, 11, 0.7, 8, WHT); f.b(0, 3.75, 0, 10.4, 0.16, 7.4, 0xb8b2a6); for (const a of AS) { f.c(a, 0.2, 0, 0.22, 3.7, 0x8f979c); f.c(a, 4.6, 0, 0.2, 5, WHT); }
+    for (const a of AS) for (const e of [-1, 1]) { const c = 0.608, n = 0.794; P.box([x + tx * a + ux * e * 1.8, y + 7.05, z + tz * a + uz * e * 1.8], [ux * e * c, -n, uz * e * c], [tx, 0, tz], 2.95, 0.07, 0.035, 0xe9eaea); }   // tirantes
+    f.b(3.4, 4, 4.02, 2.6, 0.45, 0.05, LAR);
+  } else {                                                                          // CenterVale: cobertura cinza leve, totem vermelho
+    for (const a of AS) for (const d of [-1.8, 1.8]) f.c(a, 0.2, d, 0.1, 3, 0x2f6b57); f.b(0, 3.2, 0, 8.6, 0.22, 4.8, 0xd8d9d6); f.b(0, 3.42, 0, 6, 0.18, 3.4, 0xeeeeea);
+  }
+}
+function totem(P, S, world, x, z, nx, nz, txt) {                                   // totem vermelho dos portões
+  const f = frente(P, S, world, x, z, nx, nz); f.b(0, -0.5, 0, 1.3, 5, 0.45, RED); f.b(0, 4.5, 0, 0.95, 0.35, 0.45, RED); f.b(0, 0, 0.24, 1, 0.7, 0.04, 0xf4f3f0); f.solido(0, 1.3, -0.25, 0.25);
+  if (txt) f.s(txt, 0, 3.7, 0.25, 1, 0.9, '#c8232c', '#ffffff'); else for (const [y, w] of [[3.7, 0.8], [3.3, 0.6], [2.9, 0.7]]) f.b(0, y, 0.24, w, 0.16, 0.04, 0xffffff);
+}
+// cobertura de vaga em pirâmides: n x m módulos de s metros, u = sentido da fileira
+function tendas(P, world, x, z, ux, uz, n, m, s, hex = AZ) {
+  const l = Math.hypot(ux, uz); ux /= l; uz /= l; const u = [ux, 0, uz], w = [-uz, 0, ux];
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const a = (i - (n - 1) / 2) * s, b = (j - (m - 1) / 2) * s, X = x + ux * a - uz * b, Z = z + uz * a + ux * b, y = world.height(X, Z) + 0.3;
+    for (const [e, h, t] of [[1, 2.4, 0.3], [0.72, 2.7, 0.3], [0.45, 3, 0.3], [0.18, 3.3, 0.3]]) P.box([X, y + h, Z], u, w, s / 2 * e * 0.98, t, s / 2 * e * 0.98, hex);
+    P.cyl([X - uz * (j - (m - 1) / 2 < 0 ? -1 : 1) * s * 0.46, y - 0.3, Z + ux * (j - (m - 1) / 2 < 0 ? -1 : 1) * s * 0.46], 0.07, 2.8, 0xb9bdc0);
+  }
+}
+const marquise = (f, w, d, h, hex = WHT, nc = 3) => { f.b(0, h, d / 2, w, 0.45, d, hex); for (let i = 0; i < nc; i++) { const a = (i / (nc - 1) - 0.5) * (w - 1); f.b(a, 0, d - 0.4, 0.45, h, 0.45, hex); f.solido(a, 0.45, d - 0.65, d - 0.15); } };
+
+function valesul(P, S, w, palmas) {
+  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b), A = [0.719, 0.695];      // A = sentido da Av. Cidade Jardim
+  // estacionamento da Av. Cidade Jardim: fileiras de coberturas azuis e a travessia com palmeiras até a entrada
+  tendas(P, w, -1083, 1823, ...A, 12, 2, 5); tendas(P, w, -1061, 1815, ...A, 10, 1, 5); tendas(P, w, -1046, 1811, ...A, 4, 1, 5); tendas(P, w, -1095, 1772, ...A, 5, 2, 5);
+  for (let i = 0; i < 7; i++) for (const s of [-3.4, 3.4]) { const t = i / 6, x = -1009 - 40 * t + A[0] * s, z = 1813 + 41 * t + A[1] * s; palmas.push(x, w.height(x, z) + 0.3, z, 4.5 + (i % 3)); P.box([x, w.height(x, z) + 0.2, z], [-0.7, 0, 0.72], [A[0], 0, A[1]], 2.4, 0.55, 0.6, 0x4f8a3c); }
+  { const f = F(-1042, 1876, 1, -1); for (const a of [-6, -2, 2, 6]) for (const d of [0, 7]) { f.b(a, 0, d, 0.7, 5, 0.7, WHT); f.solido(a, 0.7, d - 0.35, d + 0.35); } f.b(0, 5, 3.5, 14, 0.8, 9, WHT); for (let i = -3; i <= 3; i++) f.b(i * 1.9, 5.8, 3.5, 0.3, 0.5, 9, 0xffffff); }   // pórtico branco da entrada
+  { const f = F(-938, 1912, 0.7, -0.7); f.b(2, 0, -6, 9.6, 4.6, 13, 0xe9dfc8); f.b(2, 4.6, -6, 10.6, 0.5, 14, 0x55504a); for (const a of [-0.3, 4.3]) f.b(a, 0.7, 0.55, 3.8, 2.6, 0.15, 0x38505e); f.solido(2, 9.6, -12.5, 0.5); }   // prédio de canto sobre o jardim
+  { const x = -905, z = 1904, y = w.height(x, z), n = [[0.72, -0.7], [0.7, 0.72]]; P.cyl([x, y, z], 1.15, 17, WHT); P.box([x, y + 17, z], [0.7, 0, 0.7], [-0.7, 0, 0.7], 1.7, 2.6, 1.7, RED); w.addStaticWall(x - 1, z, x + 1, z); w.addStaticWall(x, z - 1, x, z + 1);   // pilone da esquina
+    for (const [a, b] of n) { const f = F(x, z, a, b); f.s('VALE SUL SHOPPING', 0, 9.5, 1.2, 12, 1.5, '#f6f5f1', '#26262a').rotation.z = Math.PI / 2; for (const [i, j] of [[0, 1.75], [-0.6, 1.15], [0.6, 1.15], [0, 0.55]]) f.b(i, 17.1 + j - 0.3, 1.72, 0.55, 0.55, 0.06, 0xffffff); } }
+  totem(P, S, w, -1100, 1694, 0.7, -0.7, 'G5'); totem(P, S, w, -1279, 2069, -0.7, 0.7, 'G2'); totem(P, S, w, -1202, 2144, -0.7, 0.7);
+  // as outras entradas do prédio
+  { const f = F(-1314, 1898.2, -0.02, 1); marquise(f, 25, 4, 4, WHT, 5); portas(f, 0, 9, 3.2); f.b(0, 4.6, 0.3, 12, 4, 0.5, GLASS); f.s('VALE SUL', 0, 9.6, 0.4, 7, 1.4, '#c8232c', '#ffffff'); }
+  { const f = F(-1172, 1954.8, -0.03, 1); for (let i = 0; i < 9; i++) f.b(0, 6 - i * 0.12, 1 + i * 2, 15, 0.3, 0.35, 0xe8e4da); for (const a of [-7, 7]) { f.b(a, 5.2, 9, 0.35, 0.5, 17, 0xe8e4da); for (const d of [6, 17]) { f.b(a, 0, d, 0.5, 5.2, 0.5, LAR); f.solido(a, 0.5, d - 0.25, d + 0.25); } } portas(f, 0, 10, 3.6); f.b(0, 3.9, 0.2, 14, 4, 0.3, GLASS); }   // corredor com pergolado entre os dois blocos
+  { const f = F(-1305, 1780.1, 0.02, -1); for (let i = 0; i < 8; i++) f.b(-3, 5.4, 1 + i * 2, 8.5, 0.3, 0.35, WHT); for (const a of [-7, 1]) for (const d of [4, 9, 14]) { f.b(a, 0, d, 0.4, 5.4, 0.4, WHT); f.solido(a, 0.4, d - 0.2, d + 0.2); } portas(f, -3, 7, 3.4); f.b(11, 4, 3, 18, 0.5, 6, WHT); portas(f, 11, 6, 3.2); f.b(11, 0, 5.6, 0.4, 4, 0.4, WHT); }   // norte: pergolado alto e marquise branca
+  { const f = F(-1388, 1778.3, 0.02, -1); for (let i = -7; i <= 7; i++) f.b(i * 1.5, 4.4 - Math.abs(i) * 0.05, 3.2 - Math.abs(i) * 0.18, 0.3, 0.35, 6.4, 0xb98d5a); for (const a of [-9, -3, 3, 9]) { f.b(a, 0, 5.4 - Math.abs(a) * 0.1, 0.5, 4.2, 0.5, CREME); f.solido(a, 0.5, 4.2, 5.4); } portas(f, 0, 7, 3.2); }   // praça com pergolado curvo
+  { const f = F(-1062, 1998.1, 0.7, 0.716); f.b(0, 0, 0.2, 10, 3.4, 0.3, 0x1f2023); f.b(0, 3.4, 0.6, 11.4, 0.7, 1.2, WHT); for (const a of [-5.4, 0, 5.4]) f.b(a, 0, 0.7, 0.6, 3.4, 1.2, a ? WHT : 0xf5c518); for (let i = -5; i <= 5; i++) f.b(i, 3.55, 1.25, 0.5, 0.4, 0.05, i % 2 ? 0x2b2c30 : 0xf5c518); }   // rampa do estacionamento subterrâneo
+  // Atacadão: cinza com faixa laranja no alto e letreiro verde
+  { const g = [[-1235, 1646, 0, -1, 120], [-1170.4, 1711, 1, 0.02, 129], [-1291.6, 1711, -1, -0.02, 129]]; for (const [x, z, a, b, L] of g) F(x, z, a, b).b(0, 7.6, 0.1, L, 4.4, 0.25, 0xe5653a);
+    F(-1170.4, 1668, 1, 0.02).s('ATACADÃO', 0, 7.2, 0.4, 22, 3.4, '#9aa0a8', '#0f7a4a'); F(-1291.6, 1690, -1, -0.02).s('ATACADÃO', 0, 9.8, 0.4, 20, 3, '#e5653a', '#0f7a4a');
+    for (const [x, z, a, b, L] of [[-1208, 1646, 0, -1, 29], [-1291.6, 1690, -1, -0.02, 16]]) { const f = F(x, z, a, b); marquise(f, L, 5, 4.2, 0xe6e6e2, 4); portas(f, 0, 9, 3.4); }
+    const f = F(-1170.4, 1738, 1, 0.02); for (let i = -3; i <= 3; i++) { f.b(i * 6, 1.1, 0.15, 3.6, 3.6, 0.2, 0xd8dadb); f.b(i * 6, 0.4, 0.4, 3.6, 0.6, 0.5, 0x2b2c30); } }   // docas
+  // coberturas dos outros pátios
+  tendas(P, w, -1186, 2012, 0, 1, 8, 2, 5); tendas(P, w, -1139, 2038, 0.7, -0.7, 2, 1, 4.6); tendas(P, w, -1131, 2045, 0.7, -0.7, 2, 1, 4.6); tendas(P, w, -1389, 1936, 0, 1, 4, 1, 5); tendas(P, w, -1398, 1921, 0, 1, 3, 1, 4);
+  tendas(P, w, -1331, 1708, 1, 0, 3, 2, 5, 0xd5d8da); tendas(P, w, -1331, 1724, 1, 0, 3, 2, 5, 0xd5d8da); tendas(P, w, -1494, 1763, 1, 0, 6, 1, 5); tendas(P, w, -1487, 1790, 0, 1, 6, 1, 5); tendas(P, w, -1256, 2056, 1, 0, 3, 1, 6.5, WHT);
+  // posto Shell da Andrômeda: duas coberturas amarelas com testeira vermelha, bombas e a conveniência
+  for (const [x, z] of [[-1310, 2036], [-1323.2, 2031.9]]) { const f = F(x, z, -0.72, 0.7); f.b(0, 4.4, 0, 12, 0.9, 8, 0xf7c81e); f.b(0, 4.4, 0, 12.2, 0.3, 8.2, RED); f.b(0, 5.3, 0, 11.4, 0.1, 7.4, 0xe9e7e0); for (const a of [-3.6, 3.6]) { f.b(a, 0, 0, 0.45, 4.4, 0.45, WHT); f.b(a, -0.1, 0, 1.1, 0.3, 4, 0xb9b6ae); for (const d of [-1.2, 1.2]) { f.b(a, 0.2, d, 0.6, 1.7, 0.9, 0xf4f3f0); f.b(a, 1.4, d, 0.64, 0.5, 0.94, RED); } f.solido(a, 1.1, -2, 2); } f.s('SHELL', 0, 4.95, 4.12, 3, 0.7, '#f7c81e', '#c8232c'); }
+  { const f = F(-1505, 1818, 0.7, -0.7); f.b(0, 0, 0, 9, 3, 8, 0xd8d2c4); f.b(0, 3, 0, 9.6, 0.25, 8.6, 0x9a9a98); f.b(0, 0, 4.05, 3, 2.4, 0.1, 0x8f979c); f.solido(0, 9, -4, 4); }   // pátio de serviço
+  // Brescia: paredes vinho, faixa preta com o nome; coworking e revenda de carros
+  for (const [x, z, a, b, L] of [[-1487, 1743.8, 0.682, 0.731, 18]]) { const f = F(x, z, a, b); f.b(0, 3.6, 0.35, L, 1.8, 0.7, 0x1f1f22); f.s('BRESCIA', 0, 4.5, 0.75, 9, 1.4, '#1f1f22', '#ffffff'); marquise(f, 6, 3, 3, 0x1f1f22, 2); }
+  F(-1487.2, 1810, -1, 0).s('ESPAÇO COWORKING', 0, 5.8, 0.3, 11, 1, '#e9e2d2', '#3a3a3e');
+  { const f = F(-1093.7, 2091.3, -0.709, -0.705); f.b(-10, 4.1, 0.6, 84, 0.8, 1.2, WHT); for (let i = -5; i <= 3; i++) f.b(i * 9.4 + 2, 3.6, 0.9, 3.2, 0.45, 1.8, RED); f.s('CAPITAL VEÍCULOS', 8, 4.5, 1.22, 9, 0.7, '#f6f5f1', '#c8232c'); }
+  // abrigos de ônibus verdes
+  for (const [x, z, a, b] of [[-1020, 1773, 0.7, -0.72], [-1246, 2116, -0.7, 0.71]]) { const f = F(x, z, a, b); f.b(0, 2.5, 0, 6, 0.14, 2.2, 0x1f5c46); f.b(0, 0.3, -0.9, 6, 2.2, 0.08, 0x7fa9a0); for (const e of [-2.8, 2.8]) f.b(e, 0, -0.9, 0.14, 2.5, 0.14, 0x1f5c46); f.b(0, 0.35, -0.4, 4, 0.12, 0.5, 0x1f5c46); }
+}
+function centervale(P, S, w) {
+  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
+  { const f = F(-82.5, -65.9, -0.705, -0.709); marquise(f, 8, 3, 3.4, WHT, 2); portas(f, 0, 6, 3); }                                            // ligação garagem–shopping
+  { const f = F(-107, 119.2, 1, 1); f.b(0, 4.6, 2.4, 26, 0.8, 4.8, 0xe9e1d2); for (let i = -3; i <= 3; i++) { f.b(i * 4, 0, 4.4, 0.8, 4.6, 0.8, 0xe4d9c6); f.solido(i * 4, 0.8, 4, 4.8); } f.b(0, 0.8, 0.12, 24, 3, 0.2, 0x38505e); portas(f, 5, 4, 3.2, 0.3); f.s('M', -9.5, 8.4, 0.25, 2.4, 2, '#e4d9c6', '#26262a'); }   // varanda do McDonald's
+  { const f = F(-212.3, -82.2, 0.668, -0.744); f.b(-2, 3.2, 1.3, 84, 0.35, 2.6, WHT); f.b(-2, 2.9, 2.55, 84, 0.3, 0.12, RED); }                  // marquise dos fundos
+  { const f = F(-246, -144.2, 0.686, 0.728); f.b(-6, 5.2, 0.3, 40, 2.4, 0.5, 0xf7c600); f.s('TOK&STOK', 0, 6.4, 0.6, 12, 1.9, '#f7c600', '#26262a'); marquise(f, 9, 3, 3.6, GRAF, 2); portas(f, 0, 7, 3.2); }
+  F(-293.7, -93.7, 0.685, 0.728).s('VANGUARDA', 0, 6.4, 0.3, 11, 1.5, '#e6e4de', '#1c4fa0');
+  tendas(P, w, -52, -127, 0.72, 0.69, 2, 1, 5, WHT);
+  totem(P, S, w, -66.5, -147.5, 0.69, -0.72); totem(P, S, w, -161, 136.5, -0.7, 0.7); totem(P, S, w, 48, -9, 0.7, 0.7); totem(P, S, w, -309, -143.5, -0.7, -0.7);
+  for (let i = 0; i < 4; i++) { const f = F(-200 + i * 6, 78 + i * 6, -0.7, 0.7); f.b(0, 6, 0, 3, 1.6, 3, 0xb9bdc0); f.b(0, 7.6, 0, 2, 0.25, 2, 0x55575c); }                       // torres de resfriamento na casa de máquinas
+}
+function colinas(P, S, w, palmas) {
+  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
+  { const f = F(-2995.1, 457.7, -0.71, 0.704); f.b(0, 0, 1.6, 13, 8, 3.2, 0xb9b8b4); f.b(0, 0, 3.25, 7, 4.4, 0.1, GRAF); portas(f, 0, 6, 3.4, 3.4); f.b(4.4, 5.6, 3.25, 1.5, 1.5, 0.1, 0xf4f3f0); f.solido(0, 13, 0, 3.2); }   // entrada da Av. Maj. Miguel Naked: bloco cinza com o disco branco
+  { const f = F(-2975.2, 477.7, -0.71, 0.704); f.b(0, 0, 4, 9, 4.2, 8, WHT); f.b(0, 4.2, 4, 9.6, 0.4, 8.6, 0xd8d6d0); portas(f, 0, 5, 3, 8.1); f.solido(0, 9, 0, 8); }
+  { const f = F(-2804.6, 539.7, 0.704, 0.71); marquise(f, 10, 4, 4, WHT, 0); portas(f, 0, 7, 3.4); f.s('COLINAS SHOPPING', 0, 6.4, 0.3, 11, 1.2, '#f1ece0', '#5a5650'); }                                      // canto sudeste
+  { const f = F(-2855, 584.3, 0.725, 0.688); marquise(f, 18, 5, 4.6, WHT, 4); portas(f, 0, 9, 3.8); f.b(0, 5.2, 0.3, 26, 3, 0.4, GLASS); f.s('Pão de Açúcar', 5, 6.8, 0.6, 9, 1.3, '#5fa8d0', '#ffffff'); }                       // base da torre
+  { const f = F(-3031.6, 418.6, -0.681, 0.732); f.b(0, 4.2, 5, 14, 0.7, 10, 0x5a4a3e); for (const a of [-5.5, 5.5]) { f.b(a, 0, 9, 0.8, 4.2, 0.8, 0xe8dcc4); f.solido(a, 0.8, 8.6, 9.4); } portas(f, 0, 6, 3.4); f.s('GOLDEN TULIP', 0, 26, 0.3, 14, 2, '#e8dcc4', '#3d5a80'); }   // hotel
+  { const f = F(-2828, 685.4, -0.709, -0.705); f.b(0, 0, 0.3, 20, 6.4, 0.5, 0x6b4a33); for (let i = -9; i <= 9; i++) f.b(i * 1.05, 0, 0.62, 0.35, 6.4, 0.2, 0x8a6244); marquise(f, 9, 5, 4, 0x3a2a20, 2); portas(f, 0, 5, 3.2, 0.7); f.s('COCO BAMBU', 0, 7.7, 0.4, 13, 1.7, '#a9a69e', '#3a2a20'); }
+  F(-2841, 657.5, -0.715, -0.7).s('VASTO', 0, 4.8, 0.3, 5, 1.1, '#4a4a4c', '#e3c58a');
+  for (const [a, b] of [[-0.44, 0.9], [-0.95, 0.3]]) { const f = F(-2952 + a * 8, 530 + b * 8, a, b); for (let i = 0; i < 14; i++) f.b(0, 1.5 + i * 0.8, 0.1, 5, 0.2, 0.3, 0x55575c); }   // venezianas do bloco redondo
+  for (const t of [6, 14, 22, 46, 76, 84]) { const x = -3019 + 0.704 * t - 3.6, z = 433.6 + 0.71 * t + 3.5; palmas.push(x, w.height(x, z) + 0.3, z, 5 + t % 3); }                // palmeiras diante da fachada
+  for (const [x, z] of [[-3079, 233], [-3190, 288], [-2901, 611], [-2789, 522]]) { const f = F(x, z, 0.7, -0.7); f.b(0, 0, 0, 1.2, 4.2, 0.3, 0x26282c); f.b(0, 3, 0.17, 0.8, 0.8, 0.04, WHT); f.solido(0, 1.2, -0.15, 0.15); }   // placa preta dos acessos
+}
+function oriente(P, S, w, palmas) {
+  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
+  { const f = F(-1674, 3916, 1, -1); f.b(0, 0, 0.75, 9.6, 7.6, 1.5, WHT); f.b(0, 5.2, 1.6, 10, 2.4, 0.5, RED); f.s('SHOPPING JARDIM ORIENTE', 0, 6.4, 1.9, 9, 1, '#c8232c', '#ffffff'); portas(f, 0, 7, 3.8, 1.6); f.b(0, 4.3, 3.2, 9.6, 0.4, 3.4, WHT); f.solido(0, 9.6, 0, 1.5); }   // entrada chanfrada nordeste
+  { const f = F(-1735, 3912.6, 0.03, -1); f.b(0, 5, 0.3, 90, 3.4, 0.5, 0xf4f4f1); f.s('POUPATEMPO', -14, 6.7, 0.6, 16, 2.2, '#f4f4f1', '#1c4fa0'); f.s('Detran.SP', 16, 6.7, 0.6, 9, 1.7, '#f4f4f1', '#c8232c'); marquise(f, 12, 3.5, 4, WHT, 3); portas(f, 0, 7, 3.2); }
+  { const f = F(-1628.8, 4003, 1, 0); f.b(0, 4.4, 2, 18, 3.4, 4, 0xf1ece0); f.b(0, 6.2, 4.05, 18, 1.5, 0.15, RED); for (const a of [1, 8.4]) { f.b(a, 0, 3.6, 0.8, 4.4, 0.8, WHT); f.solido(a, 0.8, 3.2, 4); } portas(f, 4, 6, 3.4); }                       // canto da C&A
+  { const f = F(-1689, 4202.3, 0.048, 0.999); marquise(f, 16, 6, 4.4, WHT, 3); f.b(0, 4.9, 0.4, 40, 4, 0.6, 0xf4f3ee); f.s('SHIBATA', 0, 7, 0.8, 14, 2.5, '#f4f3ee', '#1c4fa0'); portas(f, 0, 9, 3.6); const c = F(-1693, 4222, 0, 1); c.b(0, 2.4, 0, 9, 0.2, 6, 0x8f979c); for (const a of [-4, 4]) for (const d of [-2.6, 2.6]) c.c(a, 0, d, 0.07, 2.4, 0x8f979c); }   // Shibata e abrigo de carrinhos
+  { const f = F(-1830, 4229.9, 0.031, 1); f.b(0, 0, 0.3, 14, 7, 0.6, 0x2f6fb5); portas(f, 0, 6, 3.2, 0.7); f.s('COLÉGIO ELO', 0, 5.6, 0.65, 11, 1.4, '#2f6fb5', '#ffffff'); }
+  { const f = F(-1655, 4311.5, 0.07, 1); f.b(8, 0, 0.2, 14, 6.6, 0.4, 0xd9d6d0); f.s('REDFIT', 9, 4.4, 0.45, 9, 2.2, '#d9d6d0', '#1f1f22'); f.b(2.8, 3.6, 0.45, 1.8, 1.8, 0.06, RED); }
+  { const f = F(-1612.1, 4290, 0.999, -0.042); portas(f, 0, 6, 3.4); marquise(f, 8, 2.4, 3.8, 0x1f1f22, 2); }
+  tendas(P, w, -1625, 3795, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1625, 3822, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1784, 3869, 1, 0, 2, 1, 5, 0x8f979c); tendas(P, w, -1770, 3865, 1, 0, 2, 1, 5, 0x8f979c); tendas(P, w, -1818, 4254, 1, 0, 11, 1, 5, 0x5a5c62);
+  for (const x of [-1845, -1852]) { const y = w.height(x, 4097); P.cyl([x, y - 0.5, 4097], 2.6, 14, 0xe4e2dc); P.cyl([x, y + 13.5, 4097], 2.7, 0.4, 0x9a9a98); w.addStaticWall(x - 2, 4097, x + 2, 4097); w.addStaticWall(x, 4095, x, 4099); }        // reservatórios
+  for (let z = 3872; z < 4080; z += 13) palmas.push(-1558.5, w.height(-1558.5, z) + 0.2, z, 5 + z % 3);
+}
+function faro(P, S, w) {
+  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
+  { const f = F(-620.8, -2043.1, -0.987, 0.158); f.b(0, 3.4, 0.4, 9, 2.6, 0.8, GRAF); f.s('FARO', 0, 5.2, 0.83, 4, 1, '#3a3b40', '#ffffff'); f.s('SHOPPING', 0, 4.2, 0.83, 5, 0.8, '#3a3b40', '#ffffff'); f.b(0, 0, 0.1, 8, 3.4, 0.2, 0x2b2c30); f.b(-4.7, 0, 0.5, 0.6, 6.4, 1, 0x9c2a34); f.b(0, 6.4, 1.6, 9.6, 0.2, 3.6, 0xcfd2cc); }   // entrada da Rua Sete de Setembro
+}
+function madrid(P, S, w) {
+  const T = 0xc9713f;
+  for (const [x, z, a, b, L] of [[-6272, 482.6, -0.412, -0.911, 66], [-6326, 480, 1, 0.016, 44]]) {                                                       // Madrid: galeria do bloco em L, tijolo e vidro sob testeira grafite
+    const f = frente(P, S, w, x, z, a, b), n = Math.round(L / 8); f.b(0, 5.8, 1.6, L, 1.5, 3.2, 0x33363b); f.b(0, 0, 0.12, L - 1, 5.6, 0.2, 0x56748a);
+    for (let i = 0; i <= n; i++) { const e = (i / n - 0.5) * (L - 1); f.b(e, 0, 3, 0.35, 5.8, 0.35, 0x33363b); f.solido(e, 0.35, 2.8, 3.2); if (i < n && i % 2) f.b(e + 4, 0, 0.35, 4, 5.7, 0.4, T); else if (i < n) portas(f, e + 4, 3, 2.8, 0.3); } }
+}
+
+export function addTerrenos(scene, world) {
+  for (const [k, fn, x, z] of [['VS', valesul, -1230, 1850], ['CV', centervale, -150, 0], ['COL', colinas, -2950, 450], ['JO', oriente, -1700, 4050], [null, faro, -620, -2043], [null, madrid, -6290, 480]]) {
+    const P = parts(), S = new THREE.Group(), palmas = [];
+    if (k) { cercas(scene, world, P, k); for (const g of D[k].g) cancela(scene, P, S, world, k, g); }
+    fn(P, S, world, palmas); S.add(P.done()); if (palmas.length) S.add(buildPalms(palmas));
+    scene.add(perto(S, x, world.height(x, z), z, 1300));
+  }
+}
