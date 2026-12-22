@@ -1073,6 +1073,66 @@
    "h": 0.8,
    "cor": "b4b4ae",
    "nota": "mureta de placas de concreto com pilares brancos ao longo do canteiro da linha de transmissão (Street View ago/2025)"
+  },
+  {
+   "rua": "Avenida Doutor João Batista de Souza Soares",
+   "lat": [
+    -23.27365,
+    -23.264739
+   ],
+   "lado": "L",
+   "tipo": "grade",
+   "h": 1.4,
+   "cor": "c8c6be",
+   "nota": "EV: visto no Street View ago/2025"
+  },
+  {
+   "rua": "Avenida Doutor João Batista de Souza Soares",
+   "lat": [
+    -23.267412,
+    -23.264154
+   ],
+   "lado": "O",
+   "tipo": "grade",
+   "h": 1.8,
+   "cor": "2f4a3a",
+   "nota": "EV: visto no Street View ago/2025"
+  },
+  {
+   "rua": "Rua Madagascar",
+   "lat": [
+    -23.235459,
+    -23.234543
+   ],
+   "lado": "L",
+   "tipo": "grade",
+   "h": 2.2,
+   "cor": "4a9a8c",
+   "nota": "EV: visto no Street View ago/2025"
+  },
+  {
+   "rua": "Avenida Leonor de Almeida R. Souto",
+   "lat": [
+    -23.263574,
+    -23.262375
+   ],
+   "lado": "O",
+   "tipo": "grade",
+   "h": 1.1,
+   "cor": "2f6b45",
+   "nota": "EV: visto no Street View ago/2025"
+  },
+  {
+   "rua": "Estrada do Imperador",
+   "lat": [
+    -23.260273,
+    -23.258779
+   ],
+   "lado": "L",
+   "tipo": "grade",
+   "h": 1.9,
+   "cor": "d8d6d0",
+   "nota": "EV: visto no Street View ago/2025"
   }
  ],
  "_sem_letreiro": [
@@ -1143,5 +1203,4033 @@
    ]
   ],
   "nota": "Borba Gato S, nº 948: Colégio Opção, muro branco com faixas coloridas, portão roxo"
+ },
+ "e9b456a6": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3a3a",
+  "nota": "EV L: imobiliária, térreo preto, faixa verde, outdoors no telhado",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "PETRA CONDOMÍNIOS",
+    "2f9e58",
+    "ffffff"
+   ]
+  ]
+ },
+ "ea1eed44": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8e6e0",
+  "nota": "EV L: conveniência do posto Shell",
+  "terreo": "loja"
+ },
+ "555e5987": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f2c200",
+  "nota": "EV L: posto Shell"
+ },
+ "c42b5668": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f2f2f0",
+  "nota": "EV L: Nikkeypar assistência técnica, muro branco com topo vermelho",
+  "letreiros": [
+   [
+    "NIKKEYPAR",
+    "ffffff",
+    "c8102e"
+   ],
+   [
+    "ASSISTÊNCIA TÉCNICA",
+    "ffffff",
+    "1a1a1a"
+   ],
+   [
+    "Makita",
+    "c8102e",
+    "ffffff"
+   ],
+   [
+    "BOSCH",
+    "ffffff",
+    "c8102e"
+   ]
+  ],
+  "muro": [
+   "muro",
+   1.8,
+   "eeeeec"
+  ]
+ },
+ "7fcfa34d": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "6d7175",
+  "nota": "EV L: loja Nikkeypar cinza",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "NIKKEYPAR",
+    "d2202f",
+    "ffffff",
+    4.5
+   ]
+  ]
+ },
+ "8924f6f3": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b9d532",
+  "nota": "EV L: Empório Verde, estufas em arco",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "EMPÓRIO VERDE",
+    "b9d532",
+    "1d4d1d"
+   ]
+  ]
+ },
+ "be86780a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "efefec",
+  "nota": "EV L: Ponto Garden, faixa roxa e arcos brancos",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "PONTO GARDEN",
+    "4b2a7a",
+    "ffffff"
+   ]
+  ]
+ },
+ "2662b9d6": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3c4452",
+  "nota": "EV L 41: Varejão Tintas",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "VAREJÃO TINTAS",
+    "3c4452",
+    "ffffff"
+   ],
+   [
+    "Coral",
+    "20304a",
+    "ffffff",
+    6
+   ]
+  ]
+ },
+ "a305d28f": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "26282c",
+  "nota": "EV L: Centro Automotivo Auto 10 / Porto",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Centro Automotivo",
+    "1c1d20",
+    "ffffff",
+    4
+   ],
+   [
+    "Porto",
+    "1f7fc4",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "19b1e6d7": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "7f7d78",
+  "nota": "EV L 77: Poiema, painel laranja",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "POIEMA",
+    "6b6c6e",
+    "ffffff",
+    5
+   ]
+  ]
+ },
+ "a32dd042": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8a8b84",
+  "nota": "EV L: Growing, galpão em arco",
+  "terreo": "loja",
+  "toldo": "d2202f",
+  "letreiros": [
+   [
+    "GROWING",
+    "e8e8e4",
+    "1a1a1a",
+    4
+   ]
+  ]
+ },
+ "6d177a30": {
+  "floors": 3,
+  "kind": "institucional",
+  "color": "cdbfa8",
+  "nota": "EV L: Secretaria de Esportes, fachada curva de vidro no gramado alto"
+ },
+ "13241f58": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f2f2f0",
+  "nota": "EV O 151: Orthospitalar",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "ORTHOSPITALAR",
+    "f2f2f0",
+    "5a6a80"
+   ]
+  ]
+ },
+ "5eacb121": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b5642c",
+  "nota": "EV O: loja com painel de madeira",
+  "terreo": "vidro"
+ },
+ "378f9eda": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "8a8d92",
+  "nota": "EV O: loja baixa cinza",
+  "terreo": "garagem"
+ },
+ "1959779d": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e9e7e2",
+  "nota": "EV O 81: imóvel branco com painel de tijolinho",
+  "muro": [
+   "muro",
+   1.9,
+   "e4e3df"
+  ]
+ },
+ "61689c56": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d9a441",
+  "nota": "EV O 31: casa ocre com placa azul",
+  "muro": [
+   "grade",
+   2.0,
+   "b8babd"
+  ]
+ },
+ "105979e2": {
+  "floors": 1,
+  "kind": "institucional",
+  "color": "d8d6cf",
+  "nota": "EV O 900: DER, muro de concreto cinza",
+  "muro": [
+   "muro",
+   2.4,
+   "a9a7a2"
+  ]
+ },
+ "2e7e6592": {
+  "floors": 10,
+  "kind": "apto",
+  "color": "bfd98f",
+  "nota": "EV O 40: torre verde-clara, muro verde-claro",
+  "seed": 1,
+  "muro": [
+   "muro",
+   2.4,
+   "bfe0b4"
+  ]
+ },
+ "98dc6604": {
+  "floors": 10,
+  "kind": "apto",
+  "color": "bfd98f",
+  "nota": "EV O: idem",
+  "seed": 1
+ },
+ "7102fab7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a4150",
+  "nota": "EV O: loja de pneus cinza-escura",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Continental",
+    "3a4150",
+    "f39b1f"
+   ]
+  ]
+ },
+ "af172246": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8a845",
+  "nota": "EV O: imóvel baixo ocre"
+ },
+ "df272294": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "55585c",
+  "nota": "EV O: loja cinza envidraçada",
+  "terreo": "vidro"
+ },
+ "75d46aa2": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2f3135",
+  "nota": "EV O: Campneus Pirelli",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "PIRELLI",
+    "f2c200",
+    "c8102e"
+   ],
+   [
+    "campneus",
+    "2f3135",
+    "ffffff"
+   ]
+  ]
+ },
+ "99d2579f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c23b2e",
+  "nota": "EV O: Móveis Rústicos, moldura vermelha",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Arte Velha Móveis Rústicos",
+    "d9d4c8",
+    "7a2a1a"
+   ]
+  ]
+ },
+ "cf1ede7f": {
+  "floors": 9,
+  "kind": "comercio",
+  "color": "6fa3cf",
+  "nota": "EV O: Delta Center, torre de vidro azul sobre lojas escuras",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "DELTA CENTER",
+    "2a3a4a",
+    "ffffff"
+   ]
+  ]
+ },
+ "d0415a9f": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "6f8093",
+  "nota": "EV O 208: Tipler / Pneus Bahia, cobertura metálica cinza",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "TIPLER",
+    "5d6b7a",
+    "ffffff",
+    4.5
+   ]
+  ]
+ },
+ "884b6b40": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b5282c",
+  "nota": "EV O: Auto Center vermelho",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO CENTER",
+    "e8862a",
+    "1a1a1a"
+   ]
+  ]
+ },
+ "8f631625": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d9d9d4",
+  "nota": "EV O: Samurai, andaimes e escadas na calçada",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "SAMURAI",
+    "e8e8e4",
+    "c8302a"
+   ]
+  ]
+ },
+ "7edaf4d7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f0b429",
+  "nota": "EV O 270: Armazém dos Filtros, amarelo com faixa azul-marinho",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ARMAZÉM DOS FILTROS",
+    "22335f",
+    "f0b429"
+   ],
+   [
+    "TROCA DE ÓLEO",
+    "22335f",
+    "ffffff"
+   ]
+  ]
+ },
+ "2ff60dde": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b9bcc0",
+  "nota": "EV O 319: Itaú, cinza com painel laranja",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "itaú",
+    "ec6a1e",
+    "1f2f8a",
+    4
+   ]
+  ]
+ },
+ "4aa3e15a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "4a4b4d",
+  "nota": "EV L: Vip troca de óleo, cinza e laranja",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "TROCA DE ÓLEO",
+    "ffffff",
+    "1a1a1a"
+   ],
+   [
+    "Vip",
+    "3a3b3d",
+    "f0a020",
+    4.5
+   ]
+  ]
+ },
+ "a668326d": {
+  "floors": 1,
+  "kind": "institucional",
+  "color": "e9c44a",
+  "nota": "EV L: Centro da Juventude, pórtico azul",
+  "letreiros": [
+   [
+    "CENTRO DA JUVENTUDE",
+    "1f5fa8",
+    "ffffff"
+   ]
+  ]
+ },
+ "cabf2c3e": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "efeeea",
+  "nota": "EV L: Sabin (roxo) e loja vermelha",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Sabin",
+    "5b2d86",
+    "ffffff"
+   ]
+  ],
+  "toldo": "c8202a"
+ },
+ "ba50ecd1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "56585c",
+  "nota": "EV L: Espaço Smart, cinza e laranja",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "ESPAÇO SMART",
+    "56585c",
+    "ffffff",
+    4
+   ],
+   [
+    "Tudo para Construção a Seco",
+    "e2641f",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "4410725a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f5a45",
+  "nota": "EV O: barbearia verde-escura",
+  "terreo": "vidro"
+ },
+ "3315afa6": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d9596a",
+  "nota": "EV O 382: Colchões & Cia",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "COLCHÕES & CIA",
+    "3b5fa8",
+    "ffffff",
+    6
+   ],
+   [
+    "ESTOFADOS & COLCHÕES",
+    "d23b4a",
+    "ffffff"
+   ]
+  ]
+ },
+ "66467c00": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b9cfe0",
+  "nota": "EV O: Instrucall, azul-claro",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "INSTRUCALL",
+    "dfe6ec",
+    "1f3f7a"
+   ]
+  ]
+ },
+ "0c724988": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2b2c30",
+  "nota": "EV O: Verssat Portas & Janelas",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "VERSSAT portas & janelas",
+    "e8542a",
+    "ffffff"
+   ]
+  ]
+ },
+ "de07f348": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "6a6d72",
+  "nota": "EV O 444: INC, cinza com vidro verde",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "INC",
+    "1a1a1a",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "9cd39e36": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d98a72",
+  "nota": "EV L: sobrado salmão com toldo terracota",
+  "terreo": "loja",
+  "toldo": "c8502a"
+ },
+ "77270a92": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2a2a2c",
+  "nota": "EV L: Vila Sanja, chapa preta e viga laranja",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "VILA SANJA",
+    "2a2a2c",
+    "d8d8d4",
+    4
+   ]
+  ],
+  "toldo": "d8642a"
+ },
+ "08bc6cc4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d88ab0",
+  "nota": "EV O: muro rosa",
+  "muro": [
+   "muro",
+   1.8,
+   "d070a0"
+  ]
+ },
+ "b64dccc7": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dd8a4a",
+  "nota": "EV O: prédio laranja",
+  "terreo": "garagem"
+ },
+ "934702b4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "9e2336",
+  "nota": "EV O 525: Marminaty",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Marminaty",
+    "9e2336",
+    "f2d84a"
+   ]
+  ]
+ },
+ "aecc9b56": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8cfc0",
+  "nota": "EV O: casa térrea, muro cinza",
+  "muro": [
+   "muro",
+   1.6,
+   "a9aaa6"
+  ]
+ },
+ "8c81f1cc": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e0b83a",
+  "nota": "EV O: Supermercado Avenida",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "SUPERMERCADO AVENIDA",
+    "eeeeea",
+    "1f3f8a"
+   ]
+  ]
+ },
+ "1a6f64a9": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f0f0ee",
+  "nota": "EV O 580: Sicredi, Grupo Kaza e Droga Raia",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Sicredi",
+    "f4f4f2",
+    "3f9e34"
+   ],
+   [
+    "Grupo Kaza",
+    "e4e4e2",
+    "26282c"
+   ],
+   [
+    "Droga Raia",
+    "f4f4f2",
+    "1f7f9a"
+   ]
+  ]
+ },
+ "04c4adfa": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfe6ee",
+  "nota": "EV L 202: Padaria Paraíso, faixa azul",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "PADARIA PARAÍSO",
+    "1f3f8f",
+    "ffffff"
+   ]
+  ]
+ },
+ "fee329ce": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "a04a30",
+  "nota": "EV L: Família Gaúcha, tijolo e toldo laranja",
+  "terreo": "loja",
+  "toldo": "d8502a",
+  "letreiros": [
+   [
+    "FAMÍLIA GAÚCHA",
+    "7a3a26",
+    "ffffff",
+    4.5
+   ]
+  ]
+ },
+ "b72bebd7": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8743a",
+  "nota": "EV O: Maciel Móveis",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "MACIEL MÓVEIS",
+    "6fae5a",
+    "ffffff",
+    5
+   ]
+  ]
+ },
+ "def7417d": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "cbb878",
+  "nota": "EV O: oficina aberta",
+  "terreo": "garagem"
+ },
+ "c2735588": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3fa3d8",
+  "nota": "EV O: loja azul com faixa vermelha",
+  "terreo": "loja"
+ },
+ "6b11a914": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "f2f2f0",
+  "nota": "EV O: Studio One English, frontão branco e vermelho",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Studio One English",
+    "f2f2f0",
+    "c8202a",
+    4
+   ]
+  ]
+ },
+ "3a08dd23": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b9402f",
+  "nota": "EV O: Kyrey Escapamentos",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "KYREY ESCAPAMENTOS",
+    "c8302a",
+    "ffffff"
+   ]
+  ]
+ },
+ "8bf9decc": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfe3e6",
+  "nota": "EV O 715: MR Centro Automotivo",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Bosch Car Service",
+    "3f86b8",
+    "ffffff"
+   ],
+   [
+    "MR Centro Automotivo",
+    "3f86b8",
+    "ffffff"
+   ]
+  ]
+ },
+ "8575de00": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "26356e",
+  "nota": "EV O 705: Tintas Tecnocores Coral",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "TINTAS Tecnocores",
+    "26356e",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "a58633e7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c4483a",
+  "nota": "EV O: Sushi São José",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "SUSHI São José",
+    "26282a",
+    "ffffff"
+   ]
+  ]
+ },
+ "b0548e3c": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8a8f88",
+  "nota": "EV L 136: No Black Tie/sobrado cinza de esquina",
+  "terreo": "loja"
+ },
+ "3bdb8ea7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "6a6c70",
+  "nota": "EV L 70: conjunto de lojas com estacionamento",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "VRUM",
+    "5a5c60",
+    "ffffff"
+   ]
+  ]
+ },
+ "06ad0c04": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8a0a0",
+  "nota": "EV L: Coldvel, muro branco, rosa e azul",
+  "letreiros": [
+   [
+    "AR CONDICIONADO AUTOMOTIVO",
+    "e8e4d8",
+    "26282a"
+   ]
+  ]
+ },
+ "8a1968a6": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8693f",
+  "nota": "EV O 780: P.D.R. Multimarcas, pilares laranja",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "P.D.R. Multimarcas",
+    "2a2c30",
+    "ffffff"
+   ],
+   [
+    "ESTAMOS COMPRANDO",
+    "c8202a",
+    "ffffff"
+   ]
+  ]
+ },
+ "d3def762": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "8a8a86",
+  "nota": "EV O: Gesso Bacabal",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "GESSO Bacabal",
+    "2a2c2e",
+    "ffffff"
+   ]
+  ]
+ },
+ "1705d712": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c06a30",
+  "nota": "EV O: oficina",
+  "terreo": "garagem"
+ },
+ "5d04ade3": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "33353a",
+  "nota": "EV L 2: fachada preta e laranja",
+  "terreo": "vidro",
+  "toldo": "e0662a"
+ },
+ "e9bfa6c6": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfe0de",
+  "nota": "EV L: Só Barato Veículos, base laranja",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "SÓ BARATO VEÍCULOS",
+    "e6e6e4",
+    "e0662a"
+   ]
+  ]
+ },
+ "e92fc442": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d4d2cc",
+  "nota": "EV L 439: Padrão Motors",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "PADRÃO MOTORS",
+    "26282c",
+    "ffffff",
+    5
+   ]
+  ]
+ },
+ "81a65e0d": {
+  "floors": 1,
+  "kind": "institucional",
+  "color": "c9825a",
+  "nota": "EV L 72: EE Maria Ferreira Sonnewend atrás de árvores e gradil verde-água"
+ },
+ "28629ddb": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8964a",
+  "nota": "EV L 81: sobrado laranja com toldo listrado",
+  "terreo": "loja",
+  "toldo": "d8643a"
+ },
+ "63dde6fd": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8b8a8",
+  "nota": "EV L: Agro Curió Clínica Veterinária, muro rosado",
+  "letreiros": [
+   [
+    "CLÍNICA VETERINÁRIA",
+    "d8b8a8",
+    "b05a4a"
+   ]
+  ]
+ },
+ "d3c3154f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3f8fcc",
+  "nota": "EV L: Auto Elétrica Romão",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO ELÉTRICA ROMÃO",
+    "e6e2d2",
+    "2a6ab0"
+   ]
+  ]
+ },
+ "93458831": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d0c0",
+  "nota": "EV L 123: Depósito Valparaíba, muro vermelho pintado",
+  "muro": [
+   "muro",
+   2.3,
+   "9e2f35"
+  ],
+  "letreiros": [
+   [
+    "DEPÓSITO VALPARAÍBA",
+    "9e2f35",
+    "f0c040",
+    0.9
+   ]
+  ]
+ },
+ "1e618509": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f2f2f0",
+  "nota": "EV L: Lotérica Paraíso",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Loterias",
+    "1f4fa0",
+    "ffffff"
+   ]
+  ]
+ },
+ "4af18104": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "6fcfa0",
+  "nota": "EV L 171: sobrado verde, lanchonete com faixa vermelha",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Tias Pitas",
+    "d2202a",
+    "f2d040"
+   ]
+  ]
+ },
+ "fde9f207": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8b8a0",
+  "nota": "EV L: loja",
+  "terreo": "loja"
+ },
+ "42603ba1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e6d8c8",
+  "nota": "EV L: galpão bege com caminhões",
+  "terreo": "garagem"
+ },
+ "b6105cc2": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d9d0ba",
+  "nota": "EV L 1: Padaria Flor de Ypê, marquise e empena de tijolo",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Padaria Flor de Ypê",
+    "ffffff",
+    "2a3a8a",
+    3.6
+   ]
+  ]
+ },
+ "12bf8c1e": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3d40",
+  "nota": "EV L 237: A&C Ferragens, toldo verde",
+  "terreo": "loja",
+  "toldo": "2f8a3f",
+  "letreiros": [
+   [
+    "A&C FERRAGENS",
+    "3a3d40",
+    "8fd040",
+    3.4
+   ]
+  ]
+ },
+ "0faca1b5": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3a3c",
+  "nota": "EV L: Bela Tintas, laranja e preto",
+  "terreo": "loja",
+  "toldo": "ee7a2a",
+  "letreiros": [
+   [
+    "BELA TINTAS",
+    "2a2a2c",
+    "ffffff",
+    3.4
+   ]
+  ]
+ },
+ "7acccf98": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4c50",
+  "nota": "EV L 2: loja escura, motos na frente",
+  "terreo": "vidro"
+ },
+ "da7f5376": {
+  "floors": 1,
+  "kind": "institucional",
+  "color": "e9e4da",
+  "nota": "EV L: escola, muro branco com moldura vermelha",
+  "muro": [
+   "muro",
+   2.6,
+   "ece7dc"
+  ]
+ },
+ "fe163130": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "a8323a",
+  "nota": "EV O: Havoline troca de óleo",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Havoline",
+    "b52a34",
+    "ffffff"
+   ],
+   [
+    "TROCA DE ÓLEO",
+    "2a2a2c",
+    "ffffff",
+    2.7
+   ]
+  ]
+ },
+ "c5b34115": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b9d06a",
+  "nota": "EV O: sobrado verde-limão",
+  "terreo": "garagem"
+ },
+ "0360db0d": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "9aa0a6",
+  "nota": "EV O: Caixa, cinza e vidro espelhado",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "CAIXA",
+    "1f4fa0",
+    "ffffff",
+    4
+   ],
+   [
+    "CAIXA",
+    "f2f2f0",
+    "1f5fb0",
+    5.2
+   ]
+  ]
+ },
+ "63893797": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8e6e2",
+  "nota": "EV O: Reduto do Celular",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Reduto do celular",
+    "26307a",
+    "ffffff"
+   ]
+  ]
+ },
+ "5f2237a7": {
+  "floors": 1,
+  "kind": "institucional",
+  "color": "f2f1ee",
+  "nota": "EV O 907: frontão branco em arco, grade branca",
+  "muro": [
+   "grade",
+   2.0,
+   "f0f0ee"
+  ]
+ },
+ "8d08fc25": {
+  "floors": 3,
+  "kind": "apto",
+  "color": "d8b45a",
+  "nota": "EV O: prédio amarelo de 3 andares",
+  "terreo": "loja"
+ },
+ "5cfed1bc": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a6fb0",
+  "nota": "EV O: Parque Presentes",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "PARQUE PRESENTES",
+    "26407a",
+    "f0c040"
+   ]
+  ]
+ },
+ "b33cd638": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8b830",
+  "nota": "EV O: Nutrition Box e Arena Toys, amarelo",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "NUTRITION BOX",
+    "c8302a",
+    "ffffff"
+   ],
+   [
+    "ARENA TOYS",
+    "f0a020",
+    "2a2a2c"
+   ]
+  ]
+ },
+ "2e635de3": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfe2e6",
+  "nota": "EV O: centro de formação de condutores",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "CENTRO DE FORMAÇÃO DE CONDUTORES",
+    "3a5fa8",
+    "ffffff"
+   ]
+  ]
+ },
+ "f944b782": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "1f1f21",
+  "nota": "EV O 950: Cozinha do Careca",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Cozinha do Careca",
+    "1a1a1c",
+    "ffffff"
+   ]
+  ]
+ },
+ "942acb28": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e9e9e6",
+  "nota": "EV O: bloco branco com portas gradeadas"
+ },
+ "b5076ef1": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "55575b",
+  "nota": "EV O 990: McDonald's, torre vermelha e arcos amarelos",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "McDonald's",
+    "3a3b3e",
+    "ffffff"
+   ],
+   [
+    "M",
+    "c8202a",
+    "f7c21a",
+    3.8
+   ]
+  ]
+ },
+ "01cb79d2": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfd6c0",
+  "nota": "EV O: Hayner, moldura amarela",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "HAYNER",
+    "d8b050",
+    "f2f2f0"
+   ]
+  ]
+ },
+ "61c8806b": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f0c420",
+  "nota": "EV O: Sorridents, amarelo e azul",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Sorridents",
+    "f2f2f0",
+    "1f5fa8"
+   ]
+  ]
+ },
+ "3ade2d87": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "cfd2cc",
+  "nota": "EV O: Varejão",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "VAREJÃO",
+    "b8c0b4",
+    "2f5a3a"
+   ]
+  ]
+ },
+ "b64fc73f": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d9cfc4",
+  "nota": "EV O 1048: loja rosa",
+  "terreo": "loja",
+  "toldo": "d23f86"
+ },
+ "28e55e17": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3f8fb8",
+  "nota": "EV O: Mega Center, azul e preto",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "MEGA CENTER",
+    "2a2b2e",
+    "ffffff"
+   ],
+   [
+    "APEX",
+    "2a3a5a",
+    "ffffff",
+    2.4
+   ]
+  ]
+ },
+ "3463b24c": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a3f38",
+  "nota": "EV O: Rancho Country",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "RANCHO COUNTRY",
+    "3a3532",
+    "ffffff"
+   ]
+  ]
+ },
+ "f6a3e996": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "eceef0",
+  "nota": "EV O: ltx",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "ltx",
+    "eceef0",
+    "26282c"
+   ]
+  ]
+ },
+ "f4bc3de9": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d9502a",
+  "nota": "EV O 1090: Farma Conde, laranja",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "FARMA CONDE",
+    "2a4aa0",
+    "ffffff",
+    4
+   ],
+   [
+    "Conde",
+    "d9502a",
+    "ffffff"
+   ]
+  ]
+ },
+ "ee4c18ea": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "9fd0d8",
+  "nota": "EV O 1169: Drogaria São Paulo e estacionamento, faixa cinza",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Drogaria SãoPaulo",
+    "4a5258",
+    "ffffff"
+   ],
+   [
+    "ESTACIONE",
+    "4a5258",
+    "ffffff"
+   ],
+   [
+    "Retífica JN",
+    "2a3a8a",
+    "ffffff"
+   ]
+  ]
+ },
+ "bb8b03bb": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "c4a88a",
+  "nota": "EV O: casa térrea com muro gasto",
+  "muro": [
+   "muro",
+   1.8,
+   "b8ae9e"
+  ]
+ },
+ "d2a90fd4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8202a",
+  "nota": "EV O: multimarcas, faixa vermelha",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Dakar Motors",
+    "c8202a",
+    "ffffff"
+   ]
+  ]
+ },
+ "9a49faa4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3f6fb8",
+  "nota": "EV O: Olhar Seguro Vistorias",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "VISTORIAS",
+    "26409a",
+    "ffffff"
+   ]
+  ]
+ },
+ "de7cc5b4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8b830",
+  "nota": "EV O: Autoescola Sol Nascente",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTOESCOLA SOL NASCENTE",
+    "eceef0",
+    "26409a"
+   ]
+  ]
+ },
+ "52dd5ac2": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3b3e",
+  "nota": "EV O 1250: nº 333, chapa preta e tijolinho",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "333",
+    "3a3b3e",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "228b2969": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f0b020",
+  "nota": "EV O: Cremosinho",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Cremosinho",
+    "f0a820",
+    "c8202a"
+   ]
+  ]
+ },
+ "2e89550b": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "35373c",
+  "nota": "EV O: Delucca Centro Automotivo",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "DELUCCA",
+    "35373c",
+    "c8d0d8"
+   ]
+  ]
+ },
+ "e2ff08a4": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8c8b0",
+  "nota": "EV O: casa térrea, muro e portão",
+  "muro": [
+   "muro",
+   2.0,
+   "d0c4b4"
+  ]
+ },
+ "40293084": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d0c8",
+  "nota": "EV O 1310: Pé de Salgados",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Pé de Salgados",
+    "8a3a9a",
+    "f2d040"
+   ]
+  ]
+ },
+ "9ca97911": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8eaec",
+  "nota": "EV L 333: Poly Mecânica, galpão branco com barra cinza",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "POLY MECÂNICA",
+    "e8eaec",
+    "c8302a"
+   ],
+   [
+    "BOSCH Automotiva",
+    "26409a",
+    "ffffff"
+   ]
+  ]
+ },
+ "16477ea9": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3f7fc0",
+  "nota": "EV L: Acqua Mundo, azul",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ACQUA MUNDO",
+    "3f8fc8",
+    "ffffff"
+   ]
+  ]
+ },
+ "e82d7309": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "eceae4",
+  "nota": "EV L: galpão branco"
+ },
+ "13b92079": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "3c3e42",
+  "nota": "EV L 389: Move4Life, bloco pintado de cinza-escuro",
+  "terreo": "garagem",
+  "muro": [
+   "grade",
+   2.0,
+   "26282a"
+  ],
+  "letreiros": [
+   [
+    "MOVE4LIFE",
+    "1f2022",
+    "e8e8e8"
+   ]
+  ]
+ },
+ "3b836ac4": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "c8252e",
+  "nota": "EV L 431: Franco Auto Elétrica",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "FRANCO AUTO ELÉTRICA",
+    "c8202a",
+    "ffffff",
+    3.6
+   ]
+  ]
+ },
+ "c6dee3a0": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "4a8fc8",
+  "nota": "EV L: galpão azul",
+  "terreo": "garagem"
+ },
+ "0ae84db1": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "8fa8b8",
+  "nota": "EV L: despachante, cinza-azulado",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "DESPACHANTE",
+    "d8d6ce",
+    "2a2a2c"
+   ]
+  ]
+ },
+ "19f1e744": {
+  "floors": 5,
+  "kind": "apto",
+  "color": "b8c4a0",
+  "nota": "EV L: bloco verde-claro de 5 andares, muro de bloco branco",
+  "muro": [
+   "muro",
+   2.4,
+   "d2d0c8"
+  ]
+ },
+ "b97cdcef": {
+  "floors": 5,
+  "kind": "apto",
+  "color": "b8c4a0",
+  "nota": "EV L: idem",
+  "muro": [
+   "muro",
+   2.4,
+   "d2d0c8"
+  ]
+ },
+ "e7ba9268": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e4dac6",
+  "nota": "EV L 653: Boulevard América, pilares de tijolo",
+  "terreo": "vidro",
+  "toldo": "2a2a2c",
+  "letreiros": [
+   [
+    "Boulevard América",
+    "e4dac6",
+    "9a4a2a",
+    5
+   ],
+   [
+    "BARBEARIA",
+    "2a2a2c",
+    "e8d8a0",
+    2.8
+   ]
+  ]
+ },
+ "d8dc5db0": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "ea7a2a",
+  "nota": "EV O: Baratão das Tintas",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "BARATÃO DAS TINTAS",
+    "ea7a2a",
+    "ffffff"
+   ],
+   [
+    "Suvinil",
+    "ea7a2a",
+    "ffffff"
+   ]
+  ]
+ },
+ "82deacb8": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8a070",
+  "nota": "EV O 1350: Bazar Santa Izabel e Chaveiro Ribeiro",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Santa Izabel",
+    "b8303a",
+    "ffffff"
+   ],
+   [
+    "CHAVEIRO RIBEIRO",
+    "f0c030",
+    "26307a"
+   ]
+  ]
+ },
+ "cdad4bc0": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e4e0d8",
+  "nota": "EV O: casa branca com janelas azuis",
+  "muro": [
+   "muro",
+   1.8,
+   "e0dcd4"
+  ]
+ },
+ "20b1e409": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4038",
+  "nota": "EV O: Adega Time Beer",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ADEGA TIME BEER",
+    "3a322c",
+    "e8a030"
+   ]
+  ]
+ },
+ "68cad813": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a3a3c",
+  "nota": "EV O 1386: garagem com faixa preta",
+  "terreo": "garagem"
+ },
+ "b1b42c7e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4a48",
+  "nota": "EV O: Sodiê Doces e VRCAR",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Sodiê Doces",
+    "4a4a48",
+    "f0ece0"
+   ],
+   [
+    "VRCAR",
+    "26282a",
+    "ffffff"
+   ]
+  ]
+ },
+ "58961ef3": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e08a50",
+  "nota": "EV O: sobrado laranja",
+  "terreo": "loja"
+ },
+ "818271d0": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "34353a",
+  "nota": "EV O: Natally's",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "NATALLYS",
+    "2f3034",
+    "ffffff"
+   ]
+  ]
+ },
+ "c36babf3": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "4a4a4c",
+  "nota": "EV O 771: prédio escuro de 3 andares com painéis azuis",
+  "terreo": "vidro"
+ },
+ "dfdcb941": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b8902a",
+  "nota": "EV O: Alfa",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ALFA",
+    "2a2a2c",
+    "c8202a"
+   ]
+  ]
+ },
+ "d67f849d": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2f6fb0",
+  "nota": "EV O: Escola de Kung Fu, azul",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "KUNG FU",
+    "eceef0",
+    "26409a",
+    4
+   ]
+  ]
+ },
+ "54ad1fa2": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "f0ece2",
+  "nota": "EV O: Detroit Auto Peças",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO PEÇAS DETROIT",
+    "1f7fd0",
+    "ffffff"
+   ]
+  ]
+ },
+ "fedb6e6a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "c8302e",
+  "nota": "EV O 1550: Valsul Auto Latas",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "VALSUL",
+    "c8302e",
+    "2a2a2c",
+    4.2
+   ],
+   [
+    "AUTO LATAS",
+    "c8302e",
+    "2a2a2c"
+   ]
+  ]
+ },
+ "492c9592": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dda840",
+  "nota": "EV O: Expresso Valsul Bar & Café",
+  "terreo": "loja"
+ },
+ "e7b7fa60": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e0a838",
+  "nota": "EV O: Igreja Ágape e oficina",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Ágape",
+    "e8a030",
+    "c8202a"
+   ]
+  ]
+ },
+ "78f3cb02": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a4ab0",
+  "nota": "EV O 1620: Bill Auto Peças",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "BILL AUTO PEÇAS",
+    "c8584a",
+    "e8e6e0"
+   ]
+  ]
+ },
+ "7c1e6d70": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4a46",
+  "nota": "EV O: Cia dos Fogões",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "CIA DOS FOGÕES",
+    "3a3a36",
+    "f0e040"
+   ]
+  ]
+ },
+ "88fd8a32": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8c020",
+  "nota": "EV O: Magnata",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "MAGNATA",
+    "d23a30",
+    "f0e6d8"
+   ]
+  ]
+ },
+ "b8c7c694": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "8a5ab0",
+  "nota": "EV O 1660: Morar Tintas, listras coloridas",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "MORAR TINTAS",
+    "2a6fc0",
+    "ffffff"
+   ],
+   [
+    "Coral",
+    "2a3a8a",
+    "ffffff"
+   ]
+  ]
+ },
+ "5772967f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b85a3a",
+  "nota": "EV O: Distribuidora de Baterias Bacabal",
+  "terreo": "vidro"
+ },
+ "832e994e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "26409a",
+  "nota": "EV O: Moura baterias",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Moura",
+    "eceef0",
+    "26409a"
+   ]
+  ]
+ },
+ "0401efa0": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "1f3f9a",
+  "nota": "EV O 1746: loja azul Coral",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Coral",
+    "1f3f9a",
+    "ffffff"
+   ]
+  ]
+ },
+ "b2bd7885": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "4a4c50",
+  "nota": "EV O: bloco cinza-escuro com lojas azuis e roxas",
+  "terreo": "loja"
+ },
+ "c7c2ced3": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "c89a6a",
+  "nota": "EV O 1784: Demolidora São José, muro ocre",
+  "muro": [
+   "muro",
+   2.4,
+   "d8b45a"
+  ]
+ },
+ "84dcda34": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b4c87a",
+  "nota": "EV O: Poli-Pet, verde com faixa vinho",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "POLI-PET",
+    "8a5060",
+    "3fae4a",
+    5
+   ]
+  ]
+ },
+ "6dc06680": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "9aa86a",
+  "nota": "EV O: muro verde",
+  "muro": [
+   "muro",
+   2.4,
+   "8a9a5a"
+  ]
+ },
+ "ff28dd5c": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8cdbc",
+  "nota": "EV O: casa com portões cinza",
+  "muro": [
+   "muro",
+   2.2,
+   "7a7c7e"
+  ]
+ },
+ "44ab6ca0": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "7c7f84",
+  "nota": "EV O 6411: galpão cinza com portão branco",
+  "terreo": "garagem"
+ },
+ "95c0e5fa": {
+  "floors": 2,
+  "kind": "casa",
+  "color": "e0c870",
+  "nota": "EV O: sobrado com faixa amarela e grades",
+  "muro": [
+   "grade",
+   2.2,
+   "4a4a4c"
+  ]
+ },
+ "a2f7067b": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8c8a0",
+  "nota": "EV O: RT7 Motos, sobrado bege",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "RT7 MOTOS",
+    "2a2a2c",
+    "e85a2a"
+   ]
+  ]
+ },
+ "de1959b4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a2b2e",
+  "nota": "EV O: loja preta",
+  "terreo": "loja"
+ },
+ "55d05a93": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8a868",
+  "nota": "EV O: Auto Vitrais, galpão em arco",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO VITRAIS",
+    "3a3228",
+    "e8d080",
+    3.4
+   ]
+  ]
+ },
+ "436104ca": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e6dcc8",
+  "nota": "EV O: prédio bege de 3 andares com telha",
+  "terreo": "loja",
+  "muro": [
+   "grade",
+   1.8,
+   "5a6a5a"
+  ]
+ },
+ "981617de": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "1f4fae",
+  "nota": "EV O: Zona Sul Tintas, azul",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "ZONA SUL TINTAS",
+    "1f4fae",
+    "ffffff",
+    4.6
+   ]
+  ]
+ },
+ "924fe3cc": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a5f9a",
+  "nota": "EV O: loja com base azul",
+  "terreo": "loja"
+ },
+ "6b38e452": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfe0e2",
+  "nota": "EV O: Romão Escapamentos",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ROMÃO",
+    "dfe0e2",
+    "2a3a8a"
+   ]
+  ]
+ },
+ "0a351ced": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "b0684a",
+  "nota": "EV O: telhado de barro",
+  "muro": [
+   "muro",
+   2.0,
+   "c8b8a8"
+  ]
+ },
+ "bb169eb2": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3f8a5a",
+  "nota": "EV O 6117: Vidraçaria, faixa verde",
+  "terreo": "garagem"
+ },
+ "1d376f13": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e8e2d8",
+  "nota": "EV O: casa"
+ },
+ "7391cb3c": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e4d8c4",
+  "nota": "EV O: casa"
+ },
+ "43ab8310": {
+  "floors": 2,
+  "kind": "institucional",
+  "color": "d8ccb8",
+  "nota": "EV O: igreja AD Belém",
+  "letreiros": [
+   [
+    "ASSEMBLEIA DE DEUS",
+    "d8ccb8",
+    "2a3a6a",
+    4
+   ]
+  ]
+ },
+ "4bba3c98": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "8a8a86",
+  "nota": "EV O: loja com faixa",
+  "terreo": "garagem"
+ },
+ "0db63973": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c86a3a",
+  "nota": "EV O: Estética Automotiva",
+  "terreo": "garagem"
+ },
+ "8d8f3928": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a5a8a",
+  "nota": "EV O: Radiadores Alexandre",
+  "terreo": "garagem"
+ },
+ "219576c5": {
+  "floors": 5,
+  "kind": "apto",
+  "color": "d8d0b0",
+  "nota": "EV L 2559: blocos creme e verde, muro verde com painéis brancos"
+ },
+ "5347cfb3": {
+  "floors": 5,
+  "kind": "apto",
+  "color": "d8d0b0",
+  "nota": "EV L: idem",
+  "muro": [
+   "muro",
+   2.3,
+   "7fa060"
+  ]
+ },
+ "fe884166": {
+  "floors": 5,
+  "kind": "apto",
+  "color": "d8d0b0",
+  "nota": "EV L 2599: idem",
+  "muro": [
+   "muro",
+   2.3,
+   "7fa060"
+  ]
+ },
+ "b17bab8f": {
+  "floors": 5,
+  "kind": "apto",
+  "color": "d8d0b0",
+  "nota": "EV L: idem",
+  "muro": [
+   "muro",
+   2.3,
+   "7fa060"
+  ]
+ },
+ "eab05cd8": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "cfc4b4",
+  "nota": "EV L 2625: casas com grade branca",
+  "muro": [
+   "grade",
+   2.2,
+   "e8e8e6"
+  ]
+ },
+ "1b01a89e": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8a890",
+  "nota": "EV L: casa com telha",
+  "muro": [
+   "grade",
+   2.2,
+   "e8e8e6"
+  ]
+ },
+ "7df2c504": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "eceae6",
+  "nota": "EV L: Espaço Cancun Festas, portão verde",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ESPAÇO CANCUN FESTAS",
+    "eceae6",
+    "2f8a4a",
+    2.2
+   ]
+  ]
+ },
+ "fa34204f": {
+  "floors": 2,
+  "kind": "casa",
+  "color": "9fd0c8",
+  "nota": "EV L: sobrado verde-água",
+  "muro": [
+   "grade",
+   2.2,
+   "2a2a2c"
+  ]
+ },
+ "33b4de22": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e0cdb4",
+  "nota": "EV L: casa com portões",
+  "muro": [
+   "muro",
+   2.4,
+   "8a4a3a"
+  ]
+ },
+ "d655769c": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e8dcc8",
+  "nota": "EV L 2663: casa branca com grade",
+  "muro": [
+   "grade",
+   2.0,
+   "e4e4e2"
+  ]
+ },
+ "237ffbd8": {
+  "floors": 2,
+  "kind": "casa",
+  "color": "b8b4ac",
+  "nota": "EV L: sobrado cinza com varanda",
+  "muro": [
+   "grade",
+   2.2,
+   "e4e4e2"
+  ]
+ },
+ "204387e7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e6e4e0",
+  "nota": "EV L: Alumer Alumínio",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ALUMER ALUMÍNIO",
+    "ffffff",
+    "c8302a"
+   ]
+  ]
+ },
+ "df93d923": {
+  "floors": 16,
+  "kind": "apto",
+  "color": "e6d6b4",
+  "nota": "EV L 2699: Residencial Reiwa, torre bege e branca",
+  "seed": 1,
+  "muro": [
+   "muro",
+   2.2,
+   "eceae6"
+  ]
+ },
+ "f4bb6ecf": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8502a",
+  "nota": "EV O 6041: RM",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "RM",
+    "c8502a",
+    "ffffff"
+   ]
+  ]
+ },
+ "99648c8b": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f3034",
+  "nota": "EV O: auto center preto",
+  "terreo": "garagem"
+ },
+ "0afc8746": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8ccb4",
+  "nota": "EV O: casa"
+ },
+ "92d1e6b6": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "c8b060",
+  "nota": "EV O: muro amarelo",
+  "muro": [
+   "muro",
+   2.0,
+   "d0a83a"
+  ]
+ },
+ "ef75287a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b8403a",
+  "nota": "EV O: loja vermelha",
+  "terreo": "garagem"
+ },
+ "c4e7ad87": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4dfd4",
+  "nota": "EV O: loja branca de janelas em arco",
+  "muro": [
+   "muro",
+   1.9,
+   "c8b8a0"
+  ]
+ },
+ "e0c06f21": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "5a5e64",
+  "nota": "EV O 5955: Shekinah Centro Automotivo",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "SHEKINAH",
+    "4a4e54",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "fe589d33": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "1f4fa8",
+  "nota": "EV L 2841: Mantiqueira, azul com muro branco e azul",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Mantiqueira",
+    "1f4fa8",
+    "ffffff"
+   ]
+  ]
+ },
+ "7f6e0353": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d4c8",
+  "nota": "EV O: loja",
+  "terreo": "loja"
+ },
+ "6aadbdf7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "26479a",
+  "nota": "EV O 5669: centro automotivo azul de esquina",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "PEÇAS E SERVIÇOS",
+    "26479a",
+    "f0d040",
+    2.2
+   ],
+   [
+    "PNEUS ALINHAMENTO MECÂNICA",
+    "26409a",
+    "ffffff"
+   ]
+  ]
+ },
+ "0172f408": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b89a5a",
+  "nota": "EV O: Tapeçaria Novo Designer",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "TAPEÇARIA",
+    "c8bca0",
+    "3a3a3c"
+   ]
+  ]
+ },
+ "05abfd4f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dfe2e6",
+  "nota": "EV O: João Autocar",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO CENTER - ELÉTRICA E MECÂNICA EM GERAL",
+    "dfe2e6",
+    "26409a"
+   ]
+  ]
+ },
+ "d437db9e": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "4a9ad8",
+  "nota": "EV O 5575: sobrado azul-claro",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ELÉTRICA AUTOMOTIVA",
+    "2a2a2c",
+    "ffffff",
+    2.7
+   ]
+  ]
+ },
+ "7d7cf684": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dedad0",
+  "nota": "EV O: loja",
+  "terreo": "loja"
+ },
+ "892f4951": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8c890",
+  "nota": "EV O: Borracharia",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "BORRACHARIA",
+    "3a3a30",
+    "f0d040"
+   ]
+  ]
+ },
+ "38b9538a": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e0a838",
+  "nota": "EV O: prédio amarelo com telhado de barro, grade branca",
+  "muro": [
+   "grade",
+   2.0,
+   "e8e8e6"
+  ]
+ },
+ "4a10e80a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a7fb8",
+  "nota": "EV L: Madeireira Martinelli, galpão azul e pátio de tábuas",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "MADEIREIRA MARTINELLI",
+    "e4e4e0",
+    "26409a"
+   ]
+  ]
+ },
+ "cfa33f90": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "d8cdb4",
+  "nota": "EV L 3017: Disapar",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "DISAPAR",
+    "dfe2e4",
+    "1f5fa8"
+   ]
+  ]
+ },
+ "3fd2bc34": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dfe2e4",
+  "nota": "EV L: Disapar, cobertura metálica branca",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Suprimentos Industriais",
+    "dfe2e4",
+    "1f5fa8"
+   ]
+  ]
+ },
+ "fbb97941": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "4a4f58",
+  "nota": "EV L 2: bloco cinza com faixa laranja",
+  "terreo": "vidro"
+ },
+ "2c59ef47": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "6a6e74",
+  "nota": "EV L: loja cinza",
+  "terreo": "garagem"
+ },
+ "8929a302": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8683a",
+  "nota": "EV L: esquina cinza e laranja com rampa",
+  "terreo": "vidro"
+ },
+ "c5d16644": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2e2f32",
+  "nota": "EV L: Naldo Sacarias, parede preta",
+  "letreiros": [
+   [
+    "NALDO SACARIAS",
+    "2a2b2e",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "99127460": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "2e2f32",
+  "nota": "EV L: Naldo Sacarias, galpão preto"
+ },
+ "7ce73cab": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e0d8c8",
+  "nota": "EV L: GTO Troca de Óleo",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "GTO TROCA DE ÓLEO",
+    "26282a",
+    "ffffff"
+   ],
+   [
+    "GTO",
+    "c8202a",
+    "ffffff",
+    4.2
+   ]
+  ]
+ },
+ "582610ad": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b8bcc0",
+  "nota": "EV L 3121: portas de aço cinza",
+  "terreo": "loja"
+ },
+ "7adbf78c": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8a888",
+  "nota": "EV L: casa cor de barro",
+  "muro": [
+   "muro",
+   1.6,
+   "d0a080"
+  ]
+ },
+ "5a10dd17": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8b89c",
+  "nota": "EV L: casa",
+  "muro": [
+   "muro",
+   1.8,
+   "c8b0a0"
+  ]
+ },
+ "04ca36a7": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b8262e",
+  "nota": "EV L 3169: Maurilio's Auto Center, vermelho",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "MAURILIO'S Auto Center",
+    "b8262e",
+    "f0d040",
+    3.6
+   ]
+  ]
+ },
+ "c84f9300": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "e6c884",
+  "nota": "EV L: Hotel Rio, amarelo com faixas marrons",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "HOTEL RIO",
+    "9a3a2a",
+    "ffffff",
+    8
+   ]
+  ]
+ },
+ "8904e566": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2f5a9a",
+  "nota": "EV O: Inspire Centro de Artes, azul",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Inspire",
+    "2f5a9a",
+    "ffffff",
+    3.6
+   ]
+  ]
+ },
+ "9f42a055": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "e0d8c8",
+  "nota": "EV O: casa",
+  "muro": [
+   "muro",
+   1.8,
+   "d8d0c4"
+  ]
+ },
+ "94a7014e": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "b8d040",
+  "nota": "EV O: casa verde-limão",
+  "muro": [
+   "muro",
+   2.0,
+   "b0cc3a"
+  ]
+ },
+ "d1dca56e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b8505a",
+  "nota": "EV O: loja vermelha e branca",
+  "terreo": "loja"
+ },
+ "335a51bb": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "5a5650",
+  "nota": "EV O: Strong Pneus",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "STRONG PNEUS & VULCANIZAÇÕES",
+    "e4e4e0",
+    "3a3a3c"
+   ]
+  ]
+ },
+ "4aea576a": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "d8cdb8",
+  "nota": "EV O: muro bege",
+  "muro": [
+   "muro",
+   2.0,
+   "d0c4b0"
+  ]
+ },
+ "10ae5e75": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a3d42",
+  "nota": "EV O: Auto Center, muro escuro",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO CENTER",
+    "3a3d42",
+    "ffffff",
+    2
+   ]
+  ]
+ },
+ "c0bda91c": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "7ab060",
+  "nota": "EV O 302: casa verde",
+  "muro": [
+   "muro",
+   1.9,
+   "6fa858"
+  ]
+ },
+ "3d022035": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "c4bcac",
+  "nota": "EV O: galpão de platibanda metálica bege",
+  "terreo": "garagem"
+ },
+ "cf53d84f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a3a3c",
+  "nota": "EV O: Bar do Minero, janelões gradeados",
+  "terreo": "vidro"
+ },
+ "989f90e7": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "eef0ee",
+  "nota": "EV O 370: clínica veterinária branca e verde",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "CONSULTAS EXAMES BANHO E TOSA",
+    "3f9a5a",
+    "ffffff"
+   ]
+  ]
+ },
+ "87098a57": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e4e2de",
+  "nota": "EV O: Calcevale, faixa vermelha e branca",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "CALCEVALE",
+    "e8e6e2",
+    "c8303a",
+    4.2
+   ]
+  ]
+ },
+ "de042c43": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "c8404a",
+  "nota": "EV O: Calcevale",
+  "terreo": "vidro"
+ },
+ "de492141": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d6d2",
+  "nota": "EV O 440: Auge Motors",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUGE MOTORS",
+    "c8303a",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "863edfaa": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4846",
+  "nota": "EV O: esquina, portas escuras",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "CARVÃO",
+    "2a2a2c",
+    "e8e8e6",
+    1.6
+   ]
+  ]
+ },
+ "67b974e5": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a3a34",
+  "nota": "EV O: loja de esquina"
+ },
+ "978a747e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4a4c",
+  "nota": "EV O 504: Forth Pneus, vidraça larga",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "FORTH PNEUS",
+    "2a2a2c",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "2c375662": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8ccc4",
+  "nota": "EV O: Nova Aliança Auto Elétrica",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "AUTO ELÉTRICA",
+    "e8e8e4",
+    "2a3a6a",
+    2.6
+   ]
+  ]
+ },
+ "7cbe67dd": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d8d0",
+  "nota": "EV O 5566: Auto Elétrica, faixa azul embaixo",
+  "terreo": "garagem"
+ },
+ "6ef526cd": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "a83038",
+  "nota": "EV O: esquina de grades vermelhas",
+  "muro": [
+   "grade",
+   2.6,
+   "a83038"
+  ]
+ },
+ "032425e7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f5aa8",
+  "nota": "EV O: J Gás, azul com grades laranja",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "J GÁS",
+    "26284a",
+    "e8c050",
+    3
+   ]
+  ]
+ },
+ "a19bb50f": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e4dcd4",
+  "nota": "EV O: prédio branco de faixas laranja"
+ },
+ "c1725182": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a2b2e",
+  "nota": "EV L 3225: Boom Sound",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "BOOM SOUND",
+    "2a2b2e",
+    "e8e6e2"
+   ]
+  ]
+ },
+ "ae46c8bb": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4e2dc",
+  "nota": "EV L: borracharia branca, pilhas de pneus",
+  "terreo": "garagem"
+ },
+ "4baaa75f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f6ab8",
+  "nota": "EV L: Morumbi Tintas, faixa azul Coral",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Coral",
+    "2a6ac0",
+    "ffffff"
+   ],
+   [
+    "Morumbi",
+    "2a6ac0",
+    "f0c8d8"
+   ]
+  ]
+ },
+ "22cd34dc": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "b8bcbe",
+  "nota": "EV L 3269: galpão de portão metálico cinza",
+  "terreo": "garagem"
+ },
+ "d2625c52": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a3f9e",
+  "nota": "EV L: Smart Móveis",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Smart MÓVEIS",
+    "2a3f9e",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "2084fed2": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a3f9e",
+  "nota": "EV L: Smart Móveis",
+  "terreo": "vidro"
+ },
+ "a03cce83": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "8a8d90",
+  "nota": "EV L: empena cinza com portão gradeado",
+  "muro": [
+   "grade",
+   2.4,
+   "d0d2d4"
+  ]
+ },
+ "77c3f5ac": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcd6c8",
+  "nota": "EV L 3327: Lotérica Sul",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "LOTÉRICA SUL",
+    "2a4aa8",
+    "ffffff",
+    2.7
+   ]
+  ]
+ },
+ "68d048de": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a5a88",
+  "nota": "EV L: Eletrônica Daniel",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "ELETRÔNICA DANIEL",
+    "e8e6e0",
+    "c8302a",
+    2.8
+   ]
+  ]
+ },
+ "07916e60": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2f5a90",
+  "nota": "EV L: galpão azul do Supermercado Nagumo",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "NAGUMO",
+    "26302e",
+    "ffffff",
+    4
+   ]
+  ]
+ },
+ "143ae439": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a9aa0",
+  "nota": "EV L: galpão verde-água"
+ },
+ "31a601ed": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f5a98",
+  "nota": "EV L 3373: JM Calhas",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "JM CALHAS",
+    "3a62a0",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "24470870": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8cccc",
+  "nota": "EV L: Marmoraria Gransmar",
+  "muro": [
+   "muro",
+   2.6,
+   "d0b0b4"
+  ],
+  "letreiros": [
+   [
+    "MARMORARIA GRANSMAR",
+    "d8d4d0",
+    "b04050",
+    2
+   ]
+  ]
+ },
+ "2e4ca436": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a6ab8",
+  "nota": "EV L 3413: loja azul com escadaria",
+  "terreo": "loja"
+ },
+ "965575fc": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f55a8",
+  "nota": "EV O 880: Peça & Peça Desmonte",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "PEÇA & PEÇA DESMONTE",
+    "26282c",
+    "e85a50",
+    3
+   ]
+  ]
+ },
+ "40660524": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "a83048",
+  "nota": "EV O: Clínica do Celular",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "CLÍNICA DO CELULAR",
+    "2a2a2c",
+    "f0c040",
+    2.4
+   ]
+  ]
+ },
+ "2f4d3619": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a62a8",
+  "nota": "EV O: loja azul",
+  "terreo": "garagem"
+ },
+ "cb4ee78c": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "7c7f82",
+  "nota": "EV L 3427: Absoluta Marmoraria, muro cinza alto",
+  "muro": [
+   "muro",
+   3.0,
+   "7c7f82"
+  ],
+  "letreiros": [
+   [
+    "Absoluta MARMORARIA",
+    "2a2a2c",
+    "e8a850",
+    3.6
+   ]
+  ]
+ },
+ "f6c6ef50": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "3a3c3e",
+  "nota": "EV L: loja cinza-escura",
+  "terreo": "garagem"
+ },
+ "ab13c9cc": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a3c40",
+  "nota": "EV L: oficina de paredes pretas",
+  "terreo": "garagem"
+ },
+ "c5199f32": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a3c40",
+  "nota": "EV L: oficina de paredes pretas",
+  "terreo": "garagem"
+ },
+ "f6e21623": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "8a6a48",
+  "nota": "EV L 3501: Morumbi Madeiras, galpão de madeira e mureta verde",
+  "muro": [
+   "muro",
+   1.8,
+   "a8cc80"
+  ],
+  "letreiros": [
+   [
+    "Morumbi Madeiras",
+    "b88a50",
+    "4a2a18",
+    3
+   ]
+  ]
+ },
+ "348a7638": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "6a6c6a",
+  "nota": "EV L 3561: galpão aberto com grade azul",
+  "muro": [
+   "grade",
+   2.2,
+   "2a4a8a"
+  ],
+  "letreiros": [
+   [
+    "AÇOS MORUMBI",
+    "e0b040",
+    "2a3a8a",
+    3.4
+   ]
+  ]
+ },
+ "cdd034d0": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "9a9a92",
+  "nota": "EV L: Sane Água, muro azul",
+  "muro": [
+   "muro",
+   2.4,
+   "3f7ac0"
+  ],
+  "letreiros": [
+   [
+    "SANEÁGUA POÇOS ARTESIANOS",
+    "3f7ac0",
+    "ffffff",
+    1
+   ]
+  ]
+ },
+ "11e9b4c7": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a4a68",
+  "nota": "EV L: oficina",
+  "terreo": "garagem"
+ },
+ "f3cbe7c5": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8b020",
+  "nota": "EV L 3599: Restaurante Santa Edwiges, amarelo e vermelho",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "RESTAURANTE & LANCHONETE",
+    "e8b020",
+    "c8302a",
+    2.8
+   ]
+  ]
+ },
+ "2e4ee11e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "3a62a8",
+  "nota": "EV L: Allmec, oficina",
+  "terreo": "garagem"
+ },
+ "6c01f2d2": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a4a9a",
+  "nota": "EV L: Allmec Centro Automotivo",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ALLMEC CENTRO AUTOMOTIVO",
+    "2a3f98",
+    "ffffff",
+    2.8
+   ]
+  ]
+ },
+ "e9e7fd0f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a4a9a",
+  "nota": "EV L: Allmec",
+  "terreo": "garagem"
+ },
+ "cdf7dcab": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "a8aaa8",
+  "nota": "EV L: galpão de portões cinza",
+  "terreo": "garagem"
+ },
+ "82d64c08": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dcdcd8",
+  "nota": "EV L 3639: loja de gesso e drywall",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "GESSO MOLDURAS DRYWALL",
+    "4a4c48",
+    "f0d8a0",
+    3
+   ]
+  ]
+ },
+ "f68fe1af": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcd4c4",
+  "nota": "EV L: portão preto com faixa laranja; Papel de Seda; AD",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Papel de Seda",
+    "e8e4dc",
+    "3a5a9a",
+    2.8
+   ]
+  ]
+ },
+ "fd5cf43a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c8b8a0",
+  "nota": "EV L: Borracharia Santa Branca",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "BORRACHARIA",
+    "e8b888",
+    "8a2a1a",
+    2.6
+   ]
+  ]
+ },
+ "ce9b6e40": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "9aa098",
+  "nota": "EV L: galpão cinza DHV",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "DHV",
+    "4a8a5a",
+    "ffffff",
+    3.2
+   ]
+  ]
+ },
+ "485e4c0e": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "a8b860",
+  "nota": "EV L: prédio verde de portão gradeado; ao lado loja azul de 2 andares",
+  "terreo": "garagem"
+ },
+ "977981c1": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "2a48b0",
+  "nota": "EV L: loja azul de esquina com toldos",
+  "terreo": "vidro"
+ },
+ "201b2f5c": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4e6e8",
+  "nota": "EV L 3049: posto Sete Estrelas, cobertura azul e branca",
+  "terreo": "vidro"
+ },
+ "818d7de2": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dccfa0",
+  "nota": "EV O: Artemade, galpão creme",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "ARTEMADE PORTAS E JANELAS",
+    "dccfa0",
+    "4a7a50",
+    3.6
+   ]
+  ]
+ },
+ "3b26a81a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b83040",
+  "nota": "EV O: Adega do Sul, vermelha",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "ADEGA DO SUL",
+    "2a2a2c",
+    "e8b050"
+   ]
+  ]
+ },
+ "be6ae84e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d86a3a",
+  "nota": "EV O: Brazão Auto Peças, laranja",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "BRAZÃO AUTO PEÇAS",
+    "d86a3a",
+    "2a3a7a",
+    2.8
+   ]
+  ]
+ },
+ "74a60181": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d86a3a",
+  "nota": "EV O: Brazão",
+  "terreo": "garagem"
+ },
+ "d5935da3": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "c86a4a",
+  "nota": "EV O: Clínica do Celular, telhado de barro",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "CLÍNICA DO CELULAR",
+    "2a2a2c",
+    "e04038"
+   ]
+  ]
+ },
+ "4feac928": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4a4c",
+  "nota": "EV O 1200: Unifran Equipamentos de Proteção",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "unifran EQUIPAMENTOS DE PROTEÇÃO",
+    "2a2a2c",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "23eaad29": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4e6e8",
+  "nota": "EV O: igreja/loja branca de portas de aço",
+  "terreo": "loja"
+ },
+ "9be4ebad": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8d8d4",
+  "nota": "EV O: portas de aço cinza",
+  "terreo": "loja"
+ },
+ "ba2e01af": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8c030",
+  "nota": "EV O: Central Par, amarela",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "CENTRAL-PAR",
+    "d8b020",
+    "2a3a7a",
+    2.8
+   ]
+  ]
+ },
+ "b0f9f696": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4e4e0",
+  "nota": "EV O: Glass Center",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Glass Center",
+    "2a3f7a",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "9cfdaf11": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4e4e0",
+  "nota": "EV O 1306: Glass Center, branca e azul",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "VIDROS ESPELHOS BOX",
+    "e8e8e6",
+    "3a4a5a",
+    2.6
+   ]
+  ]
+ },
+ "34b301bf": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2a4838",
+  "nota": "EV O: loja verde-escura (posto Sete Estrelas na frente)",
+  "terreo": "vidro"
+ },
+ "fee483a0": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "6a4a38",
+  "nota": "EV O 1536: Avanço Madeiras, telheiro e muro verde-escuro",
+  "terreo": "garagem"
+ },
+ "10b1fb63": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "8a7a5a",
+  "nota": "EV O: Avanço Madeiras",
+  "muro": [
+   "muro",
+   2.4,
+   "2e3f3c"
+  ],
+  "letreiros": [
+   [
+    "AVANÇO MADEIRAS",
+    "2e3f3c",
+    "5ac080",
+    1
+   ]
+  ]
+ },
+ "72c8676c": {
+  "floors": 1,
+  "kind": "industria",
+  "color": "8a6a48",
+  "nota": "EV O: depósito de madeira",
+  "muro": [
+   "muro",
+   2.4,
+   "d8c8a0"
+  ]
+ },
+ "7822c26f": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "6a7078",
+  "nota": "EV O: galpão cinza",
+  "terreo": "garagem"
+ },
+ "ba2f398d": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "c8a088",
+  "nota": "EV O 4410: sobrado de esquina rosado sobre pilares, muro ocre",
+  "terreo": "pilotis",
+  "muro": [
+   "muro",
+   2.2,
+   "d0b070"
+  ]
+ },
+ "0689f334": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "c8a888",
+  "nota": "EV O: casa de telhado de barro",
+  "muro": [
+   "muro",
+   2.2,
+   "c8a868"
+  ]
+ },
+ "b366ffdc": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dcdcda",
+  "nota": "EV O 4412: Digital Uniformes",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "DIGITAL",
+    "2a2a2c",
+    "ffffff",
+    2.8
+   ]
+  ]
+ },
+ "96c88d0d": {
+  "floors": 2,
+  "kind": "casa",
+  "color": "d0b070",
+  "nota": "EV O: sobrado amarelado com varanda de madeira",
+  "terreo": "garagem"
+ },
+ "88813d33": {
+  "floors": 3,
+  "kind": "industria",
+  "color": "eceeee",
+  "nota": "EV L: Sonaca, galpões brancos de telhado dente de serra"
+ },
+ "0bbe5592": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e0a060",
+  "nota": "EV O: Bar da Filó",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Bar da Filó",
+    "d8a050",
+    "7a2a1a",
+    2.6
+   ]
+  ]
+ },
+ "c34e4db3": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "7a8086",
+  "nota": "EV O: portão cinza",
+  "terreo": "garagem"
+ },
+ "dc64d90a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8d6d0",
+  "nota": "EV O: portões metálicos",
+  "terreo": "garagem"
+ },
+ "a58f1084": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8683a",
+  "nota": "EV O: loja laranja",
+  "terreo": "garagem"
+ },
+ "315e0bae": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d0ccc4",
+  "nota": "EV O: portas metálicas",
+  "terreo": "loja"
+ },
+ "a35edabf": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "b08a60",
+  "nota": "EV O: loja",
+  "terreo": "garagem"
+ },
+ "bf3d00b4": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a4640",
+  "nota": "EV O: loja",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "CONEX",
+    "4a4640",
+    "e8c050",
+    2.6
+   ]
+  ]
+ },
+ "55b91552": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcdad4",
+  "nota": "EV O: sobrado branco",
+  "terreo": "garagem"
+ },
+ "2a499ab3": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcd8d0",
+  "nota": "EV O: Baterias",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "BATERIAS",
+    "b83a30",
+    "ffffff",
+    2.8
+   ]
+  ]
+ },
+ "506eaf0e": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "c8b050",
+  "nota": "EV O 4650: casa de portão amarelo",
+  "muro": [
+   "grade",
+   2.2,
+   "d0b860"
+  ]
+ },
+ "ff95becb": {
+  "floors": 3,
+  "kind": "casa",
+  "color": "e4dccc",
+  "nota": "EV O: casarão de 3 andares com varandas em arco",
+  "muro": [
+   "grade",
+   2.2,
+   "d8d0bc"
+  ]
+ },
+ "ab25d2ea": {
+  "floors": 1,
+  "kind": "casa",
+  "color": "c0906a",
+  "nota": "EV O: casa de telhado de barro",
+  "muro": [
+   "grade",
+   2.0,
+   "c8c0b0"
+  ]
+ },
+ "6507f766": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dadcde",
+  "nota": "EV L 3267: prédio cinza e branco com muro branco",
+  "muro": [
+   "muro",
+   2.6,
+   "e4e4e2"
+  ]
+ },
+ "96450d70": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e4e4e2",
+  "nota": "EV L: Locar",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "LOCAR",
+    "2a3a9a",
+    "ffffff",
+    3
+   ]
+  ]
+ },
+ "f5fe8295": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "dcdcd8",
+  "nota": "EV L: portão verde e vermelho",
+  "terreo": "garagem"
+ },
+ "3bd7fd91": {
+  "floors": 4,
+  "kind": "apto",
+  "color": "eae2cc",
+  "nota": "EV L 3385: blocos brancos e creme de 4 andares, grade baixa e palmeiras",
+  "muro": [
+   "grade",
+   1.6,
+   "c8ccc8"
+  ]
+ },
+ "2834069e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e8eaf0",
+  "nota": "EV L 3469: União, branca e azul",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "UNIÃO",
+    "e8eaf0",
+    "2a4aa8",
+    3
+   ]
+  ]
+ },
+ "64623f9a": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "4a9a60",
+  "nota": "EV L: Tintas Brasil",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "TINTAS BRASIL",
+    "e4f0e0",
+    "2a8a4a",
+    3.4
+   ],
+   [
+    "LOJA DA FÁBRICA",
+    "e4f0e0",
+    "2a4a9a",
+    2.4
+   ]
+  ]
+ },
+ "03873303": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8a050",
+  "nota": "EV L: Tintas Brasil, galpão",
+  "terreo": "garagem"
+ },
+ "4fc64558": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcdcd8",
+  "nota": "EV L: galpão branco",
+  "terreo": "garagem"
+ },
+ "e5739f9d": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8d4cc",
+  "nota": "EV L 3481: Telhas e Calhas Sul",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "TELHAS E CALHAS SUL",
+    "e4e0d8",
+    "2a3f9a",
+    4.4
+   ]
+  ]
+ },
+ "df459f7f": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e4e6e8",
+  "nota": "EV L 3547: galpões brancos com faixas azul e verde",
+  "terreo": "garagem",
+  "letreiros": [
+   [
+    "Vale Brite",
+    "e8e8e6",
+    "c8302a",
+    3.6
+   ]
+  ]
+ },
+ "1a2b9e28": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "dcdad4",
+  "nota": "EV L: sobrado branco",
+  "terreo": "garagem"
+ },
+ "fee2df63": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "d8a878",
+  "nota": "EV L: prédio salmão",
+  "terreo": "garagem"
+ },
+ "bd3b5c5e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e0d8c8",
+  "nota": "EV O 4055: Churraskilô Eldorado, creme; estacionamento de tendas vermelhas",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "Churraskilô",
+    "e0d8c8",
+    "6a2a2a",
+    3
+   ]
+  ]
+ },
+ "a9adf730": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "e0d8c8",
+  "nota": "EV O: Churraskilô",
+  "terreo": "vidro"
+ },
+ "94482977": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "e8a830",
+  "nota": "EV O 4011: Vale Lar, amarelo e azul com grade amarela",
+  "terreo": "vidro",
+  "muro": [
+   "grade",
+   2.4,
+   "d8a030"
+  ],
+  "letreiros": [
+   [
+    "VALE LAR",
+    "e8a830",
+    "2a3a9a",
+    4.2
+   ]
+  ],
+  "topo": "e8a830"
+ },
+ "ffc3e438": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8302a",
+  "nota": "EV O 3993: OXXO",
+  "terreo": "vidro",
+  "letreiros": [
+   [
+    "OXXO",
+    "d8302a",
+    "ffffff",
+    3
+   ]
+  ],
+  "topo": "d8302a"
+ },
+ "1f5bd1eb": {
+  "floors": 3,
+  "kind": "comercio",
+  "color": "d8c090",
+  "nota": "EV O: prédio bege de esquina",
+  "terreo": "vidro"
+ },
+ "b2fc0957": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8302a",
+  "nota": "EV O: OXXO, faixas amarelas",
+  "terreo": "vidro",
+  "topo": "d8302a"
+ },
+ "b91225ba": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "b0b0b4",
+  "nota": "EV O: conjunto cinza de topo laranja",
+  "terreo": "vidro",
+  "topo": "e0683a"
+ },
+ "3c28cba3": {
+  "floors": 2,
+  "kind": "comercio",
+  "color": "a8a8ac",
+  "nota": "EV O: conjunto cinza de topo laranja",
+  "topo": "e0683a"
+ },
+ "5d3bcaaf": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "d4d4d0",
+  "nota": "EV O: galpão, muro branco",
+  "muro": [
+   "muro",
+   2.4,
+   "d8d6d0"
+  ]
+ },
+ "ba016d80": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "dcdcda",
+  "nota": "EV O: galpão branco com muro azul e cinza",
+  "muro": [
+   "muro",
+   2.4,
+   "6a86b0"
+  ]
+ },
+ "fe4b5f2a": {
+  "floors": 2,
+  "kind": "industria",
+  "color": "c8c0a8",
+  "nota": "EV O: galpões de telhado em arco"
+ },
+ "4632d295": {
+  "floors": 3,
+  "kind": "industria",
+  "color": "74787e",
+  "nota": "EV O: Farma Conde, cinza com faixa laranja",
+  "muro": [
+   "grade",
+   2.2,
+   "2a2a2c"
+  ],
+  "letreiros": [
+   [
+    "FARMA CONDE",
+    "26306a",
+    "ffffff",
+    4
+   ]
+  ],
+  "topo": "e05a2a"
+ },
+ "71645755": {
+  "floors": 3,
+  "kind": "industria",
+  "color": "74787e",
+  "nota": "EV O 758: Farma Conde, cinza com faixa laranja",
+  "muro": [
+   "grade",
+   2.0,
+   "2a2a2c"
+  ],
+  "letreiros": [
+   [
+    "FARMA CONDE",
+    "d8502a",
+    "ffffff",
+    8
+   ]
+  ],
+  "topo": "e05a2a"
+ },
+ "ca4f012e": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "d8502a",
+  "nota": "EV O: portaria Farma Conde",
+  "topo": "e05a2a"
+ },
+ "95f8d140": {
+  "floors": 3,
+  "kind": "industria",
+  "color": "a89880",
+  "nota": "EV O: galpão bege e branco (Av. Dois)",
+  "muro": [
+   "grade",
+   1.8,
+   "b8b8b4"
+  ]
+ },
+ "69c66e2b": {
+  "floors": 1,
+  "kind": "comercio",
+  "color": "2f8a80",
+  "nota": "EV O 800: portaria verde de cobertura plana",
+  "terreo": "vidro"
  }
 }

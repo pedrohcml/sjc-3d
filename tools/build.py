@@ -352,6 +352,9 @@ shapely.prepare(AREA_BUF)
 barriers = []
 rows = geoms(f"""select geometry, subtype, class, road_flags, width_rules, names.primary, access_restrictions, speed_limits, connectors from '{RAW}/segments.parquet'
     where subtype in ('road','rail') and bbox.xmin < {E + .01} and bbox.xmax > {W - .01} and bbox.ymin < {N + .01} and bbox.ymax > {S - .01}""")
+for _v in json.loads((ROOT / "tools/vias.json").read_text(encoding="utf-8")):      # via que falta no mapa, vista no Street View: {"nova": classe, "linha": [[lat, lon], ...]}
+    if "nova" in _v:
+        rows.append((shapely.LineString([(q_[1], q_[0]) for q_ in _v["linha"]]), "road", _v["nova"], None, [{"value": _v["largura"]}], None, None, None, []))
 def prof(line, cls):
     """eixo a cada 4 m e cota suave: a grade de 10 m interpolada dá quebras de rampa a cada célula (sensação de buraco).
     média móvel ponderada de ~24 m ao longo do eixo; pontas ficam presas para casar com a rua vizinha"""
@@ -654,6 +657,10 @@ VSOL = {}; VSW, VAT, VLAT, VFL, VRMP = {}, set(), {}, {}, {}                    
 _vl = {ri: shapely.LineString(RG[ri][1]) for ri in RG if fam(RG[ri][4]) == "drive"}
 _nw = 0
 for _v in VIAS:
+    if "lat" in _v:                                                     # {"nome", "lat": [a, b], "largura"}: todas as pistas do nome nessa faixa de latitude
+        for ri, L_ in _vl.items():
+            if rows[ri][5] == _v["nome"] and min(_v["lat"]) <= float(to_lonlat(*L_.interpolate(0.5, normalized=True).coords[0])[1]) <= max(_v["lat"]):
+                WID[ri] = float(_v["largura"]); _nw += 1
     if "pt" not in _v:
         continue
     # trecho "pt" -> "ate" (opcional): amostra a cada 8 m e pega a via de mesmo nome mais próxima de cada amostra
@@ -1476,13 +1483,14 @@ def _emenda(out):                                                    # a defensa
     return out
 # via expressa de mãos separadas por canteiro de 1 a 12 m: uma defensa contínua no meio (Street View do Anel Viário);
 # vias.json {"nome", "sem_defensa": [lat0, lat1]} nos trechos em que só há grama
-_SD = [(v_["nome"], sorted(v_["sem_defensa"])) for v_ in VIAS if "sem_defensa" in v_]; _nln = 0; _DC = {v_["nome"] for v_ in VIAS if v_.get("defensa_central")}; _exp = lambda r: RG[r][4] in ("motorway", "trunk") or rows[r][5] in _DC
+_SD = [(v_["nome"], sorted(v_["sem_defensa"])) for v_ in VIAS if "sem_defensa" in v_]; _SC = [(v_["nome"], sorted(v_["sem_canteiro"])) for v_ in VIAS if "sem_canteiro" in v_]; _nln = 0; _DC = {v_["nome"] for v_ in VIAS if v_.get("defensa_central")}; _exp = lambda r: RG[r][4] in ("motorway", "trunk") or rows[r][5] in _DC
 for ri in [r for r in RG if _exp(r) and r not in ISLNK and _oneway(r) and len(RG[r][1]) > 2]:
     _p, _y = RG[ri][1], RG[ri][2]; _d = np.gradient(_p, axis=0); _d /= np.maximum(np.hypot(_d[:, 0], _d[:, 1]), 1e-6)[:, None]; out = []
     _la = to_lonlat(_p[:, 0], _p[:, 1])[1]; sd_ = [f_ for n_, f_ in _SD if n_ == rows[ri][5]]; ap_ = sg_ = False
+    sc_ = [f_ for n_, f_ in _SC if n_ == rows[ri][5]]                # mãos coladas, só dupla amarela no meio
     for k in range(len(_p)):
         e_ = None
-        if _d[k, 1] < -0.02 * abs(_d[k, 0]) or (abs(_d[k, 1]) <= 0.02 and _d[k, 0] > 0):    # só uma das mãos gera a linha
+        if not any(a_ <= _la[k] <= c_ for a_, c_ in sc_) and (_d[k, 1] < -0.02 * abs(_d[k, 0]) or (abs(_d[k, 1]) <= 0.02 and _d[k, 0] > 0)):    # só uma das mãos gera a linha
             ray = shapely.LineString([_p[k], _p[k] + np.array([_d[k, 1], -_d[k, 0]]) * (WID[ri] / 2 + 24)]); P_ = shapely.Point(_p[k]); b_ = None   # mão direita: a outra mão fica à esquerda
             for j in _dt.query(ray, predicate="intersects"):
                 rj = int(_dr[j])
@@ -1492,7 +1500,7 @@ for ri in [r for r in RG if _exp(r) and r not in ISLNK and _oneway(r) and len(RG
             if b_:
                 dd_, j, rj = b_; s_ = _dl[j].project(shapely.Point(_p[k] + np.array([_d[k, 1], -_d[k, 0]]) * dd_)); q_ = int(np.clip(np.searchsorted(SS[rj], s_), 1, len(SS[rj]) - 1))
                 t_ = RG[rj][1][q_] - RG[rj][1][q_ - 1]; t_ = t_ / (np.hypot(*t_) or 1); g_ = dd_ - WID[ri] / 2 - WID[rj] / 2; yj = float(np.interp(s_, SS[rj], RG[rj][2]))
-                if _exp(rj) and rj not in ISLNK and float(np.dot(t_, _d[k])) < -0.9 and -2 < g_ < (16 if out else 12) and abs(yj - _y[k]) < 2 and (g_ < 1 or not any(a_ <= _la[k] <= c_ for a_, c_ in sd_)):
+                if _exp(rj) and rj not in ISLNK and float(np.dot(t_, _d[k])) < -0.9 and -2 < g_ < (16 if out else 12) and abs(yj - _y[k]) < 2 and (g_ < 1.5 or not any(a_ <= _la[k] <= c_ for a_, c_ in sd_)):
                     c_ = _p[k] + np.array([_d[k, 1], -_d[k, 0]]) * (WID[ri] / 2 + g_ / 2)
                     if not len(_smid.query(shapely.Point(c_), predicate="dwithin", distance=3.0)):
                         e_ = (c_[0], (_y[k] + yj) / 2, c_[1]); so_ = any(a_ <= _la[k] <= h_ for a_, h_ in sd_)
@@ -2332,8 +2340,11 @@ for _ck in chunks.values():                                       # letreiro den
         _n0 = len(_ck["sg"]); _ck["sg"] = [g_ for g_ in _ck["sg"] if not _cl.contains(shapely.Point(g_[0], g_[2]))]; _ns += _n0 - len(_ck["sg"])
 log("letreiros removidos sob marcos", _ns)
 log("árvores dentro de prédio removidas", recuo.poda(chunks))
+_sin = (OUT / "sinais.json").read_bytes() if (OUT / "sinais.json").exists() else None    # feito por sinais.py: não some na limpeza
 shutil.rmtree(OUT, ignore_errors=True)
 (OUT / "chunks").mkdir(parents=True)
+if _sin:
+    (OUT / "sinais.json").write_bytes(_sin)
 img = img.filter(ImageFilter.GaussianBlur(0.9))                  # textura de ~3 m/px: sem escadinha nas bordas (córrego, manchas de uso do solo)
 img.save(OUT / "ground.jpg", quality=88)
 ((H - HMIN) * 20).round().astype("<u2").tofile(OUT / "height.bin")

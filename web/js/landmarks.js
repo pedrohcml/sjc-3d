@@ -225,6 +225,30 @@ export const BUILDERS = {
     box(g, 56, 1.1, 16, 0xe8e8e6, 0, 5.6, 0);
     for (const x of [-26, -14, -2.5, 13, 26]) for (const z of [-5, 5]) cyl(g, 0.3, 5.6, 0xcfcfcf, x, 0, z, 8);
   },
+  posto(g, H, lm) {                                                      // posto de gasolina: cobertura com testeira, bombas, totem de preços
+    const [w, d] = lm.dim, [c, f, ft] = lm.cores, hx = v => '#' + (v >>> 0).toString(16).padStart(6, '0');
+    box(g, w, 0.9, d, c, 0, 4.8, 0); box(g, w + 0.1, 0.22, d + 0.1, f, 0, 4.8, 0);
+    for (const x of [-w * 0.3, w * 0.3]) for (const z of d > 12 ? [-d * 0.28, d * 0.28] : [0]) {
+      cyl(g, 0.22, 4.8, lm.pilar ?? 0xe8e8e6, x, 0, z, 8); box(g, 3.6, 0.18, 1.3, 0xb9b7b0, x, 0, z);
+      for (const k of [-1, 1]) { box(g, 0.75, 1.7, 0.5, 0xf2f2f0, x + k, 0.18, z); box(g, 0.77, 0.4, 0.52, f, x + k, 1.5, z); }
+    }
+    for (const [z, r] of [[d / 2 + 0.07, 0], [-d / 2 - 0.07, Math.PI]]) sign(g, lm.texto, Math.min(w * 0.7, 9), 0.62, hx(c), hx(ft), 0, 5.36, z, r);
+    const tx = w / 2 + 1.5, tz = d / 2;                                   // totem na beira da calçada
+    box(g, 1.6, 6.2, 0.35, f, tx, 0, tz); box(g, 1.4, 2.4, 0.39, 0xf4f4f2, tx, 1.4, tz);
+    for (const [z, r] of [[tz + 0.21, 0], [tz - 0.21, Math.PI]]) sign(g, lm.texto, 1.5, 0.7, hx(c), hx(ft), tx, 5.2, z, r);
+  },
+  abrigo(g) {                                                            // ponto de ônibus: cobertura curva verde, encosto e banco
+    for (const x of [-1.8, 1.8]) cyl(g, 0.06, 2.4, 0x2f7d5a, x, 0, -0.5, 6);
+    const t = box(g, 4.4, 0.1, 1.7, 0x2f8f66, 0, 2.4, 0.1); t.rotation.x = -0.12;
+    box(g, 3.6, 1.3, 0.05, 0x8fb8c8, 0, 0.7, -0.55); box(g, 3.2, 0.08, 0.45, 0x2f5f9a, 0, 0.45, -0.25);
+  },
+  placa(g, H, lm) {                                                      // placa de destino em poste
+    const n = lm.texto.length, h = 0.75 * n;
+    cyl(g, 0.09, 3 + h, 0x8c8f92, -1.2, 0, -0.1, 6); cyl(g, 0.09, 3 + h, 0x8c8f92, 1.2, 0, -0.1, 6);
+    lm.texto.forEach((s, i) => sign(g, s, 3.4, 0.75, lm.cor, '#ffffff', 0, 3 + h - 0.38 - i * 0.75, 0));
+    box(g, 3.4, h, 0.04, 0x9a9da0, 0, 3, -0.04);
+  },
+  coop(g) { box(g, 2.2, 13, 1.2, 0x1f4fa3); cyl(g, 1.7, 0.3, 0xf4f4f2, 0, 0, 0, 24).rotation.x = Math.PI / 2; g.children[1].position.set(0, 11, 0.6); sign(g, 'COOP', 2.6, 0.9, '#f4f4f2', '#1f4fa3', 0, 11, 0.78); },
   dcta(g) {
     box(g, 31, 0.5, 13, 0xf2f2f2, 0, 6, 0);
     for (const [x, z] of [[-13, -5], [13, -5], [-13, 5], [13, 5]]) box(g, 0.9, 6, 0.9, 0xdadada, x, 0, z);
@@ -245,14 +269,15 @@ export const BUILDERS = {
 
 export function addLandmarks(scene, meta, world) {
   for (const lm of meta.landmarks || []) {
-    const b = BUILDERS[lm.id];
+    const b = BUILDERS[lm.modelo || lm.id];
     if (!b) { console.warn('sem modelo:', lm.id); continue; }
     const g = new THREE.Group();
     b(g, H, lm);
     g.position.set(lm.x, lm.y - 0.2, lm.z);
     g.rotation.y = lm.rotY;
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
-    scene.add(g);
+    if (lm.modelo) { const l = new THREE.LOD(); l.position.copy(g.position); g.position.set(0, 0, 0); l.addLevel(g, 0); l.addLevel(new THREE.Object3D(), 450); scene.add(l); }   // peça pequena: some de longe
+    else scene.add(g);
     const c = Math.cos(lm.rotY), s = Math.sin(lm.rotY);
     const T = (x, z) => [lm.x + x * c + z * s, lm.z - x * s + z * c];   // mesma rotação do three (rotation.y)
     for (const [x0, z0, x1, z1] of g.userData.solids || []) {

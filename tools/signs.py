@@ -204,6 +204,9 @@ for i, (poly, base, h, bname, ov) in enumerate(BLD):
         continue
     road = road_sel[int(q[0])]
     rp = shapely.ops.nearest_points(road[0], shapely.Point(*c))[0]
+    if "topo" in ov:                                         # faixa colorida no alto da fachada
+        ring_ = np.array(largest(poly.buffer(0.15, join_style="mitre")).exterior.coords)[:-1]
+        chunk(*c)["b"].append([8, r1(base + h - 1.8), 2.0, 0, 0, [r1(v) for v in ring_.ravel()], hx(ov["topo"])])
     if "toldo" in ov:                                        # toldo na fachada da rua, sob o letreiro
         f = facade(i, np.array([rp.x, rp.y]))
         if f:
@@ -225,21 +228,27 @@ for i, (poly, base, h, bname, ov) in enumerate(BLD):
         lo, hi = prj.min() - 1.5, prj.max() + 1.5
         if (c - r0) @ nn < off + 0.5:                        # prédio colado na calçada: sem muro
             continue
-        P0 = r0 + nn * off + t * lo; P1 = r0 + nn * off + t * hi
-        ringw = [P0, P1, P1 + nn * 0.2, P0 + nn * 0.2]
-        g0 = float(min(ground(*P0), ground(*P1))) - 0.2
-        mid = (P0 + P1) / 2
-        chunk(mid[0], mid[1])["b"].append([WALL_KIND[tipo], r1(g0), round(float(mh) + 0.2, 2), 0, 0,
-                                           [r1(v) for v in np.array(ringw).ravel()], hx(mc)])
-        cnt["muro"] += 1
+        wl = shapely.LineString([r0 + nn * off + t * lo, r0 + nn * off + t * hi])
+        wl = wl.difference(shapely.union_all([SURF[j] for j in stree.query(wl, predicate="intersects")]))   # abre onde uma rua ou acesso cruza o alinhamento
+        for w_ in getattr(wl, "geoms", [wl]):
+            if w_.length < 1:
+                continue
+            P0, P1 = (np.array(q) for q in (w_.coords[0], w_.coords[-1]))
+            ringw = [P0, P1, P1 + nn * 0.2, P0 + nn * 0.2]
+            g0 = float(min(ground(*P0), ground(*P1))) - 0.2
+            mid = (P0 + P1) / 2
+            chunk(mid[0], mid[1])["b"].append([WALL_KIND[tipo], r1(g0), round(float(mh) + 0.2, 2), 0, 0,
+                                               [r1(v) for v in np.array(ringw).ravel()], hx(mc)])
+            cnt["muro"] += 1
 # muros contínuos ao longo de trechos de rua (mirantes, terrenos vazios), sem prédio associado
 _raw = json.loads((ROOT / "tools/overrides.json").read_text(encoding="utf-8"))
 SIDE = {"N": (0, -1), "S": (0, 1), "L": (1, 0), "O": (-1, 0)}       # z cresce para o sul
 for mw in _raw.get("_muros_rua", []):
     segs = [r for r in road_sel if r[3] == mw["rua"]]
     for line, cls, w, *_ in segs:
-        x0, x1 = [(v + 45.88) * 102352 for v in sorted(mw["lon"])]      # corte exato: muros e portões vizinhos se encostam
-        cl = line.intersection(shapely.box(x0, -1e9, x1, 1e9))
+        x0, x1 = [(v + 45.88) * 102352 for v in sorted(mw["lon"])] if "lon" in mw else (-1e9, 1e9)      # corte exato: muros e portões vizinhos se encostam
+        z0, z1 = [float(to_xz(-45.88, v)[1]) for v in sorted(mw["lat"], reverse=True)] if "lat" in mw else (-1e9, 1e9)   # avenida norte-sul
+        cl = line.intersection(shapely.box(x0, z0, x1, z1))
         cl = max(getattr(cl, "geoms", [cl]), key=lambda q: q.length)
         if cl.is_empty or cl.length < 0.5:
             continue
@@ -257,6 +266,8 @@ for mw in _raw.get("_muros_rua", []):
                 nn = -nn
             off = w / 2 + 2.6
             P0, P1 = pts[a] + nn * off, pts[b] + nn * off
+            if "lat" in mw and any(s[3] == mw["rua"] and s[0].intersects(shapely.LineString([P0, P0 + nn * 45])) for s in segs):   # a outra mão está desse lado: é o canteiro, não a beira
+                continue
             ringw = [P0, P1, P1 + nn * 0.2, P0 + nn * 0.2]
             if len(stree.query(shapely.Polygon(ringw).buffer(0.3), predicate="intersects")):   # nunca dentro de uma pista (curvas e cruzamentos)
                 continue

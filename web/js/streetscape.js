@@ -546,7 +546,8 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
     for (let s = 0; s < L; s += 2) { const f = s / L; box(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 0.9, a[2] + (b[2] - a[2]) * f, 0.12, 1.65, 0.08, r, 23); }
     walls.push(a[0], a[2], b[0], b[2], a[1], b[1]);
   };
-  const lines = ln.flatMap(([tipo, alt, ...q]) => freeLine(q, all).map(p => [tipo, alt, ...p]));
+  const sobe = p => { for (let k = 0; k < p.length; k += 3) { const h = hgt(p[k], p[k + 2]); if (h > p[k + 1] && h < p[k + 1] + 1.5) p[k + 1] = h; } return p; };   // canteiro largo mais alto que a pista: a defensa não fica enterrada
+  const lines = ln.flatMap(([tipo, alt, ...q]) => freeLine(q, all).map(p => [tipo, alt, ...(tipo ? p : sobe(p))]));
   for (const [tipo, alt, ...q] of lines) for (let k = 0; k + 5 < q.length; k += 3) {   // linhas vistas no Street View: 0 defensa, 1 muro baixo de blocos
     const a = q.slice(k, k + 3), b = q.slice(k + 3, k + 6), L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
     if (tipo > 1) { const u = [(b[2] - a[2]) / L * 0.6, (a[0] - b[0]) / L * 0.6], g = (p, w) => [p[0] + u[0] * w, p[1] + 0.08, p[2] + u[1] * w]; quad(g(a, 1), g(b, 1), g(b, -1), g(a, -1), 24, [0, 1, 0]); }   // canteiro estreito de grama
