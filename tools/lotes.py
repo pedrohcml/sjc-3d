@@ -1,0 +1,72 @@
+"""Lotes comerciais no nível da via (tools/lotes.json, conferido no Street View): piso da calçada até a fachada, pátio de posto,
+terreno e prédios da frente na cota da calçada, muros entre vizinhos.  Usado por build.py; teste: python tools/lotes.py"""
+import json, pathlib, numpy as np, shapely
+from common import to_xz
+_J = json.loads((pathlib.Path(__file__).parent / "lotes.json").read_text(encoding="utf-8"))
+_xz = lambda r: np.array([to_xz(lo, la) for la, lo in r], float)
+PISOS = [shapely.make_valid(shapely.Polygon(_xz(p[0]), [_xz(h) for h in p[1:]])) for p in _J["pisos"]]
+AREA = shapely.union_all(PISOS); shapely.prepare(AREA)
+MUROS = [dict(m, xz=_xz(m["linha"])) for m in _J["muros"]]
+
+
+class Cota:
+    """topo do piso: calçada (pista + 15 cm) da rua vizinha; entre ruas de cotas diferentes, média pesada pela proximidade (sem degrau)"""
+    def __init__(self, RS):                                     # RS: x, z, y da pista - 0,3, meia largura, id da rua
+        self.RS = RS[shapely.distance(AREA.envelope, shapely.points(RS[:, 0], RS[:, 1])) < 70]
+        self.T = shapely.STRtree(shapely.points(self.RS[:, 0], self.RS[:, 1]))
+
+    def __call__(self, x, z):
+        x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); P = shapely.points(x, z); RS = self.RS
+        y = RS[self.T.nearest(P), 2].copy()
+        a, b = self.T.query(P, predicate="dwithin", distance=45.0)
+        d = np.maximum(np.hypot(RS[b, 0] - x[a], RS[b, 1] - z[a]) - RS[b, 3], 0)
+        o = np.lexsort((d, RS[b, 4], a)); a, b, d = a[o], b[o], d[o]
+        f = np.r_[True, (a[1:] != a[:-1]) | (RS[b[1:], 4] != RS[b[:-1], 4])] if len(a) else np.zeros(0, bool)   # ponto mais próximo de cada rua
+        a, b, w = a[f], b[f], 1 / (d[f] + 0.2) ** 2
+        s = np.bincount(a, w, len(x)); v = np.bincount(a, w * RS[b, 2], len(x)); m = s > 0
+        y[m] = v[m] / s[m]
+        return y + 0.45
+
+
+def nivela(H, X, Z, ground, RS, chunks, BLD, PADS):
+    """terreno 0,3 m abaixo do piso (a colisão do jogo soma 0,3), prédios da frente assentados no piso; os de trás acompanham o chão"""
+    cota = Cota(RS); H0 = H.copy(); x0, z0, x1, z1 = AREA.bounds; C = float(X[0, 1] - X[0, 0])
+    J, I = np.nonzero((X > x0 - 20) & (X < x1 + 20) & (Z > z0 - 20) & (Z < z1 + 20))
+    d = shapely.distance(AREA, shapely.points(X[J, I], Z[J, I])); k = d < C * 1.45; J, I, d = J[k], I[k], d[k]   # todo nó de célula que toca o piso
+    y = cota(X[J, I], Z[J, I]) - 0.3
+    H[J, I] = np.where(d <= 0, y, np.minimum(H[J, I], y - 0.05))
+    H[J, I] = np.where((d > 0) & (H[J, I] < y - 1.5), y - 1.5, H[J, I])                  # sem buraco colado no pátio
+    dH = H - H0; rec = {tuple(b[5][:4]): b for ck in chunks.values() for b in ck["b"] if b[0] < 8}; n = na = 0; mx = 0.0
+    T = shapely.STRtree([p[0] for p in PADS]); fr = set(T.query(AREA, predicate="intersects").tolist())
+    fr = {i for i in fr if PADS[i][0].intersection(AREA).area > 0.5}
+    j0, i0 = (Z[0, 0], X[0, 0])
+    for i, (poly, base, r0, *_) in enumerate(PADS):
+        c = poly.centroid
+        if not (x0 - 20 < c.x < x1 + 20 and z0 - 20 < c.y < z1 + 20): continue
+        if i in fr:
+            q = poly.intersection(AREA).centroid; nb = float(cota(q.x, q.y)[0]) - 0.05; n += 1; mx = max(mx, abs(nb - BLD[i][1]))
+        else:
+            dy = float(dH[int(round((c.y - j0) / C)), int(round((c.x - i0) / C))])
+            if abs(dy) < 0.1: continue
+            nb = BLD[i][1] + dy; na += 1
+        r = rec.get(tuple(r0[5][:4]))
+        if r: r[1] = round(nb, 1)
+        BLD[i] = (BLD[i][0], nb) + tuple(BLD[i][2:])
+    return {"prédios no nível da via": n, "maior acerto (m)": round(mx, 1), "de trás": na}
+
+
+def malha(tri_ed, cota, ground):
+    """triângulos e contorno (x,z) -> vértices com cota, índices, arestas e base da borda"""
+    T, E = tri_ed; Q = np.rint(T * 10).astype(np.int64); U, I = np.unique(Q, axis=0, return_inverse=True); V = U / 10.0; I = I.ravel()
+    y = cota(V[:, 0], V[:, 1]) - 0.01; ix = {tuple(u): k for k, u in enumerate(U.tolist())}
+    e = [(ix.get(tuple(a[:2])), ix.get(tuple(a[2:]))) for a in np.rint(E * 10).astype(int).tolist()]
+    return dict(lv=np.column_stack([V[:, 0], np.round(y, 2), V[:, 1]]).ravel().tolist(), li=I.astype(int).tolist(),
+                le=[k for a in e if None not in a and a[0] != a[1] for k in a], lb=np.round(np.minimum(y - 0.3, ground(V[:, 0], V[:, 1]) - 0.2), 2).tolist())
+
+
+if __name__ == "__main__":
+    b = AREA.bounds; cx = (b[0] + b[2]) / 2; t = np.arange(b[1], b[3], 2.0)   # duas ruas paralelas em cotas 10 e 12
+    RS = np.concatenate([np.c_[np.full(len(t), cx + dx), t, np.full(len(t), y), np.full(len(t), 3.0), np.full(len(t), i)] for i, (dx, y) in enumerate(((0, 10), (30, 12)))])
+    c = Cota(RS); m = float(b[1] + b[3]) / 2
+    assert abs(c(cx + 3, m)[0] - 10.45) < .05 and abs(c(cx + 27, m)[0] - 12.45) < .05 and 11.3 < c(cx + 15, m)[0] < 11.6
+    print("ok", len(PISOS), "pisos", len(MUROS), "muros")

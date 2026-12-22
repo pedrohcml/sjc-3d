@@ -208,6 +208,10 @@ export function roadMaterial() {
         c = vec3(0.64, 0.62, 0.58) * (0.9 + 0.1 * h21(floor(vFac / 0.9)));
         if (fract(vFac.x / 0.9) < 0.04 || fract(vFac.y / 0.9) < 0.04) c *= 0.82;
       }
+      if (k == 29) {                                                         // piso de lote: concreto com juntas de 3 m e manchas
+        c = vec3(0.57, 0.56, 0.53) * (0.92 + 0.1 * h21(floor(vFac / 3.0))) * (0.95 + 0.08 * vnoise(vFac * 0.35));
+        if (fract(vFac.x / 3.0) < 0.018 || fract(vFac.y / 3.0) < 0.018) c *= 0.84;
+      }
       if (k == 22 || k == 27) c = vec3(0.74, 0.73, 0.7);                   // 27: tampa/cabeceira de aterro (dupla face)
       if (k == 28 && fract((vFac.x + vFac.y) / 2.4) < 0.42) c = vec3(0.92, 0.92, 0.89);   // bico entre pistas: zebrado
       if (k == 26) c = vec3(0.2, 0.42, 0.28) * (0.88 + 0.12 * step(0.5, fract(vFac.x / 0.6)));   // face do viaduto pintada de verde, nervurada (Ricci)

@@ -262,6 +262,7 @@ export class World {
     }
     const st = buildStreetscape(data.r, (x, z) => this.height(x, z) + 0.45, data.bm || [], data.g || [], lost);
     if (data.swv) { const sw = new THREE.Mesh(buildSidewalks(data.swi.flatMap(i => [data.swv[i * 3], data.swv[i * 3 + 1], data.swv[i * 3 + 2]]), data.swe || [], data.swv, data.swb || []), this.rMat); sw.receiveShadow = true; group.add(sw); }
+    if (data.lv) { const v = data.lv, lt = new THREE.Mesh(buildSidewalks(data.li.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.le, v, data.lb, 29), this.rMat); lt.receiveShadow = true; group.add(lt); }   // piso dos comércios e postos
     group.add(st);
     if (data.pt || data.pw) group.add(buildPower(data.pt || [], data.pw || []));
     const t = data.t || [];

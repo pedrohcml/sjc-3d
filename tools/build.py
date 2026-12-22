@@ -178,6 +178,8 @@ if "--rapido" in sys.argv:
     import livra; log("livra", livra.aplica(chunks))
     for k, v in chunks.items():
         (OUT / "chunks" / f"{k}.json").write_text(json.dumps(v, separators=(",", ":")), encoding="utf-8")
+    meta["sty"] = STY                                          # cores dos letreiros: os índices mudam junto
+    (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log("modo rápido ok", len(chunks), "chunks")
     sys.exit()
 
@@ -1794,6 +1796,7 @@ H = _Hn
 log("talude 1:2,2 junto às ruas: nós cortados", int(_tal.sum()), "aterrados", int(_ate.sum()))
 exec(open(ROOT / "tools/agua.py", encoding="utf-8").read())   # leitos de rios, córregos e lagos + superfície da água
 H = H.astype(np.float32)
+import lotes; log("lotes comerciais no nível da via", lotes.nivela(H, X, Z, ground, RS, chunks, BLD, PADS))
 # último passo: a malha desenhada (2 triângulos por célula) não passa do asfalto em ponto nenhum da largura da pista
 import terra
 _m = dict(gx0=GX0, gz0=GZ0, cell=CELL, nx=NX, nz=NZ)
@@ -1901,7 +1904,13 @@ if not RETOMA:                                # para --ruas: placas, muros e ár
 # área de calçada = união das faixas (pista + calçada) menos as pistas: esquinas fechadas e arredondadas,
 # sem sobreposição nos cruzamentos. Cota = pista mais próxima + 15 cm; contorno vira meio-fio/borda vertical.
 SWW = {2: 3.2, 3: 3.0, 4: 2.8, 5: 2.2, 6: 2.0, 7: 2.0, 15: 2.0}      # classe -> largura da calçada (m)
+_rk = {tuple(b[5][:4]): b for ck in chunks.values() for b in ck["b"] if b[0] < 8}
 import recuo; log("prédios recuados para trás da calçada", recuo.aplica(chunks, SWW)[0])
+for i, _p in enumerate(PADS):                                     # modo rápido: letreiro e toldo na fachada já recuada, não na antiga
+    _b = _rk.get(tuple(_p[2][5][:4]))
+    if _b and len(_b[5]) >= 6 and tuple(_b[5][:4]) != tuple(_p[2][5][:4]):
+        BLD[i] = (Polygon(np.array(_b[5]).reshape(-1, 2)),) + tuple(BLD[i][1:])
+CACHE.write_bytes(pickle.dumps((BLD, RL)))
 _rst = shapely.STRtree(shapely.points(RS[:, 0], RS[:, 1]))
 def road_y(x, z):                                        # cota da rua cuja BORDA está mais perto (não o eixo)
     x, z = np.asarray(x, float), np.asarray(z, float); P = shapely.points(x, z)
@@ -1944,7 +1953,7 @@ for key, ck in list(chunks.items()):
                 if cls <= 9 or cls in (15, 16):           # 16 = trilho do trem: a calçada para nele
                     inner.append((c2, w / 2, cls == 16))
     if outer:
-        _jobs.append((key, x0, z0, CH, outer, inner))
+        _jobs.append((key, x0, z0, CH, outer, inner, [p for p in lotes.PISOS if p.intersects(_bx)]))
 log("calçadas: preparo", len(_jobs), "chunks")
 import os, __main__, concurrent.futures as _cf, calcadas
 _mf = getattr(__main__, "__file__", None)
@@ -1957,7 +1966,10 @@ finally:
     if _mf:
         __main__.__file__ = _mf
 log("calçadas: geometria em paralelo ok")
-for key, T, E in _res:
+_cota = lotes.Cota(RS)
+for key, T, E, _lt in _res:
+    if _lt:
+        chunks[key].update(lotes.malha(_lt, _cota, ground))
     if T is None:
         continue
     ck = chunks[key]
@@ -2329,6 +2341,8 @@ for _ck in chunks.values():
             if abs(yn_ - _T[ti_, 1]) > 0.3:
                 _T[ti_, 1] = round(yn_, 1); _nu += 1
     for _v in VIAS:                                                  # área sem árvores vista no Street View (vias.json "sem_arvores")
+        if _v is VIAS[0]:                                             # nem no piso dos comércios e postos (copa de rua fica na calçada)
+            _del |= shapely.contains_xy(lotes.AREA, _T[:, 0], _T[:, 2])
         if "sem_arvores" in _v:
             c_ = _v["sem_arvores"]; _bx = proj(shapely.box(min(c_[1], c_[3]), min(c_[0], c_[2]), max(c_[1], c_[3]), max(c_[0], c_[2])))
             _del |= shapely.contains_xy(_bx, _T[:, 0], _T[:, 2])
@@ -2384,7 +2398,7 @@ meta = dict(cell=CELL, ch=CH, gx0=GX0, gz0=GZ0, nx=NX, nz=NZ, hmin=HMIN, hscale=
             area=[[r1(x), r1(z)] for x, z in AREA.exterior.coords], barriers=barriers,
             chunks=sorted(chunks), names=names, rcls=RCLS, kinds=list(KIND), sty=STY,
             spawn=[r1(SPAWN[0]), r1(float(ground(*SPAWN))), r1(SPAWN[1])],
-            landmarks=[dict(lm, y=r1(float(ground(lm["x"], lm["z"]))), **_estais(lm)) for lm in LANDMARKS])
+            landmarks=[dict(lm, y=round(float(ground(lm["x"], lm["z"])) + (0.3 if shapely.contains_xy(lotes.AREA, lm["x"], lm["z"]) else 0), 2), **_estais(lm)) for lm in LANDMARKS])
 (OUT / "water.json").write_text(json.dumps(AGUA, separators=(",", ":")), encoding="utf-8")
 (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 import mapa_ruas; log("ruas do mapa", *mapa_ruas.gera(OUT))

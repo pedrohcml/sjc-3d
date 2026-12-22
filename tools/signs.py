@@ -285,6 +285,17 @@ for mw in _raw.get("_muros_rua", []):
             STY.append([hx(sgn[1]), hx(sgn[2])])
             add(c[0], c[1], float(ground(*pts[m])) + mw["h"] * 0.6, math.atan2(*-nn), min(14, 0.3 * len(sgn[0]) + 1), 0.8, 0, sgn[0], len(STY) - 1)
             cnt["sv_letreiro"] += 1
+import lotes                                                   # divisas entre comércios vizinhos (lotes.json)
+for m_ in lotes.MUROS:
+    P0, P1 = m_["xz"]; nn = nrm(np.array([-(P1 - P0)[1], (P1 - P0)[0]])) * 0.1; n_ = max(1, int(np.hypot(*(P1 - P0)) // 6))
+    for k in range(n_):                                          # trechos curtos acompanham o chão
+        a, b = P0 + (P1 - P0) * k / n_, P0 + (P1 - P0) * (k + 1) / n_
+        g0 = float(min(ground(*a), ground(*b)))
+        chunk(*(a + b) / 2)["b"].append([8, r1(g0), round(m_["h"] + 0.3, 2), 0, 0, [r1(v) for v in np.array([a - nn, b - nn, b + nn, a + nn]).ravel()], hx(m_["cor"])])
+        if "cor2" in m_:                                         # metade de cima de outra cor
+            w_ = chunk(*(a + b) / 2)["b"]; q_ = w_[-1]; h_ = round(q_[2] * 0.55, 2)
+            w_.append([8, round(q_[1] + h_, 2), round(q_[2] - h_, 2), 0, 0, q_[5], hx(m_["cor2"])]); q_[2] = h_
+        cnt["divisa"] += 1
 log("Street View", {k: cnt[k] for k in ("sv_letreiro", "toldo", "muro")})
 for i, (poly, base, h, bname, _) in enumerate(BLD):            # nomes de prédios (placa na entrada)
     if bname and h >= 6 and 3 <= len(bname) <= 40:

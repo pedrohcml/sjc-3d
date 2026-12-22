@@ -227,14 +227,16 @@ export const BUILDERS = {
   },
   posto(g, H, lm) {                                                      // posto de gasolina: cobertura com testeira, bombas, totem de preços
     const [w, d] = lm.dim, [c, f, ft] = lm.cores, hx = v => '#' + (v >>> 0).toString(16).padStart(6, '0');
-    box(g, w, 0.9, d, c, 0, 4.8, 0); box(g, w + 0.1, 0.22, d + 0.1, f, 0, 4.8, 0);
+    const sh = lm.texto === 'Shell';                                      // Shell: testeira branca com faixa amarela e filete vermelho
+    if (sh) { box(g, w, 1.0, d, 0xf4f4f2, 0, 4.8, 0); box(g, w + 0.08, 0.5, d + 0.08, c, 0, 4.98, 0); box(g, w + 0.1, 0.13, d + 0.1, f, 0, 4.87, 0); }
+    else { box(g, w, 0.9, d, c, 0, 4.8, 0); box(g, w + 0.1, 0.22, d + 0.1, f, 0, 4.8, 0); }
     for (const x of [-w * 0.3, w * 0.3]) for (const z of d > 12 ? [-d * 0.28, d * 0.28] : [0]) {
       cyl(g, 0.22, 4.8, lm.pilar ?? 0xe8e8e6, x, 0, z, 8); box(g, 3.6, 0.18, 1.3, 0xb9b7b0, x, 0, z);
       for (const k of [-1, 1]) { box(g, 0.75, 1.7, 0.5, 0xf2f2f0, x + k, 0.18, z); box(g, 0.77, 0.4, 0.52, f, x + k, 1.5, z); }
     }
     for (const [z, r] of [[d / 2 + 0.07, 0], [-d / 2 - 0.07, Math.PI]]) sign(g, lm.texto, Math.min(w * 0.7, 9), 0.62, hx(c), hx(ft), 0, 5.36, z, r);
     const tx = w / 2 + 1.5, tz = d / 2;                                   // totem na beira da calçada
-    box(g, 1.6, 6.2, 0.35, f, tx, 0, tz); box(g, 1.4, 2.4, 0.39, 0xf4f4f2, tx, 1.4, tz);
+    box(g, 1.6, 6.2, 0.35, sh ? 0xf4f4f2 : f, tx, 0, tz); box(g, 1.4, 2.4, 0.39, sh ? 0x2b2d33 : 0xf4f4f2, tx, 1.4, tz);
     for (const [z, r] of [[tz + 0.21, 0], [tz - 0.21, Math.PI]]) sign(g, lm.texto, 1.5, 0.7, hx(c), hx(ft), tx, 5.2, z, r);
   },
   abrigo(g) {                                                            // ponto de ônibus: cobertura curva verde, encosto e banco

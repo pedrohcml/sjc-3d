@@ -4,7 +4,7 @@ import numpy as np, shapely
 
 def chunk(args):
     """(chave, x0, z0, CH, [(linha xz, largura externa)], [(linha xz, meia largura)]) -> (chave, triângulos, contorno)"""
-    key, x0, z0, CH, outer, inner = args
+    key, x0, z0, CH, outer, inner, pisos = args
     # lado: 0 os dois; 1 só esquerda do registro (normal (tz,-tx) = lado negativo do buffer de um lado); -1 só direita
     # ponta que segue numa via sem calçada (alça, rodovia): corta reto, sem dar a volta nela
     bf = lambda c, r, sd, ct=(0, 0): shapely.union_all([shapely.LineString(c).buffer(r, cap_style="flat")] + [shapely.Point(p).buffer(r, quad_segs=4) for p, t in zip((c[0], c[-1]), ct) if not t]) if sd == 0 else shapely.LineString(c).buffer(-r * sd, single_sided=True)
@@ -28,8 +28,19 @@ def chunk(args):
     poly = shapely.make_valid(shapely.make_valid(poly).intersection(shapely.box(x0, z0, x0 + CH, z0 + CH)).simplify(0.15)).segmentize(4.0)
     poly = poly.buffer(-0.45, join_style="mitre").buffer(0.45, join_style="mitre")          # sem lasca pontuda entrando na pista
     poly = shapely.union_all([g for g in getattr(poly, "geoms", [poly]) if g.area > 25 or g.distance(shapely.box(x0, z0, x0 + CH, z0 + CH).exterior) < 0.1]).segmentize(4.0)   # nem ilhota solta
-    if poly.is_empty:
-        return key, None, None
+    lt = None
+    if pisos:                                                             # piso dos lotes: do fundo da calçada (0,3 m por baixo dela) até a fachada
+        p_ = shapely.union_all(pisos).intersection(shapely.box(x0, z0, x0 + CH, z0 + CH)).difference(shapely.union_all([iu, rail, poly.buffer(-0.3)]))
+        p_ = p_.buffer(-0.2, join_style="mitre").buffer(0.2, join_style="mitre").segmentize(4.0)
+        t_, e_ = tri_(p_, x0, z0, CH)
+        lt = (np.concatenate(t_), np.concatenate(e_)) if t_ else None
+    tri, E = tri_(poly, x0, z0, CH)
+    if not tri:
+        return key, None, None, lt
+    return key, np.concatenate(tri), (np.concatenate(E) if E else np.zeros((0, 4))), lt
+
+
+def tri_(poly, x0, z0, CH):
     tri, E = [], []
     for pg in getattr(poly, "geoms", [poly]):
         if pg.geom_type != "Polygon" or pg.area < 1:
@@ -51,9 +62,7 @@ def chunk(args):
             seam = (on(a_[:, 0], x0) & on(b_[:, 0], x0)) | (on(a_[:, 0], x0 + CH) & on(b_[:, 0], x0 + CH)) | \
                    (on(a_[:, 1], z0) & on(b_[:, 1], z0)) | (on(a_[:, 1], z0 + CH) & on(b_[:, 1], z0 + CH))
             E.append(np.column_stack([a_, b_])[~seam])
-    if not tri:
-        return key, None, None
-    return key, np.concatenate(tri), (np.concatenate(E) if E else np.zeros((0, 4)))
+    return tri, E
 
 def soltas(cks, chao):
     """tira trilhas (classe 9-14) com menos de 20 m, sem ligação nas duas pontas e mais de 0,8 m acima do chão"""

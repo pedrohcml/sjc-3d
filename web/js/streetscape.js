@@ -138,7 +138,7 @@ export const PALM_TRUNK = new THREE.CylinderGeometry(0.16, 0.22, 1, 6, 1, true).
 PALM_CROWN.userData.own = PALM_TRUNK.userData.own = false;
 
 // calçadas prontas do build: área contínua (tri: x,y,z) + contorno vertical (x0,z0,ytopo0,ybase0,x1,z1,ytopo1,ybase1)
-export function buildSidewalks(sw, swe, swv, swb) {
+export function buildSidewalks(sw, swe, swv, swb, piso = 21) {
   const P = [], N = [], F = [], K = [], W = [];
   const put = (x, y, z, nx, ny, nz, fa, fb, k) => { P.push(x, y, z); N.push(nx, ny, nz); F.push(fa, fb); K.push(k); W.push(1); };
   for (let i = 0; i < sw.length; i += 9) {
@@ -148,7 +148,7 @@ export function buildSidewalks(sw, swe, swv, swb) {
     const ny = Math.abs(uz * vx - ux * vz), nh = Math.hypot(uy * vz - uz * vy, ux * vy - uy * vx);
     if (nh > ny * 0.8 && Math.max(sw[i + 1], sw[i + 4], sw[i + 7]) - Math.min(sw[i + 1], sw[i + 4], sw[i + 7]) > 1) continue;   // > 80%: ligava a calçada da via alta à de baixo (pano escorrendo no barranco)
     const o = up ? [0, 3, 6] : [0, 6, 3];
-    for (const j of o) put(sw[i + j], sw[i + j + 1], sw[i + j + 2], 0, 1, 0, sw[i + j], sw[i + j + 2], 21);
+    for (const j of o) put(sw[i + j], sw[i + j + 1], sw[i + j + 2], 0, 1, 0, sw[i + j], sw[i + j + 2], piso);
   }
   for (let i = 0; i < swe.length; i += 2) {
     const u = swe[i], v = swe[i + 1];

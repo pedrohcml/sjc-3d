@@ -1893,24 +1893,38 @@
  "b72bebd7": {
   "floors": 2,
   "kind": "comercio",
-  "color": "d8743a",
-  "nota": "EV O: Maciel Móveis",
-  "terreo": "vidro",
+  "color": "e6cb94",
+  "nota": "EV O: Maciel Móveis, creme com caixilhos vermelhos e vitrine no térreo (foto do usuário, mai/2024)",
+  "terreo": "loja",
   "letreiros": [
    [
     "MACIEL MÓVEIS",
-    "6fae5a",
-    "ffffff",
-    5
+    "eef1ee",
+    "2a4a8a",
+    3.4
+   ],
+   [
+    "MACIEL MÓVEIS",
+    "dfe6e0",
+    "2a4a8a",
+    5.9
    ]
-  ]
+  ],
+  "topo": "b5474a"
  },
  "def7417d": {
   "floors": 1,
   "kind": "comercio",
-  "color": "cbb878",
-  "nota": "EV O: oficina aberta",
-  "terreo": "garagem"
+  "color": "34363a",
+  "nota": "EV O: Domino's Pizza, parede preta (foto do usuário, mai/2024)",
+  "terreo": "loja",
+  "letreiros": [
+   [
+    "Domino's Pizza",
+    "1f5fa0",
+    "ffffff"
+   ]
+  ]
  },
  "c2735588": {
   "floors": 1,
