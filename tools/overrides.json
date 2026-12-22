@@ -2503,25 +2503,26 @@
   "color": "d9cfc4",
   "nota": "EV O 1048: loja rosa",
   "terreo": "loja",
-  "toldo": "d23f86"
+  "toldo": "d23f86",
+  "letreiros": [
+   [
+    "SAYURI",
+    "d23f86",
+    "f4e06a"
+   ]
+  ]
  },
  "28e55e17": {
   "floors": 1,
   "kind": "comercio",
-  "color": "3f8fb8",
-  "nota": "EV O: Mega Center, azul e preto",
+  "color": "2b2d31",
+  "nota": "EV O: Mega Center, preta",
   "terreo": "garagem",
   "letreiros": [
    [
     "MEGA CENTER",
-    "2a2b2e",
+    "1d1e21",
     "ffffff"
-   ],
-   [
-    "APEX",
-    "2a3a5a",
-    "ffffff",
-    2.4
    ]
   ]
  },
@@ -2542,34 +2543,35 @@
  "f6a3e996": {
   "floors": 1,
   "kind": "comercio",
-  "color": "eceef0",
-  "nota": "EV O: ltx",
-  "terreo": "vidro",
+  "color": "3a2c22",
+  "nota": "EV O 1080: Rancho Mont's Country, fachada preta e madeira",
+  "terreo": "loja",
   "letreiros": [
    [
-    "ltx",
-    "eceef0",
-    "26282c"
+    "RANCHO",
+    "26221f",
+    "e8e2d8"
    ]
   ]
  },
  "f4bc3de9": {
   "floors": 2,
   "kind": "comercio",
-  "color": "d9502a",
-  "nota": "EV O 1090: Farma Conde, laranja",
-  "terreo": "vidro",
+  "color": "e2562a",
+  "nota": "EV O 1090: Farma Conde, laranja (foto do usuário)",
+  "terreo": "loja",
   "letreiros": [
    [
     "FARMA CONDE",
     "2a4aa0",
     "ffffff",
-    4
+    4.3
    ],
    [
     "Conde",
-    "d9502a",
-    "ffffff"
+    "f4f4f2",
+    "d8502a",
+    4.3
    ]
   ]
  },
@@ -5245,5 +5247,25 @@
   "color": "2f8a80",
   "nota": "EV O 800: portaria verde de cobertura plana",
   "terreo": "vidro"
+ },
+ "e3740269": {
+  "floors": 1,
+  "kind": "edicula",
+  "color": "e2562a",
+  "nota": "EV O: muro laranja da Farma Conde (foto do usuário)",
+  "letreiros": [
+   [
+    "Conde",
+    "f4f4f2",
+    "d8502a",
+    2.3
+   ],
+   [
+    "+ BARATO É AQUI!!",
+    "e2562a",
+    "ffffff",
+    1.1
+   ]
+  ]
  }
 }

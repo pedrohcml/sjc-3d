@@ -161,7 +161,7 @@ def facade(bi, toward):
     return best
 
 
-def place_sign(bi, pt, w, h, y, kind, text, style):
+def place_sign(bi, pt, w, h, y, kind, text, style, esq=False):
     q = rtree.query_nearest(shapely.Point(*pt), max_distance=80)
     if not len(q):
         return False
@@ -178,7 +178,12 @@ def place_sign(bi, pt, w, h, y, kind, text, style):
     for a, b in sorted(iv):                       # empurra para o primeiro vão livre
         if t + w / 2 > a - 0.3 and t - w / 2 < b + 0.3:
             t = b + 0.3 + w / 2
-    if t + w / 2 > L - 0.1:
+    if t + w / 2 > L - 0.1 and esq:               # à direita não cabe: primeiro vão livre à esquerda
+        t = float(np.clip((pt - p0) @ d, w / 2 + 0.2, L - w / 2 - 0.2))
+        for a, b in sorted(iv, reverse=True):
+            if t + w / 2 > a - 0.3 and t - w / 2 < b + 0.3:
+                t = a - 0.3 - w / 2
+    if t + w / 2 > L - 0.1 or t - w / 2 < 0.05:
         return False
     iv.append((t - w / 2, t + w / 2))
     c = p0 + d * t + n * 0.12
@@ -197,7 +202,7 @@ for i, (poly, base, h, bname, ov) in enumerate(BLD):
     for sgn in ov.get("letreiros", []):                    # [texto, fundo, letra, (altura da base)]
         STY.append([hx(sgn[1]), hx(sgn[2])])
         y = base + (sgn[3] if len(sgn) > 3 else (3.4 if h >= 5 else max(2.3, h - 0.6)))
-        if place_sign(i, c, float(np.clip(0.34 * len(sgn[0]) + 0.6, 1.4, 12)), 0.9, y, 0, sgn[0], len(STY) - 1):
+        if place_sign(i, c, float(np.clip(0.34 * len(sgn[0]) + 0.6, 1.4, 12)), 0.9, y, 0, sgn[0], len(STY) - 1, True):
             cnt["sv_letreiro"] += 1
     q = rtree.query_nearest(shapely.Point(*c), max_distance=80)
     if not len(q):
@@ -291,7 +296,7 @@ for m_ in lotes.MUROS:
     for k in range(n_):                                          # trechos curtos acompanham o chão
         a, b = P0 + (P1 - P0) * k / n_, P0 + (P1 - P0) * (k + 1) / n_
         g0 = float(min(ground(*a), ground(*b)))
-        chunk(*(a + b) / 2)["b"].append([8, r1(g0), round(m_["h"] + 0.3, 2), 0, 0, [r1(v) for v in np.array([a - nn, b - nn, b + nn, a + nn]).ravel()], hx(m_["cor"])])
+        chunk(*(a + b) / 2)["b"].append([m_.get("tipo", 8), r1(g0), round(m_["h"] + 0.3, 2), 0, 0, [r1(v) for v in np.array([a - nn, b - nn, b + nn, a + nn]).ravel()], hx(m_["cor"])])
         if "cor2" in m_:                                         # metade de cima de outra cor
             w_ = chunk(*(a + b) / 2)["b"]; q_ = w_[-1]; h_ = round(q_[2] * 0.55, 2)
             w_.append([8, round(q_[1] + h_, 2), round(q_[2] - h_, 2), 0, 0, q_[5], hx(m_["cor2"])]); q_[2] = h_

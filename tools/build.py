@@ -174,6 +174,7 @@ if "--rapido" in sys.argv:
         v.pop("sg", None)
         v["b"] = [b for b in v["b"] if b[0] < 8]                  # muros/grades (8, 9) saem e voltam de signs.py
         chunks[f.stem] = v
+    import lotes, recuo; log("vazios entre comércios fechados", lotes.junta(chunks, BLD), "árvores fora", recuo.poda(chunks))
     exec(open(ROOT / "tools/signs.py", encoding="utf-8").read())
     import livra; log("livra", livra.aplica(chunks))
     for k, v in chunks.items():
@@ -1910,6 +1911,7 @@ for i, _p in enumerate(PADS):                                     # modo rápido
     _b = _rk.get(tuple(_p[2][5][:4]))
     if _b and len(_b[5]) >= 6 and tuple(_b[5][:4]) != tuple(_p[2][5][:4]):
         BLD[i] = (Polygon(np.array(_b[5]).reshape(-1, 2)),) + tuple(BLD[i][1:])
+log("vazios entre comércios fechados", lotes.junta(chunks, BLD))
 CACHE.write_bytes(pickle.dumps((BLD, RL)))
 _rst = shapely.STRtree(shapely.points(RS[:, 0], RS[:, 1]))
 def road_y(x, z):                                        # cota da rua cuja BORDA está mais perto (não o eixo)

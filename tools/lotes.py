@@ -4,9 +4,10 @@ import json, pathlib, numpy as np, shapely
 from common import to_xz
 _J = json.loads((pathlib.Path(__file__).parent / "lotes.json").read_text(encoding="utf-8"))
 _xz = lambda r: np.array([to_xz(lo, la) for la, lo in r], float)
-PISOS = [shapely.make_valid(shapely.Polygon(_xz(p[0]), [_xz(h) for h in p[1:]])) for p in _J["pisos"]]
-AREA = shapely.union_all(PISOS); shapely.prepare(AREA)
-MUROS = [dict(m, xz=_xz(m["linha"])) for m in _J["muros"]]
+_N = json.loads((pathlib.Path(__file__).parent / "junta.json").read_text(encoding="utf-8"))   # vazios que não existem na vida real
+PISOS = [shapely.make_valid(shapely.Polygon(_xz(p[0]), [_xz(h) for h in p[1:]])) for p in _J["pisos"] + _N["pisos"]]
+AREA = shapely.union_all(PISOS); PISOS = [g for g in getattr(AREA, "geoms", [AREA]) if g.geom_type == "Polygon"]; shapely.prepare(AREA)   # pátios que se tocam viram um piso só
+MUROS = [dict(m, xz=_xz(m["linha"])) for m in _J["muros"] + _N["muros"]]
 
 
 class Cota:
@@ -53,6 +54,33 @@ def nivela(H, X, Z, ground, RS, chunks, BLD, PADS):
         if r: r[1] = round(nb, 1)
         BLD[i] = (BLD[i][0], nb) + tuple(BLD[i][2:])
     return {"prédios no nível da via": n, "maior acerto (m)": round(mx, 1), "de trás": na}
+
+
+KIND = {"casa": 0, "apto": 1, "comercio": 2, "industria": 3, "edicula": 4, "institucional": 5}; TERREO = {"loja": 1, "vidro": 2, "garagem": 3, "pilotis": 4}   # iguais aos do build
+
+
+def junta(chunks, BLD):
+    """prédios encostados no vizinho e prédios que faltam no mapa-base (tools/junta.json); pode rodar de novo sobre o mapa pronto"""
+    R = [(b, ck) for ck in chunks.values() for b in ck["b"] if b[0] < 8]; PR = [shapely.Polygon(np.array(b[5]).reshape(-1, 2)) for b, _ in R]
+    TR, TB = shapely.STRtree(PR), shapely.STRtree([b[0] for b in BLD]); n = nv = 0; sem = []
+    for e in _N["predios"]:
+        P = shapely.Polygon(_xz(e["poly"])); em = shapely.Point(_xz([e["em"]])[0]); ov = e.get("ov"); novo = e.get("novo")
+        acha = lambda T, G: min(T.query(em.buffer(.3), predicate="intersects").tolist(), key=lambda k: abs(G(k).area - P.area), default=None)
+        i, k = acha(TB, lambda k: BLD[k][0]), acha(TR, lambda k: PR[k])
+        if k is None: sem.append(e["em"]); continue
+        p = np.array(P.exterior.coords)[:-1]; p = np.round(p[::-1] if P.exterior.is_ccw else p, 1); r, ck = R[k]
+        if novo:
+            if len(TR.query(P.representative_point(), predicate="intersects")): continue   # já está no mapa
+            r = [2, r[1], 4, 0, 50, None, 0]; ck["b"].append(r); i = None; nv += 1
+        else: r[3] = 0; n += 1
+        r[5] = p.ravel().tolist()
+        if ov:
+            r[0] = KIND[ov["kind"]]; r[2] = ov["floors"] * 3 + 1; r[4] = r[4] % 100 + 100 * TERREO.get(ov.get("terreo"), 0); r[6:7] = [int(ov["color"], 16)]
+        v = (shapely.Polygon(p), r[1], r[2], BLD[i][3] if i is not None else None, ov or (BLD[i][4] if i is not None else None))
+        if i is None: BLD.append(v)
+        else: BLD[i] = v
+    if sem: print("junta: sem prédio em", sem)
+    return {"encostados": n, "novos": nv}
 
 
 def malha(tri_ed, cota, ground):
