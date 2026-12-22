@@ -92,7 +92,7 @@ export function buildBuildings(list, grid, addEdge) {
     col.setHex(body);
     for (const { ax, az, bx, bz, L, nx, nz } of W) {
       quad([ax, bb, az], [bx, bb, bz], [bx, top + ph, bz], [ax, top + ph, az], [nx, 0, nz], k, [[0, bb - base], [L, bb - base], [L, h + ph], [0, h + ph]], h, L);
-      addEdge(grid, ax, az, bx, bz);
+      if (kind !== 10) addEdge(grid, ax, az, bx, bz);                   // 10: cobertura, faixa e poste de loja, sem colisão
     }
     if (hp) {
       const E = 0.45, S = hipShape(ring, top, E), yb = top - S.rh / (S.Ss / 2) * E, yf = yb - 0.16;
@@ -111,7 +111,7 @@ export function buildBuildings(list, grid, addEdge) {
       continue;
     }
     if (kind >= 8) {                                                    // topo do muro
-      if (kind === 8) for (const [a, b, c] of cap(ring)) tri([a[0], top, a[1]], [b[0], top, b[1]], [c[0], top, c[1]], 10, [0, 0], [0, 0], [0, 0]);
+      if (kind !== 9) for (const [a, b, c] of cap(ring)) { tri([a[0], top, a[1]], [b[0], top, b[1]], [c[0], top, c[1]], 10, [0, 0], [0, 0], [0, 0]); if (kind === 10) quad([a[0], base, a[1]], [b[0], base, b[1]], [c[0], base, c[1]], [c[0], base, c[1]], DN, 10); }
       continue;
     }
     if (ph && W.length > 2) {                                            // platibanda: rufo claro em cima e face interna

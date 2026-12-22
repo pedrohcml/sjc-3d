@@ -103,7 +103,8 @@ def aplica(chunks, sww):
 
 def poda(chunks):
     """tira as árvores cujo tronco ficou dentro de prédio"""
-    T = shapely.STRtree([poligono(np.array(b[5]).reshape(-1, 2)) for ck in chunks.values() for b in ck["b"] if b[0] < 8]); n = 0
+    import lotes                                                 # e as das calçadas que no Street View não têm árvore (junta.json "sem_arvore")
+    T = shapely.STRtree([poligono(np.array(b[5]).reshape(-1, 2)) for ck in chunks.values() for b in ck["b"] if b[0] < 8] + [shapely.Polygon(lotes._xz(q)) for q in lotes._N.get("sem_arvore", [])]); n = 0
     for ck in chunks.values():
         if ck.get("t"):
             t = np.array(ck["t"], float).reshape(-1, 5); k = np.ones(len(t), bool); k[T.query(shapely.points(t[:, 0], t[:, 2]), predicate="within")[0]] = False

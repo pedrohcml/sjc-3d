@@ -79,8 +79,26 @@ def junta(chunks, BLD):
         v = (shapely.Polygon(p), r[1], r[2], BLD[i][3] if i is not None else None, ov or (BLD[i][4] if i is not None else None))
         if i is None: BLD.append(v)
         else: BLD[i] = v
+    n_ref = refaz(chunks, BLD)
     if sem: print("junta: sem prédio em", sem)
-    return {"encostados": n, "novos": nv}
+    return {"encostados": n, "novos": nv, "refeitos": n_ref}
+
+
+def refaz(chunks, BLD):
+    """fileiras refeitas pelo Street View (junta.json "refeitos", contorno em metros do mapa): sai o que o mapa-base tem no lugar, entra o que existe; pode rodar de novo"""
+    if not _N.get("refeitos"): return 0
+    G = [shapely.Polygon(e["xz"]) for e in _N["refeitos"]]; assert all(g.is_valid for g in G)
+    sai = lambda g: any(g.contains(shapely.Point(p)) for p in _N["apaga"]) or any(g.intersection(q).area > 0.5 * min(g.area, q.area) for q in G)
+    B = [(shapely.make_valid(shapely.Polygon(np.array(b[5]).reshape(-1, 2))), b, ck) for ck in chunks.values() for b in ck["b"] if b[0] < 8 and np.hypot(b[5][0] - G[0].centroid.x, b[5][1] - G[0].centroid.y) < 400]
+    velho = [v for v in B if sai(v[0])]; ids = {id(v[1]) for v in velho}
+    for ck in chunks.values(): ck["b"] = [b for b in ck["b"] if id(b) not in ids]
+    BLD[:] = [b for b in BLD if not sai(b[0])]
+    for e, g in zip(_N["refeitos"], G):
+        base, ck = min(((g.centroid.distance(v[0].centroid), k) for k, v in enumerate(velho)))[1], None; base, ck = velho[base][1][1], velho[base][2]
+        p = np.array(g.exterior.coords)[:-1]; p = p[::-1] if g.exterior.is_ccw else p
+        ck["b"].append([KIND[e["tipo"]], base, e["alt"], 0, 50 + 100 * TERREO.get(e.get("terreo"), 0), np.round(p, 2).ravel().tolist(), int(e["cor"], 16)])
+        BLD.append((g, base, e["alt"], None, {"letreiros": [], "refeito": e}))
+    return len(G)
 
 
 def malha(tri_ed, cota, ground):

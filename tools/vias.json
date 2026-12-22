@@ -420,7 +420,22 @@
   ],
   "nota": "principal sentido Arco: defensa contínua à esquerda (Street View jul-ago/2025)"
  },
- {"pt": [-23.20663, -45.90494], "nome": "Arco da Inovação", "solido": [-23.2069, -23.20634], "lateral": ["muro", "muro"], "nota": "rampa da ponte estaiada: no nível da avenida até a baliza (-23.2066), sobe maciça entre muretas e fica a ~2 m em -23.20634; dali em tabuleiro (Street View ago/2025)"},
+ {
+  "pt": [
+   -23.20663,
+   -45.90494
+  ],
+  "nome": "Arco da Inovação",
+  "solido": [
+   -23.2069,
+   -23.20634
+  ],
+  "lateral": [
+   "muro",
+   "muro"
+  ],
+  "nota": "rampa da ponte estaiada: no nível da avenida até a baliza (-23.2066), sobe maciça entre muretas e fica a ~2 m em -23.20634; dali em tabuleiro (Street View ago/2025)"
+ },
  {
   "pt": [
    -23.2097,
@@ -466,7 +481,22 @@
   ],
   "nota": "pista norte: borda do canteiro só com guia e grama (Street View ago/2025)"
  },
- {"pt": [-23.20796, -45.90347], "ate": [-23.20638, -45.9049], "nome": "Avenida Jorge Zarur", "lado_da_via": "N", "mureta": "S", "tipo": 0, "altura": 0, "nota": "pista local: defensa na borda sul, no alto do barranco (Street View)"},
+ {
+  "pt": [
+   -23.20796,
+   -45.90347
+  ],
+  "ate": [
+   -23.20638,
+   -45.9049
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "lado_da_via": "N",
+  "mureta": "S",
+  "tipo": 0,
+  "altura": 0,
+  "nota": "pista local: defensa na borda sul, no alto do barranco (Street View)"
+ },
  {
   "pt": [
    -23.20964,
@@ -1148,15 +1178,313 @@
   ],
   "nota": "EV: ciclofaixa vermelha no canteiro junto à R. Candeias (Street View nov/2024)"
  },
- {"pista": [-23.23, -23.19], "mao": "NS", "nome": "Avenida Florestan Fernandes", "largura": 10.5, "nota": "Anel Viário: 3 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"pista": [-23.2, -23.17], "mao": "NS", "nome": "Avenida Senador Teotônio Vilela", "largura": 10.5, "nota": "Anel Viário: 3 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"pista": [-23.22, -23.2], "mao": "NS", "nome": "Avenida Jorge Zarur", "largura": 10.5, "nota": "Anel Viário: 3 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"pista": [-23.23, -23.21], "mao": "NS", "nome": "Viaduto Padre Rodolfo Komorek", "largura": 13.2, "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"pista": [-23.23, -23.2092], "mao": "S", "nome": "Avenida Florestan Fernandes", "largura": 13.2, "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"pista": [-23.208, -23.2035], "mao": "S", "nome": "Avenida Florestan Fernandes", "largura": 13.2, "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"pista": [-23.23, -23.209], "mao": "N", "nome": "Avenida Florestan Fernandes", "largura": 13.2, "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"},
- {"afasta_de": "Avenida Jorge Zarur", "nome": "Arco da Inovação", "perto": [-23.20668, -45.90482], "minimo": [[-23.20714, 0], [-23.207, 7.0], [-23.20683, 8.4], [-23.2066, 10.0], [-23.206, 10.0], [-23.2057, 6.0], [-23.2055, 0]], "nota": "entre a rampa e a avenida há zebrado que abre e depois canteiro de grama (Street View ago/2025)"},
- {"pista": [-23.2072, -23.2067], "mao": "N", "nome": "Arco da Inovação", "alca": true, "largura": 8.0, "nota": "saída para a ponte: 2 faixas (Street View ago/2025)"},
- {"pt": [-23.20714, -45.90449], "nome": "Arco da Inovação", "rampa_por": [[-23.20683, -45.90481], [-23.2066, -45.90498], [-23.20634, -45.90516], [-23.20624, -45.90523]], "rampa_ate": [-23.206, -45.9054], "cotas": [null, 564.72, 565.0, 567.1, 568.1, 570.45], "nota": "no nível da avenida até a baliza; depois sobe ~7% (Street View ago/2025)"},
- {"pt": [-23.20701, -45.90444], "nome": "Avenida Jorge Zarur", "rampa_por": [[-23.20684, -45.90457], [-23.20667, -45.9047], [-23.2065, -45.90482], [-23.20633, -45.90494], [-23.20618, -45.90509]], "rampa_ate": [-23.20603, -45.90526], "cotas": [null, 565.35, 565.1, 565.15, 565.1, 564.88, null], "nota": "pista local: desce até o nível da principal, só guia e defensa entre as duas (Street View abr/2024 e ago/2025)"}
+ {
+  "pista": [
+   -23.23,
+   -23.19
+  ],
+  "mao": "NS",
+  "nome": "Avenida Florestan Fernandes",
+  "largura": 10.5,
+  "nota": "Anel Viário: 3 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "pista": [
+   -23.2,
+   -23.17
+  ],
+  "mao": "NS",
+  "nome": "Avenida Senador Teotônio Vilela",
+  "largura": 10.5,
+  "nota": "Anel Viário: 3 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "pista": [
+   -23.22,
+   -23.2
+  ],
+  "mao": "NS",
+  "nome": "Avenida Jorge Zarur",
+  "largura": 10.5,
+  "nota": "Anel Viário: 3 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "pista": [
+   -23.23,
+   -23.21
+  ],
+  "mao": "NS",
+  "nome": "Viaduto Padre Rodolfo Komorek",
+  "largura": 13.2,
+  "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "pista": [
+   -23.23,
+   -23.2092
+  ],
+  "mao": "S",
+  "nome": "Avenida Florestan Fernandes",
+  "largura": 13.2,
+  "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "pista": [
+   -23.208,
+   -23.2035
+  ],
+  "mao": "S",
+  "nome": "Avenida Florestan Fernandes",
+  "largura": 13.2,
+  "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "pista": [
+   -23.23,
+   -23.209
+  ],
+  "mao": "N",
+  "nome": "Avenida Florestan Fernandes",
+  "largura": 13.2,
+  "nota": "Anel Viário: 4 faixas, sem acostamento (Street View abr/2022 a ago/2025)"
+ },
+ {
+  "afasta_de": "Avenida Jorge Zarur",
+  "nome": "Arco da Inovação",
+  "perto": [
+   -23.20668,
+   -45.90482
+  ],
+  "minimo": [
+   [
+    -23.20714,
+    0
+   ],
+   [
+    -23.207,
+    7.0
+   ],
+   [
+    -23.20683,
+    8.4
+   ],
+   [
+    -23.2066,
+    10.0
+   ],
+   [
+    -23.206,
+    10.0
+   ],
+   [
+    -23.2057,
+    6.0
+   ],
+   [
+    -23.2055,
+    0
+   ]
+  ],
+  "nota": "entre a rampa e a avenida há zebrado que abre e depois canteiro de grama (Street View ago/2025)"
+ },
+ {
+  "pista": [
+   -23.2072,
+   -23.2067
+  ],
+  "mao": "N",
+  "nome": "Arco da Inovação",
+  "alca": true,
+  "largura": 8.0,
+  "nota": "saída para a ponte: 2 faixas (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.20714,
+   -45.90449
+  ],
+  "nome": "Arco da Inovação",
+  "rampa_por": [
+   [
+    -23.20683,
+    -45.90481
+   ],
+   [
+    -23.2066,
+    -45.90498
+   ],
+   [
+    -23.20634,
+    -45.90516
+   ],
+   [
+    -23.20624,
+    -45.90523
+   ]
+  ],
+  "rampa_ate": [
+   -23.206,
+   -45.9054
+  ],
+  "cotas": [
+   null,
+   564.72,
+   565.0,
+   567.1,
+   568.1,
+   570.45
+  ],
+  "nota": "no nível da avenida até a baliza; depois sobe ~7% (Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.20701,
+   -45.90444
+  ],
+  "nome": "Avenida Jorge Zarur",
+  "rampa_por": [
+   [
+    -23.20684,
+    -45.90457
+   ],
+   [
+    -23.20667,
+    -45.9047
+   ],
+   [
+    -23.2065,
+    -45.90482
+   ],
+   [
+    -23.20633,
+    -45.90494
+   ],
+   [
+    -23.20618,
+    -45.90509
+   ]
+  ],
+  "rampa_ate": [
+   -23.20603,
+   -45.90526
+  ],
+  "cotas": [
+   null,
+   565.35,
+   565.1,
+   565.15,
+   565.1,
+   564.88,
+   null
+  ],
+  "nota": "pista local: desce até o nível da principal, só guia e defensa entre as duas (Street View abr/2024 e ago/2025)"
+ },
+ {
+  "ids": [
+   "ee3bb72a"
+  ],
+  "largura": 10.3,
+  "classe": "motorway",
+  "corta": 0.69,
+  "nota": "Marginal Dutra: 2 faixas + acostamento até a divisão; a curva depois dela tem 1 faixa (satélite/Street View ago/2025)"
+ },
+ {
+  "pt": [
+   -23.19516,
+   -45.87093
+  ],
+  "calcada": [
+   false,
+   false
+  ],
+  "defensa": [
+   true,
+   true
+  ],
+  "nota": "Marginal Dutra: defensa metálica dos dois lados (satélite/Street View ago/2025)"
+ },
+ {
+  "ids": [
+   "1cf39915",
+   "a7854597",
+   "348769a4",
+   "f4d31ef0",
+   "313b80cc",
+   "b667b034",
+   "55c6ea8c",
+   "2b6354fe",
+   "7e572747",
+   "9176a610",
+   "e6f94320",
+   "8d51b83c"
+  ],
+  "largura": 10,
+  "nota": "Marginal Dutra / Av. Pedro Friggi: 2 faixas + acostamento (satélite/Street View ago/2025)"
+ },
+ {
+  "ids": [
+   "fa6d1c53",
+   "1245f8df",
+   "8311fcfe",
+   "df6b4a74"
+  ],
+  "largura": 10,
+  "nota": "Marginal Dutra sobre a Av. Jorge Zarur: 2 faixas + acostamento (satélite/Street View ago/2025)"
+ },
+ {
+  "ids": [
+   "4a300cc9",
+   "8760de14",
+   "4fb7d953",
+   "f488392c",
+   "ade6b3ae",
+   "1953308c",
+   "ce50eda4",
+   "b1b85372",
+   "3475925f",
+   "dadef290",
+   "1f917617",
+   "33bfd06e",
+   "af9df285",
+   "22e425c9"
+  ],
+  "largura": 9,
+  "nota": "alças de via expressa com 2 faixas tracejadas (satélite/Street View ago/2025)"
+ },
+ {
+  "ids": [
+   "d76a638e"
+  ],
+  "largura": 7.4,
+  "nota": "Rua Marginal B: 2 faixas (satélite/Street View ago/2025)"
+ },
+ {
+  "ids": [
+   "a96e10f1",
+   "ddb8059d",
+   "1000e75d",
+   "6a3e4e06",
+   "b7f58209",
+   "7bd307be",
+   "51d2c584",
+   "85686041",
+   "ccec2742",
+   "a4150946",
+   "aec15771",
+   "a3d84c13",
+   "5edd0822",
+   "1e10cfd5",
+   "55be3642",
+   "d631cab9"
+  ],
+  "largura": 7.4,
+  "nota": "alças e marginais urbanas de 2 faixas (satélite/Street View ago/2025)"
+ },
+ {
+  "ids": [
+   "0ae5f133"
+  ],
+  "largura": 10.2,
+  "nota": "saída para a Dutra: 3 faixas (satélite/Street View ago/2025)"
+ }
 ]

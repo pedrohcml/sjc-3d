@@ -48,8 +48,8 @@ function draw(ctx, x, y, w, kind, text, sty) {
     ctx.fillStyle = '#9a9da0'; ctx.fillRect(x, y, w, h);
   } else {                                            // letreiro de loja / nome do prédio
     const [bg, fg] = sty[text[1]] || [0x222222, 0xffffff];
-    ctx.fillStyle = hex(bg); ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x, y + h - 5, w, 5);
+    if (bg >= 0) { ctx.fillStyle = hex(bg); ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x, y + h - 5, w, 5); }     // -1: letra pintada direto na faixa
     ctx.fillStyle = hex(fg); fitText(ctx, text[0], w - 18, kind === 5 ? 30 : 40, kind === 5 ? '600' : 'bold');
     ctx.fillText(text[0], cx, cy);
   }

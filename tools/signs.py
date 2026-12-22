@@ -204,6 +204,17 @@ for i, (poly, base, h, bname, ov) in enumerate(BLD):
         y = base + (sgn[3] if len(sgn) > 3 else (3.4 if h >= 5 else max(2.3, h - 0.6)))
         if place_sign(i, c, float(np.clip(0.34 * len(sgn[0]) + 0.6, 1.4, 12)), 0.9, y, 0, sgn[0], len(STY) - 1, True):
             cnt["sv_letreiro"] += 1
+    if "refeito" in ov:                                      # fileira refeita: faixas, coberturas, postes e textos medidos no Street View
+        for x_ in ov["refeito"].get("caixas", []):           # "l": linha da frente (esq. -> dir. de quem olha), "e": quanto avança; "xz": contorno
+            if "l" in x_:
+                a_, b_ = np.array(x_["l"], float); n_ = nrm(np.array([-(b_ - a_)[1], (b_ - a_)[0]])); R_ = [a_, b_, b_ + n_ * x_["e"], a_ + n_ * x_["e"]]
+            else: R_ = x_["xz"]
+            g_ = Polygon(R_); r_ = np.array(g_.exterior.coords)[:-1]; r_ = r_[::-1] if g_.exterior.is_ccw else r_
+            chunk(*c)["b"].append([8 if x_.get("solido") else 10, round(base + x_["y"], 2), x_["h"], 0, 0, [round(float(v), 2) for v in r_.ravel()], hx(x_["cor"])])
+        for x_ in ov["refeito"].get("textos", []):
+            a_, b_ = np.array(x_["l"], float); n_ = nrm(np.array([-(b_ - a_)[1], (b_ - a_)[0]])); m_ = a_ + (b_ - a_) * x_["pos"] + n_ * (x_.get("e", 0) + 0.06)
+            STY.append([-1, hx(x_["c"])]); add(m_[0], m_[1], base + x_["y"], math.atan2(*n_), x_["w"], x_["h"], 0, x_["t"], len(STY) - 1); cnt["sv_letreiro"] += 1
+        continue
     q = rtree.query_nearest(shapely.Point(*c), max_distance=80)
     if not len(q):
         continue

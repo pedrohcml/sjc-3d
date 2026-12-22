@@ -462,9 +462,25 @@ LVL = {_gk(g): lr for g, lr in geoms(f"""select geometry, level_rules from '{RAW
 # primeiros 70 m, ele é empurrado para fora até a alça ficar colada na borda da principal (faixa que se separa, sem
 # curvar por cima das faixas da principal)
 LINK_W = 4.8
-_LNK = {_gk(g) for g, in geoms(f"""select geometry from '{RAW}/segments.parquet' where subclass = 'link'
+_LNK = {_gk(g): i_ for g, i_ in geoms(f"""select geometry, id from '{RAW}/segments.parquet' where subclass = 'link'
     and bbox.xmin < {E + .01} and bbox.xmax > {W - .01} and bbox.ymin < {N + .01} and bbox.ymax > {S - .01}""")}
 ISLNK = {ri for ri, r_ in enumerate(rows) if r_[1] != "rail" and _gk(r_[0]) in _LNK}
+# alças de 2+ faixas (vias.json {"ids": [início do id Overture], "largura", "classe"?, "corta"?}): a largura entra aqui, antes da saída
+# paralela. "corta" (0-1): a largura vale até essa fração; dali em diante a alça segue com 1 faixa.
+_al = {i_[:8]: ri for ri in ISLNK for i_ in [_LNK[_gk(rows[ri][0])]]}; _na = 0
+for _v in json.loads((ROOT / "tools/vias.json").read_text(encoding="utf-8")):
+    for i_ in _v.get("ids", []):
+        if i_ not in _al: log("vias.json: alça fora do mapa", i_); continue
+        ri = _al[i_]; r_ = list(rows[ri]); f_ = _v.get("corta")
+        if f_:
+            g_ = r_[0]; no_ = {"connector_id": "corte" + i_, "at": 1.0}; b_ = list(r_)
+            b_[0] = shapely.ops.substring(g_, f_, 1, normalized=True); r_[0] = shapely.ops.substring(g_, 0, f_, normalized=True)
+            b_[8] = [{**no_, "at": 0.0}] + [{**c_, "at": (c_["at"] - f_) / (1 - f_)} for c_ in r_[8] or [] if c_["at"] > f_]
+            r_[8] = [{**c_, "at": c_["at"] / f_} for c_ in r_[8] or [] if c_["at"] <= f_] + [no_]
+            if _gk(g_) in LVL: LVL[_gk(r_[0])] = LVL[_gk(b_[0])] = LVL[_gk(g_)]
+            ISLNK.add(len(rows)); rows.append(tuple(b_))
+        r_[4] = [{"value": _v["largura"]}]; r_[2] = _v.get("classe", r_[2]); rows[ri] = tuple(r_); _na += 1
+log("alças com 2+ faixas", _na)
 # Anel Viário (vias.json {"pista": [lat, lat], "mao": "N"/"S"/"NS", "nome", "largura"}): largura por mão, vista no Street View; é
 # via urbana (trunk: sem acostamento). Onde as mãos estão mais perto que a largura + 1,2 m, os dois eixos se afastam por igual.
 ANEL = {}; _an = {}
