@@ -614,7 +614,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
     const x = q[k], z = q[k + 2], ux = x - q[k2], uz = z - q[k2 + 2], ul = Math.hypot(ux, uz) || 1; let best = null, bc = 0.5;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [r, ex, ey, ez, vx, vz] of EN.get((Math.round(x) + a) + ',' + (Math.round(z) + b)) || []) {
       if (Math.hypot(ex - x, ez - z) > 0.3 || Math.abs(ey - q[k + 1]) > 0.5) continue;
-      const c = (ux * (vx - ex) + uz * (vz - ez)) / (ul * (Math.hypot(vx - ex, vz - ez) || 1)); if (c > bc) { bc = c; best = [vx, vz]; } }
+      const c = (ux * (vx - ex) + uz * (vz - ez)) / (ul * (Math.hypot(vx - ex, vz - ez) || 1)); if (c > bc) { bc = c; best = [vx, vz, r[1]]; } }
     return best; };
   // só duas ruas se encontram na ponta, em curva: disco de asfalto fecha o canto de fora
   if (hgt) for (const L of EN.values()) { if (L.length !== 2) continue;
@@ -627,17 +627,18 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
     const isBridge = flags & 1, kcode = cls + (flags & 2 ? 50 : 0);
     const n = xyz.length / 3, hw = w / 2;
     let along = 0;
-    const L = [], R = [], A = [];
+    const L = [], R = [], A = []; let he = hw;
     for (let i = 0; i < n; i++) {
       const pi = Math.max(i - 1, 0), ni = Math.min(i + 1, n - 1);
+      he = hw;                                                       // ponta de fatia de emenda: largura média com a vizinha (borda sem degrau)
       let tx = xyz[ni * 3] - xyz[pi * 3], tz = xyz[ni * 3 + 2] - xyz[pi * 3 + 2];
       if (n > 1 && cls !== RAIL && (i === 0 || i === n - 1)) { const o = cont(xyz, i * 3, (i ? i - 1 : 1) * 3);
-        if (o) { const ax = xyz[(i ? i - 1 : 1) * 3], az = xyz[(i ? i - 1 : 1) * 3 + 2], sg = i ? 1 : -1; tx = (o[0] - ax) * sg; tz = (o[1] - az) * sg; } }
+        if (o) { const ax = xyz[(i ? i - 1 : 1) * 3], az = xyz[(i ? i - 1 : 1) * 3 + 2], sg = i ? 1 : -1; tx = (o[0] - ax) * sg; tz = (o[1] - az) * sg; if (Math.abs(o[2] - w) < 0.55) he = (hw + o[2] / 2) / 2; } }
       const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
       const x = xyz[i * 3], y = xyz[i * 3 + 1], z = xyz[i * 3 + 2];
       if (i) along += Math.hypot(x - xyz[i * 3 - 3], z - xyz[i * 3 - 1]);
       // perpendicular à esquerda (vista de cima, x leste, z sul): (tz, -tx)
-      L.push([x + tz * hw, y, z - tx * hw]); R.push([x - tz * hw, y, z + tx * hw]); A.push(along);
+      L.push([x + tz * he, y, z - tx * he]); R.push([x - tz * he, y, z + tx * he]); A.push(along);
       if (isBridge && i) addSurf(surf, [xyz[i * 3 - 3], xyz[i * 3 - 2], xyz[i * 3 - 1], x, y, z, hw + 0.5, 1]);   // tabuleiro: mesma grade das ruas (vale na divisa de chunk)
       else if (i && cls !== RAIL) addSurf(surf, [xyz[i * 3 - 3], xyz[i * 3 - 2], xyz[i * 3 - 1], x, y, z, hw + 0.3]);
     }

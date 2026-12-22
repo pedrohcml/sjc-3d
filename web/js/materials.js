@@ -190,7 +190,7 @@ export function roadMaterial() {
         vec2 pc = floor(ap / vec2(2.6, 7.0)); vec2 pf = fract(ap / vec2(2.6, 7.0));
         if (h21(pc + 7.0) > 0.965 && pf.x > 0.12 && pf.x < 0.88 && pf.y > 0.2 && pf.y < 0.7) c *= 0.84;
         c *= 1.0 + 0.05 * sin(wx * 3.59);
-        if (k <= 1 && vW > 8.0 && wx > vW - min(2.6, vW - 7.4)) c *= 1.14;      // acostamento
+        if (k < 1 && vW > 8.0 && wx > vW - min(2.6, vW - 7.4)) c *= 1.14;      // acostamento
       }
       if (k >= 9 && k <= 14 && k != 13) c = vec3(0.62, 0.6, 0.56);          // calçadão/passeio
       if (k == 12 || k == 13) c = vec3(0.52, 0.44, 0.34);                   // trilha/terra

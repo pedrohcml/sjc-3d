@@ -36,16 +36,17 @@ function chains(list, ghosts) {
     const q = r[4], n = q.length, x = q[n - 3], y = q[n - 2], z = q[n - 1];
     for (let a = -0.5; a <= 0.5; a += 0.5) for (let b = -0.5; b <= 0.5; b += 0.5) for (const j of at.get(ek(x + a, z + b)) || []) {
       const s = R[j][0], p = s[4];
-      if (j !== i && !(s[2] & 8) && s[0] === r[0] && s[1] === r[1] && s[3] === r[3] && (s[2] & 2) === (r[2] & 2) && Math.hypot(p[0] - x, p[2] - z) < 0.4 && Math.abs(p[1] - y) < 0.6) return j;
+      if (j !== i && !(s[2] & 8) && s[0] === r[0] && Math.abs(s[1] - r[1]) < 0.55 && s[3] === r[3] && (s[2] & 2) === (r[2] & 2) && Math.hypot(p[0] - x, p[2] - z) < 0.4 && Math.abs(p[1] - y) < 0.6) return j;
     }
     return -1;
   });
   const hasPrev = new Set(nxt), used = new Set(), out = [];
   const run = i => {
-    const [r] = R[i], c = { cls: r[0], w: r[1], one: !!(r[2] & 2), nid: r[3], ramp: isRamp(r), p: [], own: [], fl: [] };
+    const [r] = R[i], c = { cls: r[0], w: r[1], one: !!(r[2] & 2), nid: r[3], ramp: isRamp(r), p: [], own: [], fl: [], wi: [] }; let lm = 0;   // wi: meia largura por ponto (emenda que afina)
     for (let j = i; j >= 0 && !used.has(j); j = nxt[j]) {
-      used.add(j); const q = R[j][0][4];
-      for (let k = c.p.length ? 3 : 0; k < q.length; k += 3) { if (c.p.length) { c.own.push(R[j][1]); } c.p.push([q[k], q[k + 1], q[k + 2]]); }
+      used.add(j); const q = R[j][0][4], h = R[j][0][1] / 2; { let l = 0; for (let k = 3; k < q.length; k += 3) l += Math.hypot(q[k] - q[k - 3], q[k + 2] - q[k - 1]); if (l > lm) { lm = l; c.w = R[j][0][1]; c.ramp = isRamp(R[j][0]); } }
+      if (c.wi.length) c.wi[c.wi.length - 1] = (c.wi[c.wi.length - 1] + h) / 2;
+      for (let k = c.p.length ? 3 : 0; k < q.length; k += 3) { if (c.p.length) { c.own.push(R[j][1]); } c.p.push([q[k], q[k + 1], q[k + 2]]); c.wi.push(h); }
     }
     if (c.own.some(Boolean) || !c.own.length || true) out.push(c);
   };
@@ -101,7 +102,7 @@ function pos(c, s, u) {
   let i = 1; const S = c.S, n = S.length;
   if (n > 8) { let lo = 1, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m] < s) lo = m + 1; else hi = m; } i = lo; } else while (i < n - 1 && S[i] < s) i++;
   const t = Math.max(0, Math.min(1, (s - S[i - 1]) / (S[i] - S[i - 1] || 1))), a = c.p[i - 1], b = c.p[i];
-  const ax = a[0] + c.nx[i - 1] * u, az = a[2] + c.nz[i - 1] * u, bx = b[0] + c.nx[i] * u, bz = b[2] + c.nz[i] * u;
+  const ua = u * c.wi[i - 1] / c.hw, ub = u * c.wi[i] / c.hw, ax = a[0] + c.nx[i - 1] * ua, az = a[2] + c.nz[i - 1] * ua, bx = b[0] + c.nx[i] * ub, bz = b[2] + c.nz[i] * ub;
   return { x: ax + (bx - ax) * t, y: a[1] + (b[1] - a[1]) * t, z: az + (bz - az) * t, i, s, own: c.own[i - 1] };
 }
 
@@ -195,12 +196,12 @@ export function buildMarkings(list, ghosts = [], med = []) {
       if (dir > 0 || true) quad(a, b, c, d, [x1, 0], [x0, 0], [x1, 1], [x0, 1], K.decal);
     };
 
-    const fast = cls <= 1 && w > 8, shoulder = fast ? Math.min(2.6, w - 7.4) : 0;
+    const fast = cls <= 1 && w > 8, shoulder = fast ? cls === 0 ? Math.min(2.6, w - 7.4) : 0.5 : 0;   // trunk = Anel Viário: sem acostamento
     // pistas gêmeas encostadas (duas mãos únicas lado a lado sem canteiro): a faixa vai só até o meio entre os eixos
     const tw = one && cls <= 4 && !me.ramp ? twin(me, over, tan, len, med) : null;
     let eL = hw - (fast ? 0.5 : 0.45), eR = -hw + (fast ? shoulder : 0.45);
     if (tw) { const m = Math.sign(tw.d) * (Math.abs(tw.d) / 2 - (tw.wall ? 0.9 : 0)); tw.d > 0 ? eL = m : eR = m; }
-    const nl = Math.max(1, Math.round((eL - eR) / (fast ? 3.6 : 3.1)));   // linhas de bordo, nº de faixas
+    const nl = Math.max(1, Math.round((eL - eR) / (fast ? cls === 0 ? 3.6 : 3.2 : 3.1)));   // linhas de bordo, nº de faixas
     // ---- cruzamentos: 3 = rua mais importante atravessa, 2 = só ruas menores, 1 = junção em ângulo raso (alça)
     const drives = cls !== 8 && cls !== 15;
     const X = drives && !me.ring ? runs(len, s => {

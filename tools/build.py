@@ -465,7 +465,37 @@ LINK_W = 4.8
 _LNK = {_gk(g) for g, in geoms(f"""select geometry from '{RAW}/segments.parquet' where subclass = 'link'
     and bbox.xmin < {E + .01} and bbox.xmax > {W - .01} and bbox.ymin < {N + .01} and bbox.ymax > {S - .01}""")}
 ISLNK = {ri for ri, r_ in enumerate(rows) if r_[1] != "rail" and _gk(r_[0]) in _LNK}
-_drv = {ri: proj(r_[0]) for ri, r_ in enumerate(rows) if r_[1] != "rail" and r_[2] in DRIVE and r_[2] != "service"}
+# Anel Viário (vias.json {"pista": [lat, lat], "mao": "N"/"S"/"NS", "nome", "largura"}): largura por mão, vista no Street View; é
+# via urbana (trunk: sem acostamento). Onde as mãos estão mais perto que a largura + 1,2 m, os dois eixos se afastam por igual.
+ANEL = {}; _an = {}
+for _v in json.loads((ROOT / "tools/vias.json").read_text(encoding="utf-8")):
+    if "pista" not in _v: continue
+    for ri, r_ in enumerate(rows):
+        if r_[1] != "road" or r_[5] != _v["nome"] or r_[2] not in ("motorway", "trunk", "primary") or (ri in ISLNK and not _v.get("alca")): continue
+        g_ = r_[0]; mo_ = "N" if g_.coords[-1][1] > g_.coords[0][1] else "S"
+        if mo_ in _v["mao"] and _v["pista"][0] <= g_.interpolate(0.5, normalized=True).y <= _v["pista"][1]:
+            r_ = list(r_); r_[4] = [{"value": _v["largura"]}]; r_[2] = "trunk" if r_[2] == "motorway" else r_[2]; rows[ri] = tuple(r_)
+            _an[ri] = (mo_, {"Avenida Florestan Fernandes": 14.4, "Viaduto Padre Rodolfo Komorek": 14.4}.get(r_[5], 11.7))
+for nd_ in {q_[1] for q_ in _an.values()}:
+    for mo_ in "NS":
+        op_ = shapely.union_all([proj(rows[ri][0]) for ri, q_ in _an.items() if q_[1] == nd_ and q_[0] != mo_])
+        for ri in [ri for ri, q_ in _an.items() if q_ == (mo_, nd_)]:
+            C_ = np.array(shapely.segmentize(proj(rows[ri][0]), 4.0).coords)[:, :2]; Q_ = shapely.points(C_); d_ = shapely.distance(Q_, op_)
+            q_ = np.array([shapely.shortest_line(a_, op_).coords[-1] for a_ in Q_]); f_ = np.where((d_ < nd_) & (d_ > 3), (nd_ - d_) / 2, 0)
+            if f_.max() > 0.05: ANEL[ri] = shapely.LineString(C_ + (C_ - q_) / np.maximum(d_, 1e-6)[:, None] * f_[:, None])
+            if f_.max() > 0.05: log("anel: eixo afastado", rows[ri][5], mo_, round(float(f_.max()), 1), "m; pontas", round(float(f_[0]), 2), round(float(f_[-1]), 2))
+for _v in json.loads((ROOT / "tools/vias.json").read_text(encoding="utf-8")):      # {"afasta_de": via, "nome", "minimo": [[lat, m], ...]}: eixo empurrado para longe da via vizinha até a distância vista no Street View
+    if "afasta_de" not in _v: continue
+    m_ = sorted(_v["minimo"]); bx_ = lambda g_: g_.bounds[1] < m_[-1][0] and g_.bounds[3] > m_[0][0]
+    viz_ = shapely.union_all([proj(r_[0]) for r_ in rows if r_[1] == "road" and r_[5] == _v["afasta_de"] and r_[2] == "primary" and bx_(r_[0]) and shapely.distance(r_[0], shapely.Point(_v["perto"][1], _v["perto"][0])) < 1e-4])
+    for ri, r_ in enumerate(rows):
+        if r_[1] != "road" or r_[5] != _v["nome"] or not bx_(r_[0]) or shapely.distance(proj(r_[0]), viz_) > 12: continue
+        C_ = np.array(shapely.segmentize(proj(r_[0]), 4.0).coords)[:, :2]; Q_ = shapely.points(C_); d_ = shapely.distance(Q_, viz_)
+        q_ = np.array([shapely.shortest_line(a_, viz_).coords[-1] for a_ in Q_]); la_ = to_lonlat(C_[:, 0], C_[:, 1])[1]
+        f_ = np.where(d_ > 0.5, np.maximum(np.interp(la_, [x_[0] for x_ in m_], [x_[1] for x_ in m_], left=0, right=0) - d_, 0), 0)
+        ANEL[ri] = shapely.LineString(C_ + (C_ - q_) / np.maximum(d_, 1e-6)[:, None] * f_[:, None]); log("eixo afastado", _v["nome"], round(float(f_.max()), 1), "m")
+log("anel: trechos com largura por mão", len(_an), "eixos afastados", len(ANEL))
+_drv = {ri: ANEL.get(ri) or proj(r_[0]) for ri, r_ in enumerate(rows) if r_[1] != "rail" and r_[2] in DRIVE and r_[2] != "service"}
 _cm = {}
 for ri in _drv:
     for c_ in rows[ri][8] or []:
@@ -497,8 +527,9 @@ for ri in ISLNK & _drv.keys():
             s_ = s_[-1] - s_
         far = C_[np.argmin(np.abs(s_ - min(70, s_.max())))]      # lado da alça: o do ponto a 70 m
         nf = Lj.interpolate(Lj.project(shapely.Point(far))); side = np.array([far[0] - nf.x, far[1] - nf.y])
-        for k in np.nonzero(s_ < 70)[0]:
-            dmin = wj / 2 - LINK_W / 2 + LINK_W * min(1.0, s_[k] / 20)   # abre em 20 m: ponta dentro da via, sem toco cego na borda
+        lw_ = rows[ri][4][0]["value"] if rows[ri][4] and rows[ri][4][0]["value"] else LINK_W
+        for k in np.nonzero(s_ < (110 if rj in ANEL else 70))[0]:
+            dmin = wj / 2 - lw_ / 2 + lw_ * min(1.0, s_[k] / 20)   # abre em 20 m: ponta dentro da via, sem toco cego na borda
             P_ = shapely.Point(C_[k]); q_ = Lj.interpolate(Lj.project(P_)); dv = np.array([C_[k][0] - q_.x, C_[k][1] - q_.y]); d_ = np.hypot(*dv)
             if d_ < dmin:
                 n_ = dv / d_ if d_ > 0.2 and np.dot(dv, side) > 0 else side / (np.hypot(*side) or 1)
@@ -513,7 +544,7 @@ for ri, (g, sub, cls, flags, widths, name, acc, speeds, conns) in enumerate(rows
     cls = "rail" if sub == "rail" else (cls if cls in RW else "unknown")
     if sub == "rail" and g.length < 1e-4:
         continue
-    line = LNKFIX.get(ri) or proj(g)
+    line = LNKFIX.get(ri) or ANEL.get(ri) or proj(g)
     if not AREA_BUF.intersects(line):
         continue
     L = line.length
@@ -1022,14 +1053,14 @@ _T0, _T1, _TW = np.array(_T0, int), np.array(_T1, int), np.array(_TW)
 _yb = _Y[_T0] * (1 - _TW) + _Y[_T1] * _TW
 _k = (np.abs(_Y[_ia] - _yb) < np.where(_inner[_ia], 1.5, 3.0)) & ~((_BR[_T0] | _BR[_T1]) & (np.abs(_Y[_ia] - _yb) > 0.3)) & ~(_pin[_ia] ^ _pin[_T0])   # ponte só onde já encosta
 _ia, _T0, _T1, _TW = _ia[_k], _T0[_k], _T1[_k], _TW[_k]
-# pistas encostadas (pista dupla, ramo ao lado): desnível máximo 0,3 m + 1:2 no vão entre elas (Street View: ilha baixa
+# pistas encostadas (pista dupla, ramo ao lado): desnível máximo 0,1 m + 1:4 no vão entre elas (Street View: ilha baixa
 # com meio-fio/defensa, nunca parede entre duas pistas vizinhas)
-_ga = float(_hw.max()) * 2 + 2.0
+_ga = float(_hw.max()) * 2 + 4.0
 _aa, _ab = _tl_.query(shapely.points(_PX), predicate="dwithin", distance=_ga)
 _k = _rid[_aa] != _ab; _aa, _ab = _aa[_k], _ab[_k]
 _ad = shapely.distance(shapely.points(_PX[_aa]), _ls[_ab])
 _gap = _ad - _hw[_rid[_aa]] - _hw[_ab]
-_k = (_ad >= _hw[_ab] - 0.3) & (_gap < 2.0); _aa, _ab, _ad, _gap = _aa[_k], _ab[_k], _ad[_k], _gap[_k]
+_k = (_ad >= _hw[_ab] - 0.3) & (_gap < 4.0); _aa, _ab, _ad, _gap = _aa[_k], _ab[_k], _ad[_k], _gap[_k]
 _asp = shapely.line_locate_point(_ls[_ab], shapely.points(_PX[_aa]))
 _A0 = np.zeros(len(_aa), int); _A1 = np.zeros(len(_aa), int); _AW = np.zeros(len(_aa))
 for q, (jb_, sp_) in enumerate(zip(_ab, _asp)):
@@ -1037,7 +1068,7 @@ for q, (jb_, sp_) in enumerate(zip(_ab, _asp)):
     _A0[q] = _off[rj_] + q_ - 1; _A1[q] = _off[rj_] + q_; _AW[q] = min(max((sp_ - S_[q_ - 1]) / max(S_[q_] - S_[q_ - 1], 1e-6), 0), 1)
 _k = ~(_BR[_aa] | _BR[_A0] | _BR[_A1]) & ~(_pin[_aa] ^ _pin[_A0]) & (np.abs(_Y0s[_aa] - (_Y0s[_A0] * (1 - _AW) + _Y0s[_A1] * _AW)) < 2.5)
 _aa, _A0, _A1, _AW, _gap = _aa[_k], _A0[_k], _A1[_k], _AW[_k], _gap[_k]
-_als = 0.3 + 0.5 * np.maximum(_gap, 0)
+_als = 0.1 + 0.25 * np.maximum(_gap, 0)
 def _adj_step(f_=0.5):                                              # só o excesso acima do permitido é puxado
     yb_ = _Y[_A0] * (1 - _AW) + _Y[_A1] * _AW; d_ = _Y[_aa] - yb_
     ex_ = np.sign(d_) * np.maximum(np.abs(d_) - _als, 0) * 0.5 * f_
@@ -1226,6 +1257,52 @@ for ri, (line, pts, y, br, cls, L, t) in RG.items():               # pista ergui
         else:
             LIFT.pop(ri, None)
 log("pistas gêmeas em ponte", len(MED), "pares;", sum(len(l) for _, _, l in MED), "pontos")
+# emenda de larguras diferentes: a via mais estreita começa com a largura da mais larga e afina em 30 m, em fatias curtas (cada
+# fatia é uma via própria: calçada, defensa, terreno e pintura acompanham). Só onde uma segue reto na outra, sem rua cruzando.
+_PAI, CUT, _cz, _nd = {}, {}, {}, {}
+_mp = {r_ for a_, b_, _l in MED for r_ in (a_, b_)} | set(TWIN)
+for ri in RG:
+    if RG[ri][4] in RW and fam(RG[ri][4]) == "drive" and RG[ri][4] != "service":
+        for c_ in rows[ri][8] or []: _nd.setdefault(c_["connector_id"], []).append((ri, c_["at"]))
+def _pd(ri, e_):
+    k_ = int(np.argmin(np.abs((SS[ri] if e_ == 0 else SS[ri][-1] - SS[ri]) - 15))); v_ = RG[ri][1][k_] - RG[ri][1][e_]; return v_ / (np.hypot(*v_) or 1)
+def _pode(ri, e_):
+    s_ = SS[ri] if e_ == 0 else SS[ri][-1] - SS[ri]
+    return s_[-1 if e_ == 0 else 0] >= 12 and ri not in _mp and e_ not in _cz.get(ri, {}) and not RG[ri][3][s_ < 34].any() and not any("is_tunnel" in f["values"] for f in rows[ri][3] or [])
+for _l in _nd.values():
+    if len(_l) < 2 or any(0.02 < a_ < 0.98 for _, a_ in _l): continue
+    _l = [(ri, 0 if a_ < 0.5 else -1) for ri, a_ in _l]; _dv = [_pd(*q_) for q_ in _l]
+    _pr = [(float(_dv[i_] @ _dv[j_]), i_, j_) for i_ in range(len(_l)) for j_ in range(i_) if len(_l) == 2 or not {_l[i_][0], _l[j_][0]} & ISLNK]
+    if not _pr or min(_pr)[0] > -0.94: continue
+    _, i_, j_ = min(_pr); (rn, en), (rw, ew) = sorted((_l[i_], _l[j_]), key=lambda q_: WID[q_[0]]); dw_ = WID[rw] - WID[rn]
+    if dw_ < 0.8 or any(abs(float(v_ @ _dv[i_])) < 0.8 for v_ in _dv) or abs(RG[rn][2][en] - RG[rw][2][ew]) > 0.5: continue
+    if _pode(rn, en): _cz.setdefault(rn, {})[en] = WID[rw]
+    elif _pode(rw, ew): _cz.setdefault(rw, {})[ew] = WID[rn]
+for ri, cs_ in _cz.items():
+    line, pts, y, br, cls, L, t = RG[ri]; S_ = SS[ri].copy(); T_ = S_[-1]; w0_ = WID[ri]; lf_ = LIFT.get(ri); tt_ = min(30.0, 0.45 * T_)
+    def _fatia(a_, b_, fino):
+        s_ = np.unique(np.r_[a_, S_[(S_ > a_ + 0.3) & (S_ < b_ - 0.3)] if not fino else np.linspace(a_, b_, 4), b_]); q_ = np.abs(S_[None, :] - s_[:, None]).argmin(1)
+        P_ = np.column_stack([np.interp(s_, S_, pts[:, 0]), np.interp(s_, S_, pts[:, 1])])
+        return (shapely.LineString(P_), P_, np.interp(s_, S_, y), br[q_], cls, b_ - a_, s_ / T_), None if lf_ is None else lf_[q_]
+    a0, b0 = (tt_ if 0 in cs_ else 0.0), (T_ - tt_ if -1 in cs_ else T_)
+    for e_, wo_ in cs_.items():
+        n_ = max(3, int(np.ceil(abs(wo_ - w0_) / 0.35)))
+        for k_ in range(n_):
+            u0, u1 = tt_ * k_ / n_, tt_ * (k_ + 1) / n_; nv_ = len(rows); rows.append((rows[ri][0], "road", rows[ri][2], None, [{"value": round(wo_ + (w0_ - wo_) * (k_ + 0.5) / n_, 2)}], rows[ri][5], rows[ri][6], None, []))
+            RG[nv_], l_ = _fatia(u0, u1, True) if e_ == 0 else _fatia(T_ - u1, T_ - u0, True)
+            if l_ is not None and l_.any(): LIFT[nv_] = l_
+            WID[nv_] = rows[nv_][4][0]["value"]; SS[nv_] = np.r_[0, np.cumsum(np.hypot(*np.diff(RG[nv_][1], axis=0).T))]; _PAI[nv_] = (ri, e_)
+            CUT[nv_] = (e_ == -1 or k_ > 0, e_ == 0 or k_ > 0)       # emenda interna: não é ponta de rua
+            for d_ in (VSW, VLAT, VFL, TRINCH):
+                if ri in d_: d_[nv_] = d_[ri]
+            for d_ in (VAT, ISLNK):
+                if ri in d_: d_.add(nv_)
+    RG[ri], l_ = _fatia(a0, b0, False); SS[ri] = np.r_[0, np.cumsum(np.hypot(*np.diff(RG[ri][1], axis=0).T))]; CUT[ri] = (0 in cs_, -1 in cs_)
+    if l_ is not None:
+        if l_.any(): LIFT[ri] = l_
+        else: LIFT.pop(ri, None)
+    r_ = list(rows[ri]); r_[8] = [{**c_, "at": float(np.clip((c_["at"] * T_ - a0) / (b0 - a0), 0, 1))} for c_ in r_[8] or []]; rows[ri] = tuple(r_)
+log("emendas de largura suavizadas", sum(len(v_) for v_ in _cz.values()), "fatias", len(_PAI))
 _m3r = np.array([ri for ri in RG if fam(RG[ri][4]) == "drive"]); _m3l = np.array([shapely.LineString(RG[ri][1]) for ri in _m3r]); _m3t = shapely.STRtree(_m3l)
 def _between(ra, ia, rb, ib):                                        # há uma terceira pista entre as duas? (alça que nasce dentro da avenida x pista do outro lado)
     a_, b_ = RG[ra][1][ia], RG[rb][1][ib]; d_ = b_ - a_; l_ = float(np.hypot(*d_)) or 1.0; u_ = d_ / l_
@@ -1606,6 +1683,9 @@ for ri in RG:
         np.minimum.at(dr_, a_, shapely.distance(P_[a_], shapely.intersection(ray[a_], _dl[b_])))
         v = (db < 34) & (db < dr_) if mu_ else ~((dr_ < 31) & (dr_ < db)); _corre(v, SS[ri], False, 60); _corre(v, SS[ri], True, 40); m_[:, k] = v
     SWP[ri] = m_; _nsw += 1
+for nv_, (ri, e_) in _PAI.items():                                    # fatia de emenda: calçada igual à da via de onde saiu
+    if ri in SWP: SWP[nv_] = np.repeat(np.asarray(SWP[ri])[[e_]], len(RG[nv_][1]), 0)
+    else: SWP.pop(nv_, None)
 log("calçada só com frente de lote: avenidas de mão única", _nsw, "alças sem calçada", sum(r in SWP for r in ISLNK))
 BP = []                                       # pilares: [x, y base, z, altura, rumo, 0 viaduto/1 passarela, largura]
 for ri, (g, sub, cls, flags, widths, name, acc, speeds, conns) in enumerate(rows):
@@ -1622,7 +1702,7 @@ for ri, (g, sub, cls, flags, widths, name, acc, speeds, conns) in enumerate(rows
     if name and name not in name_ix:
         name_ix[name] = len(names); names.append(name)
     nid = name_ix.get(name, -1)
-    if cls in DRIVE or cls == "pedestrian":       # calçadão: letreiros voltados para ele
+    if ri not in _PAI and (cls in DRIVE or cls == "pedestrian"):       # calçadão: letreiros voltados para ele
         vmax = next((v["max_speed"]["value"] for v in speeds or [] if v["max_speed"] and not v["when"]), None)
         RL.append((line, cls, w, name, oneway, vmax, conns or []))
     inside = shapely.contains_xy(AREA_BUF, pts[:, 0], pts[:, 1])
@@ -1644,7 +1724,7 @@ for ri, (g, sub, cls, flags, widths, name, acc, speeds, conns) in enumerate(rows
                     xyz += [r1(pts[q, 0]), round(float(y[q]), 2), r1(pts[q, 1])]
                 lf_ = LIFT.get(ri, None)
                 fl_ = int(bridge[core_].any()) | (2 if oneway else 0) | (4 if lf_ is not None and lf_[core_].any() else 0)
-                fl_ |= (8 if run[0] == 0 else 0) | (16 if run[-1] == len(pts) - 1 else 0)   # ponta real (não costura)
+                ct_ = CUT.get(ri, (False, False)); fl_ |= (8 if run[0] == 0 and not ct_[0] else 0) | (16 if run[-1] == len(pts) - 1 and not ct_[1] else 0)   # ponta real (não costura)
                 if ri in VSW:                                          # sem calçada (Street View): 32 esquerda, 64 direita
                     fl_ |= (0 if VSW[ri][0] else 32) | (0 if VSW[ri][1] else 64)
                 elif ri in SWP:
