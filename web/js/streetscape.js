@@ -448,7 +448,8 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
       for (const sg of [1, -1]) quad(a0, b0, b, a, 22, [-tx * sg, 0, -tz * sg]);
     }
     for (let i = 0; i < n - 1; i++) {
-      if (!drawn(i)) { if (ramp) for (const sd of [1, -1]) { expose(i, sd, true); if (fl & (sd > 0 ? 256 : 512)) need[sd > 0 ? 0 : 1][i] = 1; } continue; }   // rente ao chão no eixo, mas barranco do lado
+      if (!drawn(i)) { if (ramp) for (const sd of [1, -1]) { if (wallSide(i, sd)) { const [a, b] = [i, i + 1].map(j => { const p = at(j, sd, 0.6, 0); return Math.max(0, p[1] - hgt(p[0], p[2])); }); if (Math.max(a, b) > 1.5) { wallSeg(i, sd, 0, a, b); need[sd > 0 ? 0 : 1][i] = 2; continue; } }   // muro do build com queda ao lado: sai mesmo assim
+        expose(i, sd, true); if (fl & (sd > 0 ? 256 : 512)) need[sd > 0 ? 0 : 1][i] = 1; } continue; }   // rente ao chão no eixo, mas barranco do lado
       for (const sd of [1, -1]) {
         const op = open(i, sd);
         const Q = need[sd > 0 ? 0 : 1];

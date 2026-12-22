@@ -2213,7 +2213,7 @@ _drt = np.array([ri for ri in RG if fam(RG[ri][4]) != "rail" and RG[ri][4] != "s
 _dlt = [shapely.LineString(RG[ri][1]) for ri in _drt]
 _rbp = np.array([L_.buffer(WID[ri] / 2, cap_style="flat") for ri, L_ in zip(_drt, _dlt)], dtype=object); _rbt = shapely.STRtree(_rbp)
 _TT = np.arange(0.5, 12.01, 0.5)
-_ntal = _nmur = 0
+_ntal = _nmur = _nfal = 0
 for _ck in chunks.values():
     for _r in _ck["r"]:
         if _r[2] & 1 or not (_r[0] <= 8 or _r[0] == 15) or id(_r) not in RECRI:
@@ -2272,6 +2272,18 @@ for _ck in chunks.values():
                 _full[_ix] = -1.0
             elif _lv == "aberto":
                 _full[_ix] = 0.0
+            # falha curta (< 12 m) onde o terreno encosta na borda: segue a lateral dos vizinhos (sem abertura no muro/talude)
+            _sf = np.r_[0, np.cumsum(np.hypot(*np.diff(_c, axis=0).T))]; _livre = (np.array(_sm) & (1 if _sd > 0 else 2)) == 0
+            for _run in np.split(np.arange(_n), np.nonzero(np.diff(_need.astype(int)))[0] + 1):
+                _i0, _i1 = _run[0] - 1, _run[-1] + 1
+                if _need[_run[0]] or not _livre[_run].all():
+                    continue
+                if _i0 >= 0 and _i1 < _n and _sf[_i1] - _sf[_i0] < 12 and _full[_i0] * _full[_i1] > 0:
+                    _full[_run] = np.interp(_sf[_run], _sf[[_i0, _i1]], _full[[_i0, _i1]])
+                    _fy[_run] = np.minimum(np.interp(_sf[_run], _sf[[_i0, _i1]], _fy[[_i0, _i1]]), _a[_run, 1]); _nfal += 1
+                elif len(_run) == 1 and _lv == "muro":                       # ponta de trecho com muro
+                    _j = _i1 if _i0 < 0 else _i0
+                    if 0 <= _j < _n and _full[_j] < 0: _full[_run] = -1.0; _fy[_run] = _fy[_j]; _nfal += 1
             _dF = np.full(_n, np.inf); _dF[_ix] = _dh; _yF = np.zeros(_n); _yF[_ix] = _yh
             _w = _full < 0
             _s = np.r_[0, np.cumsum(np.hypot(*np.diff(_c, axis=0).T))]
@@ -2320,7 +2332,7 @@ for _ck in chunks.values():
             while len(_r) < 6:
                 _r.append(None)
             _r.append([round(_o0, 2)] + [round(float(v), 1) for v in _out.ravel()]); _ntal += 1
-log("taludes de grama na borda: pistas", _ntal, "pontos com muro de arrimo", _nmur)
+log("taludes de grama na borda: pistas", _ntal, "pontos com muro de arrimo", _nmur, "falhas curtas fechadas", _nfal)
 def _estais(lm):
     """Arco da Inovação: rumo do tabuleiro no arco (o arco fica perpendicular) e âncoras dos estais nas bordas dos tabuleiros."""
     if lm["id"] != "arco":
