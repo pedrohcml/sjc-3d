@@ -44,7 +44,7 @@ function writer() {
 
 // peças 3D dos detalhes: caixa e cilindro unitários instanciados (montar triângulo a triângulo travava o jogo ~300 ms por chunk)
 const UBOX = share('ubox', new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0)), UCYL = share('ucyl', new THREE.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0)), partMat = share('partMat', toon());
-function parts() {
+export function parts() {
   const B = [[], []], C = [[], []];
   const put = (k, c, u, up, w, hex) => {
     const d = u[0] * (up[1] * w[2] - up[2] * w[1]) - up[0] * (u[1] * w[2] - u[2] * w[1]) + w[0] * (u[1] * up[2] - u[2] * up[1]) < 0 ? -1 : 1;   // base destra: face para fora
@@ -134,7 +134,7 @@ const inside = (ring, x, z) => { let c = false; const n = ring.length / 2; for (
 export function buildDetails(list) {
   const { box, cyl, done } = parts(), V = (x, y, z) => [x, y, z];
   for (const [kind, base, h, hip, seed, ring] of list) {
-    if (kind > 5) continue;
+    if (kind > 5 || (seed / 100 | 0) >= 5) continue;                    // 5xx/6xx: shopping, sem caixa d'água
     const top = base + h, sd = seed % 100, tr = seed / 100 | 0, W = walls(ring), rn = i => { const s = Math.sin(ring[0] * 12.99 + ring[1] * 78.23 + i * 37.7) * 43758.55; return s - Math.floor(s); };
     if (isHip(kind, hip, ring)) {
       const S = hipShape(ring, top, 0.45), yb = top - S.rh / (S.Ss / 2) * 0.45, hex = TILE[seed % 4];

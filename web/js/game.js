@@ -3,6 +3,7 @@ import * as THREE from './three.js';
 import { World } from './world.js';
 import { NOISE, LOD } from './materials.js';
 import { addLandmarks } from './landmarks.js';
+import { addShoppings } from './shoppings.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
 
@@ -65,7 +66,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') toggleCar();
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'PageUp' || e.code === 'PageDown') { LOD.set(LOD.lodN.value + (e.code === 'PageUp' ? 50 : -50)); lodMsg = performance.now() + 3000; }
-  if (e.code === 'KeyR' && driving) { C.speed = 0; C.vy = 0; C.y = world.ground(C.x, C.z) + 1; }
+  if (e.code === 'KeyR' && driving) { C.speed = 0; C.vy = 0; C.y = world.ground(C.x, C.z, C.y + 2) + 1; }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
@@ -171,6 +172,11 @@ function stepCamera(dt) {
     t.y + h + Math.sin(camPitch) * dist,
     t.z - Math.cos(camYaw) * Math.cos(camPitch) * dist);
   want.y = Math.max(want.y, world.height(want.x, want.z) + 0.6);
+  const teto = world.teto(t.x, t.z, t.y);
+  if (teto < Infinity) {                                      // dentro da garagem: câmera fica sob a laje e entre as fachadas
+    for (const d of world.decks) if (d.dentro(t.x, t.z)) d.prende(want);
+    want.y = Math.max(t.y + 0.7, Math.min(want.y, Math.min(teto, world.teto(want.x, want.z, t.y)) - 0.75));
+  }
   camPos.lerp(want, Math.min(1, dt * 10));
   if (camPos.distanceTo(want) > 50) camPos.copy(want);
   camera.position.copy(camPos);
@@ -318,6 +324,7 @@ function loop(now) {
 await world.load((s) => ui('loading').textContent = `Carregando ${s}…`);
 mapImg = world.groundTex.image;
 addLandmarks(scene, world.meta, world);
+addShoppings(scene, world);
 addWater(scene, world);
 const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);

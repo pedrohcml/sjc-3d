@@ -70,7 +70,7 @@ export function buildingMaterial() {
       bool hi = vFogDepth < lodN;
       if (k == 10) {
       } else if (vFogDepth > lodM && k != 9) {                             // longe: cor chapada + uma janela simples por vão
-        if (k < 6 && k != 4 && m.y < H && m.y > 0.0) {
+        if (k < 6 && k != 4 && tr < 5 && m.y < H && m.y > 0.0) {
           float bw = L / max(1.0, floor(L / 3.6 + 0.5)), fh = H / max(1.0, floor(H / 3.1 + 0.5));
           vec2 q = vec2(mod(m.x, bw) - bw * 0.5, mod(m.y, fh));
           if (tr == 2) c = mix(c, vec3(0.42, 0.68, 0.84), 0.7);
@@ -103,6 +103,12 @@ export function buildingMaterial() {
         vec3 acc = sd < 25.0 ? vec3(0.27, 0.53, 0.8) : sd < 50.0 ? vec3(0.82, 0.42, 0.28) : sd < 75.0 ? vec3(0.45, 0.6, 0.62) : vec3(0.95, 0.64, 0.36);
         if (m.y > H) {                                                       // platibanda: friso
           c = mix(c, vec3(1.0), 0.3 * step(H + 0.12, m.y)); if (m.y < H + 0.12) c *= 0.82;
+        } else if (tr == 5) {                                                // shopping: parede cega com as faixas de cada um
+          if (sd < 1.5) { float a = m.y / H; c = mix(c, vec3(0.72, 0.6, 0.47), max(step(0.36, a) * step(a, 0.46), step(0.74, a) * step(a, 0.82))); c = mix(c, c * 0.72, 1.0 - step(0.09, a)); }
+          else if (sd < 2.5) { c = mix(c, vec3(0.94, 0.69, 0.27), 1.0 - step(H * 0.36, m.y)); c = mix(c, vec3(1.0), bx(vec2(0.0, m.y), vec2(0.0, H * 0.36), vec2(1.0, 0.16))); }
+          c = mix(c, c * 0.93, 1.0 - smoothstep(0.02, 0.03 + px, abs(fract(m.x / 8.0) - 0.5) * 8.0));   // junta das placas
+        } else if (tr == 6) {                                                // torre de faixas: vidro escuro e branco por andar
+          c = q.y > fh * 0.45 ? mix(vec3(0.16, 0.24, 0.33), glassC(vec2(q.x / bw * 2.0, 0.3), r), 0.35) : vec3(0.95);
         } else if (tr == 2) {                                                // pele de vidro
           float gx = mod(m.x, 1.5) - 0.75; vec2 g = vec2(gx / 0.75, q.y / fh * 2.0 - 1.0);
           c = mix(base, glassC(g, h21(vec2(floor(m.x / 1.5), fl))), 0.75);

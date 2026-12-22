@@ -17,9 +17,13 @@ export class World {
     this.loaded = new Map();   // key -> {group, grid, hgrid, surf, mini, ...} (build)
     this.pending = new Set();
     this.staticGrid = new Map();   // paredes dos marcos (sempre carregadas)
+    this.deckGrid = new Map();     // paredes de um andar só (garagem): valem perto da altura delas
+    this.decks = [];               // prédios com pisos dirigíveis: { dentro, ys, prende } (shoppings.js)
   }
 
   addStaticWall(ax, az, bx, bz) { addEdge(this.staticGrid, ax, az, bx, bz); }
+  addDeckWall(ax, az, bx, bz, ya, yb) { addEdge(this.deckGrid, ax, az, bx, bz, ya, yb); }
+  teto(x, z, y) { let t = Infinity; for (const d of this.decks) if (d.dentro(x, z)) for (const s of d.ys(x, z)) if (s > y + 1.3 && s < t) t = s; return t; }   // piso logo acima da cabeça
 
   async load(progress) {
     const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r; };
@@ -132,6 +136,7 @@ export class World {
     }
     if (road > -Infinity) g = road;
     if (deck > g) g = deck;
+    for (const d of this.decks) if (d.dentro(x, z)) for (const s of d.ys(x, z)) if (s > g && yNow > s - 1.3) g = s;   // o andar mais alto alcançável
     return g;
   }
 
@@ -144,7 +149,7 @@ export class World {
     for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
       const x = p.x + ox * GRID, z = p.z + oz * GRID;
       const c = this.loaded.get(this.key(x, z)), gk = `${Math.floor(x / GRID)}_${Math.floor(z / GRID)}`;
-      for (const [e, st] of [[c && c.grid.get(gk), 4], [this.staticGrid.get(gk), 4], [y !== undefined && c && c.hgrid.get(gk), 6]]) {
+      for (const [e, st] of [[c && c.grid.get(gk), 4], [this.staticGrid.get(gk), 4], [y !== undefined && c && c.hgrid.get(gk), 6], [y !== undefined && this.deckGrid.get(gk), 6]]) {
       if (!e) continue;
       for (let k = 0; k < e.length; k += st) {
         const ax = e[k], az = e[k + 1], bx = e[k + 2], bz = e[k + 3];
