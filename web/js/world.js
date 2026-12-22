@@ -1,7 +1,7 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
 import * as THREE from './three.js';
 import { buildingMaterial, roadMaterial, toon, NOISE, LOD, useLod } from './materials.js';
-import { buildStreetscape, buildSidewalks, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
+import { buildStreetscape, buildSidewalks, buildParking, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
 import { buildSigns } from './signs.js';
 import { buildBuildings, buildDetails } from './buildings.js';
 import { buildMarkings } from './markings.js';
@@ -263,6 +263,7 @@ export class World {
     const st = buildStreetscape(data.r, (x, z) => this.height(x, z) + 0.45, data.bm || [], data.g || [], lost);
     if (data.swv) { const sw = new THREE.Mesh(buildSidewalks(data.swi.flatMap(i => [data.swv[i * 3], data.swv[i * 3 + 1], data.swv[i * 3 + 2]]), data.swe || [], data.swv, data.swb || []), this.rMat); sw.receiveShadow = true; group.add(sw); }
     if (data.lv) { const v = data.lv, lt = new THREE.Mesh(buildSidewalks(data.li.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.le, v, data.lb, 29), this.rMat); lt.receiveShadow = true; group.add(lt); }   // piso dos comércios e postos
+    if (data.pi || data.vg) { const pk = new THREE.Mesh(buildParking(data), this.rMat); pk.receiveShadow = true; group.add(pk); }   // estacionamentos
     group.add(st);
     if (data.pt || data.pw) group.add(buildPower(data.pt || [], data.pw || []));
     const t = data.t || [];
@@ -702,10 +703,10 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
         const p = E[i], q = E[i + 1], hp = hgt(p[0], p[2]), hq = hgt(q[0], q[2]);
         const gr = tal && tal.some((v, j) => j && (j - 1) % 4 === k * 2 && v > 0);   // lado com talude no resto do trecho: o degrau também é de grama, sem alternar com concreto
         if (p[1] - hp < 0.25 && q[1] - hq < 0.25) continue;
-        const tx = q[0] - p[0], tz = q[2] - p[2], l = Math.hypot(tx, tz) || 1, o = [tz / l * sg, 0, -tx / l * sg], kd = onOther(MID(p, q), RI, 0.1) ? 25 : gr ? 24 : 22;   // borda dentro de outra pista: degrau de asfalto
+        const tx = q[0] - p[0], tz = q[2] - p[2], l = Math.hypot(tx, tz) || 1, o = [tz / l * sg, 0, -tx / l * sg], kd = flags & 32768 || onOther(MID(p, q), RI, 0.1) ? 25 : gr ? 24 : 22;   // borda dentro de outra pista: degrau de asfalto
         const pb = [p[0], Math.min(hp, p[1]) - 0.3, p[2]], qb = [q[0], Math.min(hq, q[1]) - 0.3, q[2]];
         for (const v of sg > 0 ? [p, q, pb, q, qb, pb] : [p, pb, q, q, pb, qb])   // frente para fora (ao contrário o material descarta a face)
-          { P.push(...v); N.push(...o); F.push(v[0], v[2]); K.push(kd); W.push(1); }
+          { P.push(...v); N.push(...(kd === 25 ? [0, 1, 0] : o)); F.push(v[0], v[2]); K.push(kd); W.push(1); }
       }
     }
     // tampa das pontas do aterro: seção da pista até o chão e o fim de cada talude (sem vão para ver através). Onde a pista

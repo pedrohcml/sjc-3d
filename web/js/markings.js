@@ -36,13 +36,13 @@ function chains(list, ghosts) {
     const q = r[4], n = q.length, x = q[n - 3], y = q[n - 2], z = q[n - 1];
     for (let a = -0.5; a <= 0.5; a += 0.5) for (let b = -0.5; b <= 0.5; b += 0.5) for (const j of at.get(ek(x + a, z + b)) || []) {
       const s = R[j][0], p = s[4];
-      if (j !== i && !(s[2] & 8) && s[0] === r[0] && Math.abs(s[1] - r[1]) < 0.55 && s[3] === r[3] && (s[2] & 2) === (r[2] & 2) && Math.hypot(p[0] - x, p[2] - z) < 0.4 && Math.abs(p[1] - y) < 0.6) return j;
+      if (j !== i && !(s[2] & 8) && s[0] === r[0] && Math.abs(s[1] - r[1]) < 0.55 && s[3] === r[3] && (s[2] & 32770) === (r[2] & 32770) && Math.hypot(p[0] - x, p[2] - z) < 0.4 && Math.abs(p[1] - y) < 0.6) return j;
     }
     return -1;
   });
   const hasPrev = new Set(nxt), used = new Set(), out = [];
   const run = i => {
-    const [r] = R[i], c = { cls: r[0], w: r[1], one: !!(r[2] & 2), nid: r[3], ramp: isRamp(r), p: [], own: [], fl: [], wi: [] }; let lm = 0;   // wi: meia largura por ponto (emenda que afina)
+    const [r] = R[i], c = { cls: r[0], w: r[1], one: !!(r[2] & 2), lot: !!(r[2] & 32768), nid: r[3], ramp: isRamp(r), p: [], own: [], fl: [], wi: [] }; let lm = 0;   // wi: meia largura por ponto (emenda que afina)
     for (let j = i; j >= 0 && !used.has(j); j = nxt[j]) {
       used.add(j); const q = R[j][0][4], h = R[j][0][1] / 2; { let l = 0; for (let k = 3; k < q.length; k += 3) l += Math.hypot(q[k] - q[k - 3], q[k + 2] - q[k - 1]); if (l > lm) { lm = l; c.w = R[j][0][1]; c.ramp = isRamp(R[j][0]); } }
       if (c.wi.length) c.wi[c.wi.length - 1] = (c.wi[c.wi.length - 1] + h) / 2;
@@ -285,7 +285,7 @@ export function buildMarkings(list, ghosts = [], med = []) {
     // bordas: sarjeta em toda rua, linha branca de bordo nas vias principais; somem onde outra pista entra
     for (const sd of [1, -1]) {
       const cov = u => runs(len, s => { if (!isBusy(s)) return 0; const p = pos(me, s, u), [tx, tz] = tan(p.i); const o = over(p, me, tx, tz, 0.05); return o.length ? o.every(q => q.cos > 0.75 && (q.c.ramp || q.cos > 0.985)) ? 1 : 2 : 0; });
-      for (const [a, b] of minus([0, len], cov(sd * (hw - 0.12)))) line(a, b, sd * (hw - 0.12), 0.24, K.curb);
+      if (!me.lot) for (const [a, b] of minus([0, len], cov(sd * (hw - 0.12)))) line(a, b, sd * (hw - 0.12), 0.24, K.curb);
       if (cls > 4) continue;
       if (tw && (tw.d > 0) === (sd > 0)) continue;
       const u = sd > 0 ? eL : eR, cv = cov(u);

@@ -175,6 +175,8 @@ if "--rapido" in sys.argv:
         v["b"] = [b for b in v["b"] if b[0] < 8]                  # muros/grades (8, 9) saem e voltam de signs.py
         chunks[f.stem] = v
     import lotes, recuo; log("vazios entre comércios fechados", lotes.junta(chunks, BLD), "árvores fora", recuo.poda(chunks))
+    import estac; log("estacionamentos", estac.aplica(chunks, H, meta, BLD))
+    np.round((H - meta["hmin"]) / meta["hscale"]).clip(0, 65535).astype("<u2").tofile(OUT / "height.bin")
     exec(open(ROOT / "tools/signs.py", encoding="utf-8").read())
     import livra; log("livra", livra.aplica(chunks))
     for k, v in chunks.items():

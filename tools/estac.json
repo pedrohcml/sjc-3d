@@ -1,0 +1,7 @@
+{"_": "tipo do pátio conferido no satélite: fora = não é pátio pavimentado (grama, terreno vago), terra = chão batido, sem_vaga = pátio de caminhão, sem vaga pintada, corredor = vias internas a até 45 m que são corredores de estacionamento",
+ "tipos": [
+  [-23.16153, -45.81898, "fora"], [-23.16366, -45.81889, "fora"], [-23.20715, -45.87615, "fora"], [-23.16494, -45.89703, "fora"],
+  [-23.21067, -45.87258, "fora"],
+  [-23.18704, -45.87070, "terra"],
+  [-23.27751, -45.95232, "sem_vaga"], [-23.28415, -45.94033, "sem_vaga"],
+  [-23.21424, -45.90166, "corredor"], [-23.25002, -45.94926, "corredor"], [-23.18259, -45.81654, "corredor"]]}

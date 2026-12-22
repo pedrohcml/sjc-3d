@@ -24,7 +24,8 @@ def baixa(H, m, P, folga=0.12, teto=3.0):
     for _ in range(200):
         g = (H[k] * w).sum(1) - y; b = g > 0.005
         if not b.any(): break
-        d = np.zeros_like(H); np.maximum.at(d, k[b], (g[b] / q[b])[:, None] * w[b]); H -= d
+        k, w, y, q, g = k[b], w[b], y[b], q[b], g[b]                     # o terreno só desce: ponto resolvido não volta
+        d = np.zeros_like(H); np.maximum.at(d, k, (g / q)[:, None] * w); H -= d
     return int((H < H0 - 0.02).sum())
 def chao(W):
     """altura do terreno em (x, z) lida do mapa pronto"""

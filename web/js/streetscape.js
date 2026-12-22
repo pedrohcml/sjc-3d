@@ -168,6 +168,27 @@ export function buildSidewalks(sw, swe, swv, swb, piso = 21) {
   return geo;
 }
 
+// ---------------------------------------------------------------- estacionamentos (tools/estac.py)
+// piso de asfalto (25; 13 = chão batido), vagas (30: x = 0 boca .. 1 fundo, y = 0 .. 1 de linha a linha) e borda até o chão
+export function buildParking({ pv, pi = [], pk, pe = [], vg = [] }) {
+  const P = [], N = [], F = [], K = [], W = [];
+  const put = (x, y, z, nx, ny, nz, a, b, k) => { P.push(x, y, z); N.push(nx, ny, nz); F.push(a, b); K.push(k); W.push(1); };
+  const cima = (v, k) => {                                              // v: 3 x [x, y, z, fa, fb], virado para cima
+    const [a, b, c] = v, up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) >= 0;
+    for (const q of up ? [a, b, c] : [a, c, b]) put(q[0], q[1], q[2], 0, 1, 0, q[3], q[4], k); };
+  for (let i = 0; i < pi.length; i += 3) cima([0, 1, 2].map(j => { const o = pi[i + j] * 3; return [pv[o], pv[o + 1], pv[o + 2], pv[o], pv[o + 2]]; }), pk && pk[pi[i]] ? 13 : 25);
+  for (let i = 0; i < vg.length; i += 12) {
+    const q = [[0, 0], [0, 1], [1, 1], [1, 0]].map((f, j) => [vg[i + j * 3], vg[i + j * 3 + 1], vg[i + j * 3 + 2], ...f]);
+    cima([q[0], q[1], q[2]], 30); cima([q[0], q[2], q[3]], 30); }
+  for (let i = 0; i < pe.length; i += 8) {
+    const [x0, y0, z0, b0, x1, y1, z1, b1] = pe.slice(i, i + 8), l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
+    const q = [[x0, y0, z0], [x1, y1, z1], [x1, b1, z1], [x0, y0, z0], [x1, b1, z1], [x0, b0, z0]];
+    for (const s of [1, -1]) for (const j of s > 0 ? [0, 1, 2, 3, 4, 5] : [0, 2, 1, 3, 5, 4]) put(...q[j], nx * s, 0, nz * s, 0, q[j][1], 22); }
+  const g = new THREE.BufferGeometry();
+  for (const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['fac', F, 2], ['kind', K, 1], ['width', W, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
+  return g;
+}
+
 // ---------------------------------------------------------------- linhas de transmissão
 // torre treliçada de circuito duplo (referência: Street View da R. Luís Antônio de Castro, 2025), altura 1, mísulas no eixo x.
 // pontas casam com TIPS6/TIPS3/TOP em tools/build.py

@@ -212,6 +212,11 @@ export function roadMaterial() {
         c = vec3(0.57, 0.56, 0.53) * (0.92 + 0.1 * h21(floor(vFac / 3.0))) * (0.95 + 0.08 * vnoise(vFac * 0.35));
         if (fract(vFac.x / 3.0) < 0.018 || fract(vFac.y / 3.0) < 0.018) c *= 0.84;
       }
+      if (k == 30) {                                                         // vaga: faixas brancas entre os carros e no fundo
+        float lw = max(0.022, fwidth(a)), l1 = min(a, 1.0 - a), l2 = 1.0 - x, lf = max(0.021, fwidth(x));
+        float t = max(1.0 - smoothstep(0.022, 0.022 + lw, l1), 1.0 - smoothstep(0.012, 0.012 + lf, l2));
+        c = mix(c, vec3(0.88, 0.88, 0.85), t * min(1.0, 0.022 / fwidth(a) + 0.15) * 0.9);
+      }
       if (k == 22 || k == 27) c = vec3(0.74, 0.73, 0.7);                   // 27: tampa/cabeceira de aterro (dupla face)
       if (k == 28 && fract((vFac.x + vFac.y) / 2.4) < 0.42) c = vec3(0.92, 0.92, 0.89);   // bico entre pistas: zebrado
       if (k == 26) c = vec3(0.2, 0.42, 0.28) * (0.88 + 0.12 * step(0.5, fract(vFac.x / 0.6)));   // face do viaduto pintada de verde, nervurada (Ricci)

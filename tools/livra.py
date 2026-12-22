@@ -40,6 +40,7 @@ def predios(cks, P, T, folga=0.4):
     n = 0; Q, S, Y = _pistas(cks, True)
     for c in cks.values():
         for b in c.get("b", []):
+            if b[0] == 10 and b[6] == 0xe4e6e4: continue                      # cobertura de vaga (estac.py): passa por cima do corredor
             g = shapely.Polygon(np.array(b[5]).reshape(-1, 2))
             if not g.is_valid: continue
             h = [i for i in T.query(g, predicate="intersects") if P[i].intersection(g).buffer(-0.12).area > 0]
