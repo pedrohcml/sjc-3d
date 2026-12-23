@@ -25,6 +25,25 @@ SITIO = {k: shapely.Polygon(v) for k, v in SITIO.items()}
 def galpao(b, p): return b[0] in (0, 1) and SITIO["Jardim Oriente"].contains(p) and p.x > -1645 and p.y > 4095   # galpões de telha da antiga fábrica
 _poly = lambda r: shapely.make_valid(shapely.Polygon(np.array(r).reshape(-1, 2)))
 
+CALCADA = {}   # calçada do Vale Sul: do pátio até a parede, no nível do pátio (tools/estac.py); a árvore que o mapa-base pôs ali e a ponta das trilhas saem
+VAO = shapely.Polygon([(-1295, 1900), (-1262, 1920), (-1262, 1978), (-1280, 1978), (-1294, 1970), (-1293, 1915)])   # recorte da entrada curva
+def calcada(chunks):
+    P = next((q for c in chunks.values() for b in c["b"] if b[0] < 8 for q in [_poly(b[5])] if q.area > SHOP[1][2] and q.contains(shapely.Point(SHOP[1][1]))), None)
+    if P is None: return
+    A = P.buffer(16, join_style="mitre").union(VAO).difference(P).intersection(SITIO["Vale Sul"]); CALCADA.update(predio=P, area=A); fora = lambda a: ~shapely.intersects_xy(A.union(P), a[:, 0], a[:, 2])
+    for c in chunks.values():
+        if c.get("t"): t = np.array(c["t"], float).reshape(-1, 5); c["t"] = t[fora(t)].ravel().tolist()
+        R = []
+        for r in c.get("r", []):
+            if r[0] >= 9:                                       # trilha: fica o maior trecho de fora
+                a = np.array(r[4], float).reshape(-1, 3); m = fora(a)
+                if not m.all():
+                    g = max(np.split(np.arange(len(a)), np.nonzero(np.diff(m.astype(int)))[0] + 1), key=lambda i: m[i].sum())
+                    if m[g].sum() < 2: continue
+                    r[4] = a[g].ravel().tolist(); del r[6:]
+            R.append(r)
+        if "r" in c: c["r"] = R
+
 def antes(chunks, BLD, chave):
     """antes de estac: a garagem ocupa o lugar dela (nada de vaga, canteiro ou árvore embaixo); letreiros soltos não grudam nos shoppings."""
     sai = lambda q: q.intersection(GAR).area > 0.5 * q.area
@@ -32,7 +51,7 @@ def antes(chunks, BLD, chave):
     P = [shapely.Point(s[1]) for s in SHOP]; nome = lambda g: any(g.area > s[2] and g.contains(p) for s, p in zip(SHOP, P)); sitio = shapely.union_all(list(SITIO.values()))
     def falsa(b): g = _poly(b[5]); p = g.centroid; return b[0] in (0, 4) and sitio.contains(p) and not galpao(b, p) and not nome(g)
     for c in chunks.values(): c["b"] = [b for b in c["b"] if not falsa(b)]
-    c = GAR.centroid; chunks[chave(c.x, c.y)]["b"].append([2, 596.4, 14.9, 0, 500, np.round(np.array(GAR.exterior.coords)[:4], 2).ravel().tolist(), 0xf1eee7])
+    calcada(chunks); c = GAR.centroid; chunks[chave(c.x, c.y)]["b"].append([2, 596.4, 14.9, 0, 500, np.round(np.array(GAR.exterior.coords)[:4], 2).ravel().tolist(), 0xf1eee7])
     BLD[:] = [b for b in BLD if not (sai(shapely.make_valid(b[0])) or nome(b[0]) or b[0].area < 600 and sitio.contains(b[0].centroid))]
 
 def limpa(c):

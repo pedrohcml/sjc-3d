@@ -89,7 +89,88 @@ function tendas(P, world, x, z, ux, uz, n, m, s, hex = AZ) {
 }
 const marquise = (f, w, d, h, hex = WHT, nc = 3) => { f.b(0, h, d / 2, w, 0.45, d, hex); for (let i = 0; i < nc; i++) { const a = (i / (nc - 1) - 0.5) * (w - 1); f.b(a, 0, d - 0.4, 0.45, h, 0.45, hex); f.solido(a, 0.45, d - 0.65, d - 0.15); } };
 
+// ---------------------------------------------------------------- Vale Sul: as três entradas da Av. Andrômeda (Street View, satélite e fotos)
+const OC = 0xe3a23a, BASE = 0xe4b052, CINZA = 0xb4b8ba, VIDRO = 0x4f93c4, ESC = 0x22303a;
+function barra(P, p, q, r, hex) {                                                  // barra inclinada de p até q
+  const d = q.map((v, i) => v - p[i]), l = Math.hypot(...d), up = d.map(v => v / l), h = Math.hypot(up[0], up[2]), u = h > 0.01 ? [-up[2] / h, 0, up[0] / h] : [1, 0, 0];
+  P.box(p, u, [u[1] * up[2] - u[2] * up[1], u[2] * up[0] - u[0] * up[2], u[0] * up[1] - u[1] * up[0]], r, l, r, hex, up);
+}
+function rolo(f, a, y, d, r, l, hex, ao) {                                         // cilindro deitado em fatias: ao = eixo ao longo da fachada
+  const n = 7, e = 2 * r / n; for (let i = 0; i < n; i++) { const v = -r + (i + 0.5) * e, c = 2 * Math.sqrt(r * r - v * v); f.b(a, y + v - e / 2, d, ao ? l : c, e, ao ? c : l, hex); }
+}
+function logoVS(S, f, a, y, d, h, placa) {                                         // quadrado vinho com a flor de lapidação e o nome
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), cor = placa ? '#8b8d92' : '#ffffff';
+  if (placa) { g.fillStyle = '#f1efe9'; g.fillRect(0, 0, 512, 512); }
+  g.fillStyle = '#a81c33'; g.fillRect(126, 20, 260, 285); g.strokeStyle = '#ffffff'; g.lineWidth = 7; g.lineJoin = 'round';
+  for (const [x, t, b] of [[0, 62, 34], [-52, 82, 40], [52, 82, 40], [-92, 128, 36], [92, 128, 36]]) { g.beginPath(); g.moveTo(256, 268); g.lineTo(256 + x - b, t + 70); g.lineTo(256 + x, t); g.lineTo(256 + x + b, t + 70); g.closePath(); g.stroke(); }
+  g.fillStyle = cor; g.textAlign = 'center'; g.font = '112px Georgia, serif'; g.fillText('VALE SUL', 256, 415, 490); g.font = 'bold 50px sans-serif'; g.fillText('SHOPPING', 256, 480, 330);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(h, h), new THREE.MeshLambertMaterial({ map: t, transparent: !placa })); m.position.set(...f.at(a, y, d)); m.rotation.y = f.ry; S.add(m);
+}
+const proibido = (f, a, d) => { f.c(a, -0.2, d, 0.05, 2.9, 0xb9bdc0); f.b(a, 1.95, d + 0.06, 0.75, 1, 0.05, 0xf6f6f4); f.s('E', a, 2.55, d + 0.1, 0.55, 0.55, '#ffffff', '#c8232c'); f.b(a, 2.05, d + 0.09, 0.55, 0.16, 0.02, 0x8b8d92); };
+function locomotiva(f, a, d) {                                                     // maria-fumaça sobre trilhos, frente para -a
+  const PRETO = 0x24262b, FER = 0x55585e, LAT = 0xd9a63a, V = 0xb3262e;
+  for (let i = -12; i <= 12; i++) f.b(a + i * 0.7, 0, d, 0.25, 0.12, 2.4, 0x6b4a33); for (const e of [-0.75, 0.75]) f.b(a, 0.12, d + e, 17.4, 0.14, 0.09, FER);
+  rolo(f, a - 2.6, 2.05, d, 0.78, 6.2, PRETO, true); rolo(f, a - 6.1, 2.05, d, 0.86, 0.8, FER, true); rolo(f, a - 6.52, 2.05, d, 0.42, 0.08, V, true);   // caldeira e porta da fumaça
+  for (const e of [-4.4, -2.6, -0.8]) rolo(f, a + e, 2.05, d, 0.81, 0.12, LAT, true);
+  f.c(a - 5.4, 2.7, d, 0.24, 1, PRETO); f.c(a - 5.4, 3.6, d, 0.42, 0.35, PRETO); f.c(a - 3.5, 2.75, d, 0.34, 0.55, LAT); f.c(a - 1.6, 2.75, d, 0.4, 0.5, PRETO); f.c(a - 1.6, 3.25, d, 0.25, 0.15, LAT); f.b(a - 6.3, 2.85, d, 0.35, 0.45, 0.4, LAT);   // chaminé, domos, farol
+  f.b(a + 1.6, 1.1, d, 2.2, 1.15, 2.4, PRETO); for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) f.b(a + 1.6 + i, 2.25, d + j * 1.1, 0.16, 1.2, 0.16, PRETO); f.b(a + 1.7, 3.45, d, 2.8, 0.16, 2.8, V);   // cabine
+  f.b(a - 2, 0.95, d, 9.4, 0.18, 2.3, V); f.b(a - 6.9, 0.55, d, 0.35, 0.5, 2.3, V); for (let i = 0; i < 4; i++) f.b(a - 7.2 - i * 0.2, 0.25, d, 0.2, 0.5 - i * 0.1, 2 - i * 0.45, V);   // estribo e limpa-trilhos
+  for (const e of [-1.02, 1.02]) { for (const x of [-3.4, -1.9, -0.4]) { rolo(f, a + x, 0.86, d + e, 0.62, 0.14, V); rolo(f, a + x, 0.86, d + e * 1.08, 0.2, 0.14, LAT); } for (const x of [-6, -5.1, 1.4, 4.2, 5.2, 6.4, 7.4]) rolo(f, a + x, 0.66, d + e, 0.4, 0.14, V); f.b(a - 1.9, 0.8, d + e * 1.18, 3.4, 0.13, 0.08, FER); f.b(a - 4.6, 0.75, d + e, 1, 0.55, 0.45, PRETO); }
+  f.b(a + 5.7, 1, d, 4.6, 1.5, 2.3, PRETO); f.b(a + 5.7, 2.5, d, 4.7, 0.12, 2.4, LAT); f.b(a + 5.7, 2.5, d, 4.2, 0.3, 1.9, 0x17181b); f.solido(a, 15.4, d - 1.2, d + 1.2);   // tênder com carvão
+}
+function vsAndromeda(P, S, w, palmas) {
+  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b), palma = (x, z, h) => palmas.push(x, w.height(x, z) + 0.3, z, h);
+  { const f = F(-1430.9, 1876, -1, -0.019);                                         // frente oeste: três pavimentos creme com frisos; embaixo, a loja de vidro entre pilares ocre
+    f.b(-44.5, 11, -18, 104, 3.2, 37, CREME); f.b(-44.5, 14.2, -18, 105, 0.5, 38, WHT); for (const y of [5.4, 8.8]) f.b(-44.5, y, 0.15, 104, 0.6, 0.6, WHT);
+    f.b(0, 4.4, 0.25, 16.6, 1, 0.9, OC); for (const a of [-7.9, 0, 4.9, 7.9]) f.b(a, 0, 0.25, 0.8, 4.5, 0.9, OC); f.b(0, 0, 0.08, 15.6, 3.7, 0.2, 0x33586f); f.b(0, 3.7, 0.1, 15.6, 0.7, 0.3, 0xe9e7e0);
+    for (let i = -7; i <= 7; i++) f.b(i * 1.05, 0, 0.2, 0.08, 3.7, 0.1, ESC); portas(f, 2.4, 3.2, 2.6, 0.2); f.b(-10.2, 0, 0.12, 3.4, 5.2, 0.2, 0x7a5236); for (let i = 0; i < 12; i++) f.b(-10.2, 0.5 + i * 0.4, 0.25, 3.4, 0.14, 0.12, 0xa8764e); }   // veneziana marrom
+  { const f = F(-1407.8, 1901, 0, 1);                                               // bloco da placa: volume cego sobre colunas, a entrada fica no recuo embaixo dele
+    f.b(0, 4.4, -6.65, 30, 10.8, 20.7, CREME); f.b(0, 15.2, -6.65, 30.6, 0.45, 21.3, WHT); f.b(-2, 15.65, -9, 11, 1.4, 9, 0xcfc9ba); f.c(5, 15.6, -4, 0.12, 6, 0x9aa0a4); for (const a of [-0.5, 0.5]) f.b(5 + a, 19, -4, 0.3, 2, 0.3, 0xe4e6e6);   // antena
+    f.b(1, 0, 0.1, 27, 4.4, 0.25, ESC); f.b(1, 3.5, 0.2, 27, 0.9, 0.3, 0xd9d4c6); portas(f, 3, 9, 3.2, 0.3); for (const a of [-9, 13]) f.b(a, 0.6, 0.25, 5, 2.6, 0.1, GLASS);
+    for (const a of [-7.5, -3, 1.4, 5.8, 10.2, 14.4]) { f.b(a, -0.6, 3.1, 0.8, 5, 0.8, 0xeae4d4); f.solido(a, 0.8, 2.7, 3.5); } for (const d of [-15.5, -9.5, -3.5]) { f.b(-14.5, -0.6, d, 0.7, 5, 0.7, 0xeae4d4); f.solido(-14.5, 0.7, d - 0.35, d + 0.35); }
+    f.b(7.5, 6.4, 3.72, 7.4, 7.4, 0.12, 0xf1efe9); logoVS(S, f, 7.5, 10.1, 3.82, 7.2, true); palma(-1425.6, 1890, 4); }
+  { const f = F(-1312.5, 1898.2, 0.01, 1);                                          // locomotiva sob a cobertura branca
+    f.b(0, 4.8, 3.9, 25, 0.5, 5, WHT); f.b(0, 4.7, 6.4, 25, 0.7, 0.15, 0xdfe0e0); for (const a of [-11.8, 0, 11.8]) for (const d of [1.7, 6.1]) { f.b(a, -0.5, d, 0.3, 5.3, 0.3, WHT); f.solido(a, 0.3, d - 0.15, d + 0.15); } locomotiva(f, 0.4, 3.9); }
+  { const O = [-1285.9, 1911.4], T = [0.7, 0.714], L = 33, n = 11, C = (t, s = 8 * (t / L) * (1 - t / L)) => [O[0] + T[0] * t + 0.714 * s, O[1] + T[1] * t - 0.7 * s];   // entrada curva de vidro azul, na diagonal
+    const Y = w.height(-1284, 1922) + 0.3;
+    for (let i = 0; i < n; i++) {
+      const p = C(i * L / n), q = C((i + 1) * L / n), l = Math.hypot(q[0] - p[0], q[1] - p[1]), f = F((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, -(q[1] - p[1]) / l, (q[0] - p[0]) / l), k = Y - f.at(0, 0, 0)[1];
+      f.b(0, k - 1, -2, l, 11.4, 4, VIDRO); f.b(0, k + 10.4, -1.9, l + 0.1, 0.4, 4.3, WHT); f.b(0, k, 0.05, l, 3.9, 0.12, ESC); f.b(l / 2, k, 0.1, 0.1, 10.4, 0.14, 0x2b4a66); for (const y of [5.6, 7.2, 8.8]) f.b(0, k + y, 0.05, l, 0.08, 0.12, 0x2b4a66);
+      f.b(0, k + 4, 2.6, l * 1.16, 0.85, 5.2, WHT); f.b(0, k + 3.92, 2.6, l, 0.1, 4.6, 0xd4d5d3); f.solido(0, l, -0.2, 0.2);
+      if (i % 2) { f.c(0, k - 0.4, 4.2, 0.26, 4.4, 0xe6e7e6); f.solido(0, 0.5, 3.95, 4.45); } if (i > 2 && i < 8) portas(f, 0, l * 0.98, 3.1, k ? 0.16 : 0.15);
+      if (i === 5) { f.b(0, k + 5.2, 0.12, 3.3, 5, 0.1, VIDRO); logoVS(S, f, 0, Y + 7.65 - f.at(0, 0, 0)[1], 0.24, 4.9, false); }
+    } }
+  // portaria da fachada Riachuelo/Marisa: torre de vidro no canto, brises brancos em balanço e a marquise cinza de colunas em V
+  const g = F(-1168.5, 1955, 0, 1), y0 = g.at(0, 0, 0)[1];
+  g.b(0, 0, 0.1, 17, 4.6, 0.2, ESC); g.b(0, 4.6, 0.15, 17, 4, 0.3, VIDRO); for (let i = -4; i <= 4; i++) g.b(i * 2.1, 4.6, 0.33, 0.1, 4, 0.1, 0x2b4a66); g.b(0, 6.6, 0.33, 17, 0.1, 0.1, 0x2b4a66);
+  g.b(0, 8.6, -3.5, 17.4, 4.6, 8, CREME); g.b(0, 13.2, -3.5, 17.9, 0.4, 8.5, WHT); portas(g, 0, 13, 3.2, 0.25);
+  g.b(-0.8, 4, 5.6, 16.4, 0.5, 11, CINZA); g.b(-7.5, 4, 13.6, 9, 0.5, 6.4, CINZA); for (const [a, d] of [[-7, 10.4], [5.4, 12.4], [-11.4, 16.2]]) { g.c(a, -0.5, d, 0.3, 4.6, 0x9ea3a6); g.solido(a, 0.6, d - 0.3, d + 0.3); }
+  { const R = d => d < 10.6 ? 8.2 : 6 - (d - 10.6) * 0.86, E = d => d < 11 ? -8.4 : -8.4 - (d - 11) * 0.21;                                          // brises: viga diagonal com lâminas
+    for (let d = 1.4; d < 30; d += 2.2) g.b((R(d) + E(d)) / 2, 9.3, d, Math.max(1.6, R(d) - E(d) + 0.8), 1.15, 0.16, WHT); barra(P, g.at(6.4, 9.5, 10.2), g.at(-11.6, 9.5, 31), 0.22, 0xe4e4e0); barra(P, g.at(-8.4, 9.5, 10.8), g.at(-12.6, 9.5, 31), 0.18, 0xe4e4e0); }
+  { const D = [0.693, 0.721], f = F(-1163 + D[0] * 48, 1965 + D[1] * 48, -D[1], D[0]), X = t => t - 48;                                              // t = metros a partir da porta
+    f.b(X(48), 4, 3.1, 96, 0.45, 6.2, CINZA); f.b(X(48), 3.85, 6.25, 96, 0.75, 0.16, 0x8f9498); f.b(X(20), 0, 0.1, 40, 4, 0.2, ESC); f.b(X(72), -0.4, 0.08, 63, 4.5, 0.12, BASE); for (let t = 2; t <= 40; t += 2.4) f.b(X(t), 0, 0.24, 0.1, 4, 0.1, 0x7d8488);
+    f.b(X(21), 4.6, 0.12, 42, 3.2, 0.26, VIDRO); for (let t = 0; t <= 42; t += 3) f.b(X(t), 4.6, 0.3, 0.1, 3.2, 0.1, 0x2b4a66); f.b(X(21), 6.2, 0.3, 42, 0.1, 0.1, 0x2b4a66);
+    for (const t of [5, 12.5, 20, 27.5, 35]) { for (const s of [-1, 1]) barra(P, f.at(X(t + s * 0.2), -0.4, 5.5), f.at(X(t + s * 2.9), 4, 5.5), 0.19, 0xa9aeb1); f.solido(X(t), 0.8, 5.1, 5.9); }                                                       // colunas em V
+    for (let t = 43; t <= 95; t += 7.4) { f.b(X(t), -0.6, 5.5, 0.4, 4.7, 0.4, 0x4a4d52); f.solido(X(t), 0.4, 5.3, 5.7); } for (let t = 0; t < 96; t += 6) f.b(X(t + 3), 3.75, 3, 0.2, 0.25, 6, 0x55595e);
+    f.b(X(21), 0.95, 4.2, 34, 0.07, 0.07, 0xa9aeb1); f.b(X(21), 0.5, 4.2, 34, 0.05, 0.05, 0xa9aeb1); for (let t = 4; t <= 38; t += 2) f.b(X(t), -0.3, 4.2, 0.07, 1.3, 0.07, 0xa9aeb1);                                                              // guarda-corpo
+    for (const [t, a] of [[16, 0], [44, 0], [72, 0]]) proibido(F(-1163 + D[0] * t - D[1] * 6.9, 1965 + D[1] * t + D[0] * 6.9, D[0], D[1]), 0, 0);
+    for (let t = 8; t < 92; t += 4) for (const [d, L, h, hex, e] of [[9.3, 4.1, 0.24, 0x5b5e64, -0.18], [11.7, 0.3, 0.36, (t / 4 | 0) % 2 ? 0xf0efe9 : 0xd8bf4a, -0.18]]) {   // faixa de embarque e meio-fio, acompanhando o chão
+      const [p, q] = [t, t + 4].map(v => { const x = -1163 + D[0] * v - D[1] * d, z = 1965 + D[1] * v + D[0] * d; return [x, w.height(x, z) + 0.3 + e, z]; }), dy = (q[1] - p[1]) / 4;
+      P.box([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], [D[0], dy, D[1]], [-D[1], 0, D[0]], 2.01, h, L / 2, hex); }
+    for (let t = 46; t < 98; t += 7) { const x = -1163 + D[0] * t - D[1] * 18.3, z = 1965 + D[1] * t + D[0] * 18.3; palma(x, z, 8 + t % 3); P.box([x, w.height(x, z) - 0.2, z], [D[0], 0, D[1]], [-D[1], 0, D[0]], 3.52, 0.68, 0.9, WHT); P.box([x, w.height(x, z) - 0.15, z], [D[0], 0, D[1]], [-D[1], 0, D[0]], 3.52, 0.68, 0.75, 0x6f9a3c); } }   // palmeiras-imperiais no canteiro
+  { const f = F(-1215, 1972.2, -0.024, 1);                                          // parede das lojas à esquerda da portaria
+    f.b(-9, 0, 0.08, 81.6, 4.3, 0.12, BASE); f.b(-9, 4.3, 0.1, 81.6, 0.14, 0.2, 0xcf9a45); f.s('Barbaresco', 23, 7.3, 0.2, 6.4, 1.7, '#f4ecdb', '#1d1d20'); f.b(12.5, 5.5, 0.15, 5.4, 3.7, 0.25, 0xf3f1ec); f.s('FAST', 12.5, 7.5, 0.32, 4.4, 2.5, '#e07a95', '#ffffff');
+    f.b(2, 6.2, 0.15, 5, 2, 0.2, 0x3a3b40); f.b(-9, 6.2, 0.15, 5, 2.3, 0.2, 0xc23a2e); f.b(-20, 6.2, 0.15, 3, 2.8, 0.2, 0x3a3b40);              // letreiros ilegíveis nas fotos: só as placas
+    for (const a of [-1, 7, 15]) { const [x, , z] = f.at(a, 0, 3); f.c(a, 0, 3, 0.85, 0.95, 0xa9a59b); palma(x, z, -0.6); f.solido(a, 1.4, 2.3, 3.7); }
+    const v = F(-1179.4, 1969.4, 0.71, 0.7); v.b(0, 0, 0.04, 10.4, 4.3, 0.12, BASE); v.b(0, 4.3, 0.06, 10.4, 0.14, 0.2, 0xcf9a45); v.b(0, 0.3, 0.1, 6.4, 3.4, 0.25, 0xd9d4c8); v.b(0, 0.5, 0.25, 5.8, 3, 0.1, 0xd8487c); v.b(-1.6, 0.9, 0.32, 1.6, 2, 0.06, 0xf0a3bb); for (const a of [-1.6, 0, 1.6]) v.b(a, 0.4, 0.7, 1.1, 0.7, 0.6, 0xf4f3ef);   // vitrine
+    palma(-1184.8, 1976.4, 4.6); P.box([-1184.8, y0 - 0.3, 1976.4], [1, 0, 0], [0, 0, 1], 1.5, 0.85, 1.2, OC);
+    const m = F(-1196, 1979.2, 0.6, 0.8); m.c(0, -0.2, 0, 0.09, 2.6, 0xd4d6d6); m.b(0, 2.4, 0, 1.7, 2.7, 0.3, 0xe8eaea); m.b(0, 2.65, 0.17, 1.45, 2.2, 0.04, 0xf2c230); m.b(0, 3, 0.2, 0.6, 1.1, 0.04, 0xa5512b);                                              // painel de propaganda
+    m.c(3, -0.2, 0.6, 0.05, 2.6, 0xb9bdc0); P.box(m.at(3, 2.2, 0.66), [m.at(1, 0, 0)[0] - m.at(0, 0, 0)[0], 0, m.at(1, 0, 0)[2] - m.at(0, 0, 0)[2]], [Math.sin(m.ry), 0, Math.cos(m.ry)], 0.3, 0.6, 0.03, 0xf5c518); }
+}
+
 function valesul(P, S, w, palmas) {
+  vsAndromeda(P, S, w, palmas);
   const F = (x, z, a, b) => frente(P, S, w, x, z, a, b), A = [0.719, 0.695];      // A = sentido da Av. Cidade Jardim
   // estacionamento da Av. Cidade Jardim: fileiras de coberturas azuis e a travessia com palmeiras até a entrada
   tendas(P, w, -1083, 1823, ...A, 12, 2, 5); tendas(P, w, -1061, 1815, ...A, 10, 1, 5); tendas(P, w, -1046, 1811, ...A, 4, 1, 5); tendas(P, w, -1095, 1772, ...A, 5, 2, 5);
@@ -100,8 +181,6 @@ function valesul(P, S, w, palmas) {
     for (const [a, b] of n) { const f = F(x, z, a, b); f.s('VALE SUL SHOPPING', 0, 9.5, 1.2, 12, 1.5, '#f6f5f1', '#26262a').rotation.z = Math.PI / 2; for (const [i, j] of [[0, 1.75], [-0.6, 1.15], [0.6, 1.15], [0, 0.55]]) f.b(i, 17.1 + j - 0.3, 1.72, 0.55, 0.55, 0.06, 0xffffff); } }
   totem(P, S, w, -1100, 1694, 0.7, -0.7, 'G5'); totem(P, S, w, -1279, 2069, -0.7, 0.7, 'G2'); totem(P, S, w, -1202, 2144, -0.7, 0.7);
   // as outras entradas do prédio
-  { const f = F(-1314, 1898.2, -0.02, 1); marquise(f, 25, 4, 4, WHT, 5); portas(f, 0, 9, 3.2); f.b(0, 4.6, 0.3, 12, 4, 0.5, GLASS); f.s('VALE SUL', 0, 9.6, 0.4, 7, 1.4, '#c8232c', '#ffffff'); }
-  { const f = F(-1172, 1954.8, -0.03, 1); for (let i = 0; i < 9; i++) f.b(0, 6 - i * 0.12, 1 + i * 2, 15, 0.3, 0.35, 0xe8e4da); for (const a of [-7, 7]) { f.b(a, 5.2, 9, 0.35, 0.5, 17, 0xe8e4da); for (const d of [6, 17]) { f.b(a, 0, d, 0.5, 5.2, 0.5, LAR); f.solido(a, 0.5, d - 0.25, d + 0.25); } } portas(f, 0, 10, 3.6); f.b(0, 3.9, 0.2, 14, 4, 0.3, GLASS); }   // corredor com pergolado entre os dois blocos
   { const f = F(-1305, 1780.1, 0.02, -1); for (let i = 0; i < 8; i++) f.b(-3, 5.4, 1 + i * 2, 8.5, 0.3, 0.35, WHT); for (const a of [-7, 1]) for (const d of [4, 9, 14]) { f.b(a, 0, d, 0.4, 5.4, 0.4, WHT); f.solido(a, 0.4, d - 0.2, d + 0.2); } portas(f, -3, 7, 3.4); f.b(11, 4, 3, 18, 0.5, 6, WHT); portas(f, 11, 6, 3.2); f.b(11, 0, 5.6, 0.4, 4, 0.4, WHT); }   // norte: pergolado alto e marquise branca
   { const f = F(-1388, 1778.3, 0.02, -1); for (let i = -7; i <= 7; i++) f.b(i * 1.5, 4.4 - Math.abs(i) * 0.05, 3.2 - Math.abs(i) * 0.18, 0.3, 0.35, 6.4, 0xb98d5a); for (const a of [-9, -3, 3, 9]) { f.b(a, 0, 5.4 - Math.abs(a) * 0.1, 0.5, 4.2, 0.5, CREME); f.solido(a, 0.5, 4.2, 5.4); } portas(f, 0, 7, 3.2); }   // praça com pergolado curvo
   { const f = F(-1062, 1998.1, 0.7, 0.716); f.b(0, 0, 0.2, 10, 3.4, 0.3, 0x1f2023); f.b(0, 3.4, 0.6, 11.4, 0.7, 1.2, WHT); for (const a of [-5.4, 0, 5.4]) f.b(a, 0, 0.7, 0.6, 3.4, 1.2, a ? WHT : 0xf5c518); for (let i = -5; i <= 5; i++) f.b(i, 3.55, 1.25, 0.5, 0.4, 0.05, i % 2 ? 0x2b2c30 : 0xf5c518); }   // rampa do estacionamento subterrâneo

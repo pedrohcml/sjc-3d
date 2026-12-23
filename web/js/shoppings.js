@@ -108,6 +108,7 @@ export function frente(P, S, world, x, z, nx, nz) {
   const l = Math.hypot(nx, nz); nx /= l; nz /= l; const tx = nz, tz = -nx, y0 = world.height(x + nx * 2, z + nz * 2) + 0.3;   // tangente: direita de quem olha a fachada
   const at = (a, y, d) => [x + tx * a + nx * d, y0 + y, z + tz * a + nz * d];
   return {
+    at, ry: Math.atan2(nx, nz),
     b: (a, y, d, w, h, t, hex) => P.box(at(a, y, d), [tx, 0, tz], [nx, 0, nz], w / 2, h, t / 2, hex),
     c: (a, y, d, r, h, hex) => P.cyl(at(a, y, d), r, h, hex),
     s: (txt, a, y, d, w, h, bg, fg) => H.sign(S, txt, w, h, bg, fg, ...at(a, y, d), Math.atan2(nx, nz)),
@@ -141,15 +142,10 @@ function centervale(P, S, w) {
 }
 function valesul(P, S, w) {
   const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
-  { const f = F(-1430.5, 1858, -1, -0.022); f.b(0, 0, 0.6, 30, 10.5, 1, GLASS); for (let i = -10; i <= 10; i++) f.b(i * 1.5, 0, 1.15, 0.12, 10.5, 0.12, 0xe8edf0); for (const y of [3.4, 6.8, 10.3]) f.b(0, y, 1.15, 30, 0.2, 0.14, 0xe8edf0);
-    for (let i = -7; i <= 7; i++) f.b(i * 2, 4.2, 4.4 + Math.cos(i / 7 * 1.45) * 2.6, 2.05, 0.9, 6.6, 0xf6f5f1);                                                                  // marquise curva branca
-    for (const a of [-12, -4, 4, 12]) { f.c(a, 0, 6.4, 0.35, 4.3, 0xf6f5f1); f.solido(a, 0.7, 6.05, 6.75); } portas(f, 0, 9, 3, 1.3);
-    for (const [a, y, l] of [[0, 9.3, 0.9], [-0.8, 8.7, 0.8], [0.8, 8.7, 0.8], [0, 8.2, 1.7]]) f.b(a, y, 1.6, l, 0.7, 0.2, RED); f.s('VALE SUL', 0, 7.2, 1.72, 8, 1.5, '#5fa8d0', '#ffffff'); }
   { const f = F(-1049.3, 1883.3, 1, -1); const L = 41;                                          // frente da Av. Cidade Jardim: 3 pavimentos, base laranja, vidro no meio
     f.b(24.5, 0, 0.1, L, 15.5, 1.4, 0xf7f1e2); f.b(24.5, 15.5, 0.6, L + 1, 0.6, 1.4, 0xffffff); f.b(24.5, 10.2, 0.7, L, 0.4, 0.6, 0xffffff);
     for (let i = 0; i < 9; i++) { const a = 24.5 + (i - 4) * 4.6; if (i > 2 && i < 6) continue; f.b(a, 0, 0.9, 3.4, 5.4, 0.3, i % 2 ? 0xf0b23c : 0xe8842c); for (const y of [6.4, 11.4]) for (const d of [-0.9, 0.9]) f.b(a + d, y, 0.85, 1.15, 2, 0.12, GLASS); f.b(a + 2.3, 0, 1, 0.9, 15.5, 0.6, 0xfffaf0); }
     f.b(24.5, 0, 1, 8, 15, 0.6, 0x3f86b4); for (let i = -2; i <= 2; i++) f.b(24.5 + i * 2, 0, 1.35, 0.14, 15, 0.12, 0xe8edf0); for (const y of [4, 8, 12]) f.b(24.5, y, 1.35, 8, 0.16, 0.12, 0xe8edf0); portas(f, 24.5, 7, 3.2, 1.45); f.solido(24.5, L, 0, 1.2); }
-  { const f = F(-1410, 1901.2, -0.05, 1); f.s('VALE SUL', 0, 7, 0.2, 5, 1.6, '#c8232c', '#ffffff'); }                                                                                 // placa vinho da ponta oeste
   // claraboias do teto (satélite)
   const y = 598.9 + 12.05, sk = (x, z, a, b, h = 0.9) => P.box([x, y, z], [1, 0, 0], [0, 0, 1], a / 2, h, b / 2, 0x4c6678);
   for (const [x, z, a, b] of [[-1352, 1814, 20, 10], [-1257, 1815, 27, 8], [-1195, 1824, 26, 7], [-1360, 1884, 18, 6], [-1214, 1892, 26, 9], [-1215, 1932, 27, 9]]) sk(x, z, a, b);

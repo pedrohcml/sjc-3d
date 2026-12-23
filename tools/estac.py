@@ -1,7 +1,7 @@
 """Estacionamentos: pátio de asfalto contínuo no nível dos corredores, com vagas pintadas e canteiro nas árvores (no lugar de "ruas" com meio-fio e grama).
 Contornos e corredores do Overture; exceções vistas no satélite em estac.json. Roda sobre o mapa pronto (build.py --rapido) e pode rodar de novo."""
 import json, pathlib, numpy as np, shapely
-import lotes, terra
+import lotes, shopping, terra
 from common import to_xz
 ROOT = pathlib.Path(__file__).parent
 FLAG = 32768                                                 # registro de via dentro de pátio: sem sarjeta nem talude (markings.js)
@@ -85,6 +85,16 @@ class Cota:
         return y
 
 
+def ilhas(chunks, A):
+    """ilha de grama entre vias (remates.py) que caiu dentro de pátio pavimentado sai: ficava por cima do asfalto e das vagas"""
+    n = 0; shapely.prepare(A)
+    for ck in chunks.values():
+        g = [shapely.polygons(np.array(f[1], float).reshape(-1, 3, 3)[:, :, [0, 2]]) for f in ck.get("il", [])]
+        k = [f[0] != 24 or shapely.area(shapely.intersection(q, A)).sum() < .5 * shapely.area(q).sum() for f, q in zip(ck.get("il", []), g)]
+        if not all(k): n += len(k) - sum(k); ck["il"] = [f for f, v in zip(ck["il"], k) if v]
+    return n
+
+
 def aplica(chunks, H, meta, BLD=None):
     """H (grade de altura) é alterado no lugar; o piso e as vagas entram em cada chunk (pv/pi/pe/pb, vg)"""
     CH, C, GX, GZ = meta["ch"], meta["cell"], meta["gx0"], meta["gz0"]
@@ -152,6 +162,10 @@ def aplica(chunks, H, meta, BLD=None):
             g = abre(shapely.make_valid(g.difference(shapely.union_all(tira))), .6).simplify(.1)
             for p in partes(g):
                 if p.area > 45: lot.setdefault(tipo, []).append(p)
+    if shopping.CALCADA:                                              # calçada do Vale Sul: o que sobra entre os pátios e a parede
+        g = shopping.CALCADA["area"].difference(shapely.union_all([p for v in lot.values() for p in v] + list(shapely.buffer(LR[(cls < 8) & (fl & 1 == 0)], w[(cls < 8) & (fl & 1 == 0)] / 2 + 3.5))))
+        k = (cls == 8) & (fl & 5 == 0); g = [p for p in partes(shapely.make_valid(g.difference(shapely.union_all(shapely.buffer(LR[k], w[k] / 2 - .3, cap_style="flat"))))) if p.area > 4]
+        for p in g: lot.setdefault("calcada" if p.distance(shopping.CALCADA["predio"]) < 3 else "sem_vaga", []).append(p)   # do outro lado da via é asfalto
     todos = [(p, t) for t, v in lot.items() for p in v]; ALL = shapely.union_all([p for p, _ in todos]); shapely.prepare(ALL)
     todos = [(p, t) for t in lot for p in partes(shapely.union_all(lot[t]))]
     # ---- vias de dentro
@@ -209,14 +223,14 @@ def aplica(chunks, H, meta, BLD=None):
         for i, j, g in zip(I[k], J[k], shapely.intersection(f, bx[k])):
             D = tris.setdefault(f"{int(i * C // CH)}_{int(j * C // CH)}", ([], [], []))
             for pg in partes(g):
-                for r in getattr(shapely.constrained_delaunay_triangles(pg), "geoms", []): D[0].append(np.array(r.exterior.coords)[:3]); D[1].append(1 if t == "terra" else 0)
+                for r in getattr(shapely.constrained_delaunay_triangles(pg), "geoms", []): D[0].append(np.array(r.exterior.coords)[:3]); D[1].append({"terra": 1, "calcada": 2}.get(t, 0))
         for l in getattr(borda, "geoms", [borda]):
             c = np.array(shapely.segmentize(l, 5).coords)
             for a, b in zip(c[:-1], c[1:]):
                 m = (a + b) / 2; tris.setdefault(f"{int((m[0] - GX) // CH)}_{int((m[1] - GZ) // CH)}", ([], [], []))[2].append((*a, *b))
     # ---- terreno 0,3 m abaixo do piso, sem cobrir via nenhuma
     H0 = H.copy(); nz, nx = H.shape; T = shapely.STRtree([p for p, _ in todos]); J, I = np.meshgrid(np.arange(nz), np.arange(nx), indexing="ij"); G = shapely.points(GX + I.ravel() * C, GZ + J.ravel() * C)
-    a, _, = T.query(G, predicate="dwithin", distance=C * 1.45); a = np.unique(a); d = shapely.distance(ALL, G[a]); J, I = np.divmod(a, nx); y = cota(GX + I * C, GZ + J * C) - .3
+    a, _, = T.query(G, predicate="dwithin", distance=C * 1.45); a = np.unique(a); d = shapely.distance(ALL, G[a]); d = np.where(shapely.contains(shopping.CALCADA.get("predio", shapely.Polygon()), G[a]), 0, d); J, I = np.divmod(a, nx); y = cota(GX + I * C, GZ + J * C) - .3
     H[J, I] = np.where(d <= 0, y, H[J, I])                           # em volta, baixa() desce só o que cobriria o piso
     t = np.concatenate([np.array(t) for t, *_ in tris.values() if t]); piso = np.unique(np.concatenate([t, t.mean(1, keepdims=True), (t + np.roll(t, 1, 1)) / 2], 1).reshape(-1, 2).round(1), axis=0); piso = np.c_[piso, cota(*piso.T) - .05]   # nem o próprio piso
     k = np.unique(np.concatenate([TR.query(p, predicate="dwithin", distance=20) for p, _ in todos])); k = k[fl[k] & 1 == 0]
@@ -240,7 +254,7 @@ def aplica(chunks, H, meta, BLD=None):
             if f"{int(i)}_{int(j)}" in chunks: chunks[f"{int(i)}_{int(j)}"].setdefault("vg", []).extend(v.ravel().tolist())
     for ck in chunks.values():                                      # pé da borda da calçada acompanha o terreno que desceu
         if ck.get("swb"): v = np.array(ck["swv"], float).reshape(-1, 3); b = np.array(ck["swb"], float); n = chao(v[:, 0], v[:, 2]) - .2; m = n < b - .02; b[m] = np.round(n[m], 2); ck["swb"] = b.tolist()
-    return {"pátios": len(todos), "hectares": round(sum(p.area for p, _ in todos) / 1e4, 1), "vagas": nv, "coberturas": len(COB), "canteiros": len(PT), "árvores fora do corredor": nt, "nós do terreno": int((np.abs(H - H0) > .05).sum())}
+    return {"ilhas no pátio": ilhas(chunks, ALL), "pátios": len(todos), "hectares": round(sum(p.area for p, _ in todos) / 1e4, 1), "vagas": nv, "coberturas": len(COB), "canteiros": len(PT), "árvores fora do corredor": nt, "nós do terreno": int((np.abs(H - H0) > .05).sum())}
 
 
 if __name__ == "__main__":                                       # teste: pátio de 40 x 20 m com um corredor no meio
@@ -248,4 +262,5 @@ if __name__ == "__main__":                                       # teste: pátio
     assert len(a) == len(b) == 16 and not shapely.union_all(shapely.polygons(a)).intersects(shapely.union_all(shapely.polygons(b)))
     assert not len(fila(l, MEIO, F, [F])) and len(virtuais(F)) == 1 and abs(virtuais(F)[0].length - 40) < .01
     c = Cota([(np.array([[0, 10., 0], [40, 12., 0]]), 2, 0)], [(np.array([[0, 30., 20], [40, 30., 20]]), 4, 1)]); assert abs(c(20, 1)[0] - 11) < .01 and abs(c(20, 9)[0] - 11) < .01   # rua 19 m acima não puxa o pátio
+    k = {"a": {"il": [[24, [1, 0, 1, 5, 0, 1, 1, 0, 5], None], [24, [50, 0, 50, 55, 0, 50, 50, 0, 55], None]]}}; assert ilhas(k, F) == 1 and k["a"]["il"][0][1][0] == 50
     print("ok", FLAG)
