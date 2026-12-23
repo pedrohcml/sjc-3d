@@ -202,7 +202,7 @@ def aplica(chunks, H, meta, BLD=None):
         buracos = shapely.union_all(TP.geometries[TP.query(p, predicate="intersects")]) if len(PT) else shapely.Polygon()
         q = []
         if t == "":
-            F = p.difference(shapely.union_all([*vias.geometries[vias.query(p, predicate="intersects")], buracos.buffer(.05)])); shapely.prepare(F); oc = []
+            F = p.difference(shapely.union_all([*shopping.JARDIM, *vias.geometries[vias.query(p, predicate="intersects")], buracos.buffer(.05)])); shapely.prepare(F); oc = []
             L_ = [shapely.line_merge(shapely.union_all([LR[i] for i in ids if eh[i] == e])) for e in (True, False)]
             ln = [l for g in L_ for l in getattr(g, "geoms", [g]) if l.geom_type == "LineString" and l.length > 5]
             for l in ln + [None]:
@@ -254,7 +254,14 @@ def aplica(chunks, H, meta, BLD=None):
             if f"{int(i)}_{int(j)}" in chunks: chunks[f"{int(i)}_{int(j)}"].setdefault("vg", []).extend(v.ravel().tolist())
     for ck in chunks.values():                                      # pé da borda da calçada acompanha o terreno que desceu
         if ck.get("swb"): v = np.array(ck["swv"], float).reshape(-1, 3); b = np.array(ck["swb"], float); n = chao(v[:, 0], v[:, 2]) - .2; m = n < b - .02; b[m] = np.round(n[m], 2); ck["swb"] = b.tolist()
-    return {"ilhas no pátio": ilhas(chunks, ALL), "pátios": len(todos), "hectares": round(sum(p.area for p, _ in todos) / 1e4, 1), "vagas": nv, "coberturas": len(COB), "canteiros": len(PT), "árvores fora do corredor": nt, "nós do terreno": int((np.abs(H - H0) > .05).sum())}
+    n_il = ilhas(chunks, ALL)
+    for g in shopping.JARDIM:                                       # canteiros do Colinas: grama por cima do piso, em chapas de 4 m para acompanhar o chão
+        x0, z0, x1, z1 = g.bounds
+        for x in np.arange(x0, x1, 4):
+            for z in np.arange(z0, z1, 4):
+                t = [np.array(r.exterior.coords)[:3] for q in partes(g.intersection(shapely.box(x, z, x + 4, z + 4))) for r in shapely.constrained_delaunay_triangles(q).geoms]; k = f"{int((x - GX) // CH)}_{int((z - GZ) // CH)}"
+                if t and k in chunks: t = np.concatenate(t); chunks[k].setdefault("il", []).append([24, np.round(np.c_[t[:, 0], cota(*t.T) + .14, t[:, 1]], 2).ravel().tolist(), None])
+    return {"ilhas no pátio": n_il, "pátios": len(todos), "hectares": round(sum(p.area for p, _ in todos) / 1e4, 1), "vagas": nv, "coberturas": len(COB), "canteiros": len(PT), "árvores fora do corredor": nt, "nós do terreno": int((np.abs(H - H0) > .05).sum())}
 
 
 if __name__ == "__main__":                                       # teste: pátio de 40 x 20 m com um corredor no meio

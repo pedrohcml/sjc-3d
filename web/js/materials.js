@@ -108,7 +108,11 @@ export function buildingMaterial() {
           else if (sd < 2.5) { c = mix(c, vec3(0.94, 0.69, 0.27), 1.0 - step(H * 0.36, m.y)); c = mix(c, vec3(1.0), bx(vec2(0.0, m.y), vec2(0.0, H * 0.36), vec2(1.0, 0.16))); }
           c = mix(c, c * 0.93, 1.0 - smoothstep(0.02, 0.03 + px, abs(fract(m.x / 8.0) - 0.5) * 8.0));   // junta das placas
         } else if (tr == 6) {                                                // torre de faixas: vidro escuro e branco por andar
-          c = q.y > fh * 0.45 ? mix(vec3(0.16, 0.24, 0.33), glassC(vec2(q.x / bw * 2.0, 0.3), r), 0.35) : vec3(0.95);
+          float up = fl - floor(nf * 0.5), bd = abs(m.x / L - 0.5) * 2.0;    // embaixo faixas inteiras; depois só nas beiradas, em degraus; em cima espelho
+          vec2 v = vec2(fract(m.x / 1.25) * 2.0 - 1.0, q.y / fh * 2.0 - 1.0);
+          vec3 vd = mix(vec3(0.13, 0.22, 0.32), glassC(vec2(m.x / L * 2.0 - 1.0, m.y / H * 2.4 - 1.4), 0.3), up < 0.0 ? 0.3 : 0.42) * mix(1.0, 0.82, (1.0 - smoothstep(0.03, 0.12, px)) * step(0.93, max(abs(v.x), abs(v.y))));
+          bool fx = q.y < fh * 0.52 && fl > 1.5 && (up < 0.0 || (up < 5.0 && bd > 0.16 + 0.17 * up + 0.05 * step(0.5, r)));
+          c = fx ? vec3(0.95) * (1.0 - 0.07 * (1.0 - smoothstep(0.03, 0.12, px)) * step(0.94, abs(v.x))) : vd;
         } else if (tr == 2) {                                                // pele de vidro
           float gx = mod(m.x, 1.5) - 0.75; vec2 g = vec2(gx / 0.75, q.y / fh * 2.0 - 1.0);
           c = mix(base, glassC(g, h21(vec2(floor(m.x / 1.5), fl))), 0.75);

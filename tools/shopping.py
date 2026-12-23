@@ -1,12 +1,13 @@
 """Shoppings: acerta altura/cor/parede dos prédios (Street View e satélite) e abre espaço para a garagem do CenterVale (web/js/shoppings.js)."""
-import re, numpy as np, shapely
+import json, re, numpy as np, shapely
 from pathlib import Path
 _js = (Path(__file__).parents[1] / "web/js/shoppings.js").read_text(encoding="utf-8")
 _g = {k: float(v) for k, v in re.findall(r"\b(ox|oz|ux|uz|vx|vz|L|W): (-?[\d.]+)", _js[_js.index("const G ="):][:400])}
 _p = lambda u, v: (_g["ox"] + u * _g["ux"] + v * _g["vx"], _g["oz"] + u * _g["uz"] + v * _g["vz"])
+JARDIM = [shapely.LineString(np.array(v[1:]).reshape(-1, 2)).buffer(v[0], cap_style="round") for v in json.loads(re.search(r"const JARDIM = (\[\[.*?\]\]);", _js, re.S)[1])]   # canteiros gramados do Colinas
 GAR = shapely.Polygon([_p(0, 0), _p(_g["L"], 0), _p(_g["L"], _g["W"]), _p(0, _g["W"])])
 # ponto dentro do prédio, área mínima, tipo, altura, seed (5xx parede cega, 6xx torre de faixas, 2xx vidro), cor
-SHOP = [("CenterVale", (-150, 20), 3e4, 2, 11.5, 501, 0xe4d9c6), ("Vale Sul", (-1300, 1840), 3e4, 2, 12, 502, 0xf7f1e2), ("Colinas", (-2960, 420), 1e4, 2, 13, 503, 0xf1ece0),
+SHOP = [("CenterVale", (-150, 20), 3e4, 2, 11.5, 501, 0xe4d9c6), ("Vale Sul", (-1300, 1840), 3e4, 2, 12, 502, 0xf7f1e2), ("Colinas", (-2960, 420), 1e4, 2, 15, 503, 0xf1ece0),
         ("torre Colinas", (-2872, 571), 800, 2, 76, 600, 0xf2f2f0), ("Jardim Oriente", (-1700, 4060), 3e4, 2, 11, 504, 0xf1ece0),
         ("Shopping Centro", (-590, -1720), 2e3, 2, 13, 505, 0xe0d2b8), ("Faro", (-530, -2030), 2e3, 2, 10, 506, 0xeeeeec), ("Aquarius Open Mall", (-2180, 1581), 800, 2, 6, 200, 0x9a8c82),
         ("Esplanada", (-1900, -335), 800, 2, 6.2, 508, 0xe9e1d2), ("Madrid Open Mall", (-6200, 455), 1000, 2, 8, 200, 0x4a4e55),
@@ -14,7 +15,7 @@ SHOP = [("CenterVale", (-150, 20), 3e4, 2, 11.5, 501, 0xe4d9c6), ("Vale Sul", (-
         ("Atacadão", (-1235, 1710), 5e3, 2, 11, 510, 0x9aa0a8), ("Brescia", (-1510, 1735), 300, 2, 6, 100, 0x7a2c2c), ("Coworking Vale Sul", (-1465, 1800), 500, 2, 7, 200, 0xe9e2d2),
         ("Capital Veículos", (-1100, 2100), 900, 2, 5, 100, 0xf4f3ef), ("Tok&Stok", (-270, -150), 900, 2, 8, 511, 0xf4f2ec), ("Rede Vanguarda", (-325, -100), 900, 2, 8, 200, 0xe6e4de),
         ("casa de máquinas CenterVale", (-197, 88), 200, 2, 6, 512, 0xd9d0c0), ("caixa d'água CenterVale", (-182, 109), 150, 2, 9, 512, 0xcfcabd),
-        ("Golden Tulip", (-3018, 408), 500, 2, 28, 0, 0xe8dcc4), ("bloco redondo Colinas", (-2952, 530), 100, 2, 14, 513, 0xc9c8c4), ("Coco Bambu", (-2812, 682), 700, 2, 9, 514, 0xa9a69e), ("Vasto", (-2833, 655), 200, 2, 6, 200, 0x4a4a4c),
+        ("Golden Tulip", (-3018, 408), 500, 2, 40, 521, 0xe6d0ac), ("bloco redondo Colinas", (-2952, 530), 100, 2, 21.5, 513, 0xf1efe8), ("Coco Bambu e Vasto", (-2812, 682), 700, 2, 6, 514, 0x54403a), ("prédio branco do Colinas", (-2826, 656), 200, 2, 6.5, 522, 0xf1f0ec),
         ("Colégio ELO", (-1840, 4170), 5e3, 2, 10, 515, 0xf1ece0), ("anexo Jardim Oriente", (-1798, 4080), 800, 2, 8, 516, 0xf1ece0), ("Redfit", (-1660, 4280), 1500, 2, 8, 517, 0xc62a2c)]
 # terrenos (contorno do quarteirão menos os vizinhos): casa e edícula aqui dentro são cobertura de vaga, guarita ou quiosque que o mapa-base confundiu; quem desenha é shoppings.js
 SITIO = {"CenterVale": [(-380, -74), (-305, -149), (-255, -195), (-110, -186), (-95, -170), (61, -20), (30, 12), (-126, 178), (-357, -51)],
@@ -25,12 +26,15 @@ SITIO = {k: shapely.Polygon(v) for k, v in SITIO.items()}
 def galpao(b, p): return b[0] in (0, 1) and SITIO["Jardim Oriente"].contains(p) and p.x > -1645 and p.y > 4095   # galpões de telha da antiga fábrica
 _poly = lambda r: shapely.make_valid(shapely.Polygon(np.array(r).reshape(-1, 2)))
 
-CALCADA = {}   # calçada do Vale Sul: do pátio até a parede, no nível do pátio (tools/estac.py); a árvore que o mapa-base pôs ali e a ponta das trilhas saem
+PODIO = [(-2989, 393), (-3001, 403.4), (-3023, 426), (-3019, 434), (-2996, 411), (-2985, 422), (-2974, 412), (-2986, 400), (-2984, 398)]   # liga o Golden Tulip ao Colinas; a frente dele é a entrada do estacionamento do hotel
+SEM_ARVORE = [shapely.LineString([(-3046, 339), (-3005, 383)]).buffer(4), shapely.LineString([_p(36, 72), _p(92, 72)]).buffer(8)]   # passarela coberta do Colinas; cancelas da Rua Viena (lá são palmeiras)
+CALCADA = {}   # calçada do Vale Sul e do Colinas: do pátio até a parede, no nível do pátio (tools/estac.py); a árvore que o mapa-base pôs ali e a ponta das trilhas saem
 VAO = shapely.Polygon([(-1295, 1900), (-1262, 1920), (-1262, 1978), (-1280, 1978), (-1294, 1970), (-1293, 1915)])   # recorte da entrada curva
 def calcada(chunks):
-    P = next((q for c in chunks.values() for b in c["b"] if b[0] < 8 for q in [_poly(b[5])] if q.area > SHOP[1][2] and q.contains(shapely.Point(SHOP[1][1]))), None)
+    T = [q for c in chunks.values() for b in c["b"] if b[0] < 8 for q in [_poly(b[5])]]; P = next((q for q in T if q.area > SHOP[1][2] and q.contains(shapely.Point(SHOP[1][1]))), None)
     if P is None: return
-    A = P.buffer(16, join_style="mitre").union(VAO).difference(P).intersection(SITIO["Vale Sul"]); CALCADA.update(predio=P, area=A); fora = lambda a: ~shapely.intersects_xy(A.union(P), a[:, 0], a[:, 2])
+    A = P.buffer(16, join_style="mitre").union(VAO).difference(P).intersection(SITIO["Vale Sul"]); C = shapely.union_all([q for q in T if q.area > 90 and SITIO["Colinas"].contains(q.centroid)])
+    A = A.union(C.buffer(16, join_style="mitre").difference(C).intersection(SITIO["Colinas"])); P = P.union(C); CALCADA.update(predio=P, area=A); fora = lambda a: ~shapely.intersects_xy(shapely.union_all([A, P, *SEM_ARVORE]), a[:, 0], a[:, 2])
     for c in chunks.values():
         if c.get("t"): t = np.array(c["t"], float).reshape(-1, 5); c["t"] = t[fora(t)].ravel().tolist()
         R = []
@@ -44,10 +48,33 @@ def calcada(chunks):
             R.append(r)
         if "r" in c: c["r"] = R
 
+def nivela(chunks):
+    """vias de dentro do Colinas ao longo da Av. Maj. Miguel Naked: 0,8 m abaixo da avenida, sem degrau entre um corredor e o outro (o terreno do satélite caía até a parede)"""
+    o, u = np.array([-3019, 434.]), np.array([.704, .71]); n = np.array([-.71, .704]); pt = lambda r: np.array(r[4], float).reshape(-1, 3); dentro = lambda a: ((a[:, [0, 2]] - o) @ u, (a[:, [0, 2]] - o) @ n); rua = {}
+    for c in chunks.values():
+        for r in c.get("r", []):
+            if r[0] == 3:
+                a = pt(r); t, s = dentro(a); k = (t > -60) & (t < 260) & (s > 15) & (s < 90)
+                for i in np.nonzero(k)[0]: rua[round(t[i], 1)] = a[i, 1]
+    if len(rua) < 9: return 0
+    ts = np.array(sorted(rua)); ys = np.array([rua[t] for t in ts]); m = 0
+    for c in chunks.values():
+        for r in c.get("r", []):
+            if r[0] != 8 or r[2] & 5: continue
+            a = pt(r); t, s = dentro(a); w = np.clip((t + 35) / 20, 0, 1) * np.clip((216 - t) / 20, 0, 1) * ((s > -3) & (s < 60))
+            if not w.any(): continue
+            y = a[:, 1] + (np.interp(t, ts, ys) - .8 - a[:, 1]) * w; m = max(m, float(np.abs(y - a[:, 1]).max())); a[:, 1] = np.round(y, 2); r[4] = a.ravel().tolist()
+    return round(m, 2)
+
 def antes(chunks, BLD, chave):
     """antes de estac: a garagem ocupa o lugar dela (nada de vaga, canteiro ou árvore embaixo); letreiros soltos não grudam nos shoppings."""
     sai = lambda q: q.intersection(GAR).area > 0.5 * q.area
-    for c in chunks.values(): c["b"] = [b for b in c["b"] if not sai(_poly(b[5]))]
+    for c in chunks.values(): c["b"] = [b for b in c["b"] if not sai(_poly(b[5])) and b[4] != 520]
+    print("Colinas nivelado", nivela(chunks)); c = shapely.Polygon(PODIO).centroid; k = chave(c.x, c.y)
+    if k in chunks: chunks[k]["b"].append([2, 565, 15.3, 0, 520, np.array(PODIO, float).ravel().tolist(), 0xf1ece0])
+    for c in chunks.values():                                       # saída da Rua Viena: o mapa marcava as faixas como ponte e nasciam muretas atravessadas
+        for r in c.get("r", []):
+            if r[0] == 8 and r[2] & 1 and shapely.intersects_xy(SITIO["CenterVale"], *np.array(r[4], float).reshape(-1, 3)[[0, -1]][:, [0, 2]].T).all(): r[2] &= ~9
     P = [shapely.Point(s[1]) for s in SHOP]; nome = lambda g: any(g.area > s[2] and g.contains(p) for s, p in zip(SHOP, P)); sitio = shapely.union_all(list(SITIO.values()))
     def falsa(b): g = _poly(b[5]); p = g.centroid; return b[0] in (0, 4) and sitio.contains(p) and not galpao(b, p) and not nome(g)
     for c in chunks.values(): c["b"] = [b for b in c["b"] if not falsa(b)]
@@ -86,5 +113,5 @@ def aplica(chunks):
 
 if __name__ == "__main__":
     k = {"a": {"b": [[1, 0, 9, 0, 3, [-160, -130, -90, -70, -60, -110, -125, -170]], [1, 0, 9, 0, 3, [-400, -200, 100, -200, 100, 300, -400, 300]], [0, 0, 3, 0, 3, [-1070, 1800, -1060, 1800, -1060, 1810, -1070, 1810]], [0, 0, 3, 0, 3, [-1600, 4140, -1590, 4140, -1590, 4146, -1600, 4146]]]}}
-    antes(k, [], lambda x, z: "a"); assert len(k["a"]["b"]) == 3 and k["a"]["b"][-1][4] == 500   # casa falsa do Vale Sul sai, galpão fica
-    r = aplica(k); assert len(k["a"]["b"]) == 2 and k["a"]["b"][1][0] == 3 and k["a"]["b"][0][4] == 501 and k["a"]["b"][0][6] == 0xe4d9c6, k; print("ok", round(GAR.area))
+    antes(k, [], lambda x, z: "a"); assert len(k["a"]["b"]) == 4 and k["a"]["b"][-1][4] == 500   # casa falsa do Vale Sul sai, galpão fica
+    r = aplica(k); assert len(k["a"]["b"]) == 3 and k["a"]["b"][1][0] == 3 and k["a"]["b"][0][4] == 501 and k["a"]["b"][0][6] == 0xe4d9c6, k; print("ok", round(GAR.area))

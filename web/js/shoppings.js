@@ -5,6 +5,9 @@ import { toon } from './materials.js';
 import { parts } from './buildings.js';
 import { H } from './landmarks.js';
 
+// canteiros gramados do Colinas (satélite): [meia largura, x, z, x, z...] no eixo; tools/shopping.py lê daqui e tira as vagas
+export const JARDIM = [[2.2, -2892.5, 602, -2889, 603.5, -2881, 612, -2872, 623, -2863, 634.5], [1.9, -2881.5, 628, -2872.5, 640, -2863.5, 651],
+  [2.6, -3019.7, 440.4, -3005, 455.3], [2.4, -2973.3, 487.2, -2963.4, 497.2], [3.6, -2846.2, 643.1, -2846, 643.1]];
 // ---------------------------------------------------------------- garagem: u = comprimento (noroeste -> sudeste), v = largura (sudoeste -> Rua Viena)
 export const G = { ox: -166.3, oz: -140.6, ux: 0.7214, uz: 0.6925, vx: 0.6925, vz: -0.7214, L: 106, W: 56, F: 3.4, N: 4,
   r: { u0: 50.5, u1: 80.5, v0: 24.5, v1: 32.5 }, core: { u0: 44.7, u1: 65, v0: 24.5, v1: 40.3 } };
@@ -55,7 +58,7 @@ function garagem(scene, world) {
   const mureta = (lado, a, b) => { const e = lado === 'v0' ? [a, b, -0.1, 0.1] : lado === 'v1' ? [a, b, W - 0.1, W + 0.1] : lado === 'u0' ? [-0.1, 0.1, a, b] : [L - 0.1, L + 0.1, a, b];
     const m = [(e[0] + e[1]) / 2, (e[2] + e[3]) / 2], g = world.height(...xzG(...m)) + 0.3; box(far, ...e, g - 0.8, 1.4, BLK); box(far, ...e, g + 0.6, 0.3, YEL);
     lado[0] === 'v' ? wall(a, m[1], b, m[1]) : wall(m[0], a, m[0], b); };
-  for (const [l, a, b] of [['v0', 10.6, 31.8], ['v0', 42.4, 63.6], ['v0', 74.2, L], ['v1', 0, 31.8], ['v1', 42.4, 63.6], ['v1', 74.2, L], ['u0', 0, 22.4], ['u0', 44.8, W], ['u1', 0, W]]) mureta(l, a, b);
+  for (const [l, a, b] of [['v0', 10.6, 31.8], ['v0', 42.4, 63.6], ['v0', 74.2, L], ['v1', 0, 31.8], ['v1', 84.8, 95.4], ['v1', 106, L], ['u0', 0, 22.4], ['u0', 44.8, W], ['u1', 0, W]]) mureta(l, a, b);
 
   // miolo: paredes da rampa, escadas/elevadores e as duas coberturas escuras que aparecem no satélite
   for (const v of [r.v0, r.v1]) { box(far, r.u0, r.u1, v - 0.12, v + 0.12, y0 - 1, top - y0 + (v === r.v0 ? 4 : 3.9), WHT); wall(r.u0, v, r.u1, v); box(near, r.u0, r.u1, v - 0.14, v + 0.14, y0 - 0.1, 0.9, BLK); box(near, r.u0, r.u1, v - 0.14, v + 0.14, y0 + 0.8, 0.3, YEL); }
@@ -75,6 +78,7 @@ function garagem(scene, world) {
     const y = (u, v) => k ? Y(k) + 0.005 : world.height(...xzG(u, v)) + 0.36;
     for (let c = 12.5, i = 0; c < L - 5; c += 16, i++) {
       for (const [a, b] of [[0.6, 8.6], [15.4, 43], [49.8, 55.4]]) {
+        if (!k && a > 49 && c > 30 && c < 108) continue;                      // térreo: faixas livres até as cancelas da Rua Viena
         const n = Math.floor((b - a) / 2.5), w = (b - a) / n;
         for (let j = 0; j <= n; j++) { const v = a + j * w; for (const s of [-1, 1]) { const u0 = s < 0 ? c - 5 : c, u1 = u0 + 5; if (!noMiolo(u0, u1, v - 0.1, v + 0.1, k)) box(near, u0, u1, v - 0.06, v + 0.06, y(c, v), 0.02, PIN); } }
         for (let j = 0; j < n; j++) if (!noMiolo(c - 5, c + 5, a + j * w, a + (j + 1) * w, k)) box(near, c - 0.06, c + 0.06, a + j * w, a + (j + 1) * w, y(c, a + j * w), 0.02, PIN);
