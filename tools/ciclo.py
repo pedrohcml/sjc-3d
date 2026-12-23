@@ -6,6 +6,7 @@ uso avulso: python tools/ciclo.py --grava"""
 import json, sys, numpy as np, shapely
 from shapely.ops import substring
 from common import ROOT, RAW, to_xz, geoms
+import linhaverde
 
 LARG, PASSO, FOLGA, DT = 2.5, 1.5, .85, .4                     # folga até a guia: a fila de postes fica a 0,45 m dela
 T = np.arange(-23, 24) * DT
@@ -19,7 +20,9 @@ def fonte():
     """traçado do mapa-base (sem ponte e túnel, que já têm tabuleiro) + vias.json"""
     V = json.loads((ROOT / "tools/vias.json").read_text(encoding="utf-8")); L = []; pon = []
     xz = lambda g: shapely.transform(g, lambda a: np.column_stack(to_xz(a[:, 0], a[:, 1])))
-    for g, fl in geoms(f"select geometry, road_flags from '{RAW}/segments.parquet' where subtype='road' and class='cycleway'"):
+    L.append((linhaverde.CICLO, LARG))                         # Linha Verde: ao lado da pista medida no satélite
+    for g, fl, nome in geoms(f"select geometry, road_flags, names.primary from '{RAW}/segments.parquet' where subtype='road' and class='cycleway'"):
+        if nome == "Ciclovia Linha Verde": continue
         g = xz(g); fora = [f["between"] or [0, 1] for f in fl or [] if {"is_bridge", "is_tunnel"} & set(f["values"])]
         ini = 0.0; pon += [substring(g, a, b, normalized=True) for a, b in fora]
         for a, b in sorted(fora) + [[1, 1]]:
@@ -102,7 +105,7 @@ class Mapa:
                 if ck.get(i): tri.append(np.array(ck[v], float).reshape(-1, 3)[np.array(ck[i], int).reshape(-1, 3)])
             for f in ck.get("il", []): tri.append(np.array(f[1], float).reshape(-1, 3, 3))
         import passeio
-        W += passeio.CERCAS
+        W += passeio.CERCAS; B += linhaverde.plataformas()
         self.via, self.foot, self.kept = via, foot, kept
         self.LV = np.array([l for l, *_ in via]); self.wv = np.array([r[1] / 2 for _, r, _ in via], float); self.TV = shapely.STRtree(self.LV)
         for l, r, a in tab:                                    # tabuleiro rente ao chão ou pedacinho colado na rua não é ponte: a fita passa direto por ele
@@ -151,7 +154,7 @@ class Mapa:
         i, k = self.TT.query(P, predicate="intersects"); q = self.tri[k]; a, b, c = q[:, 0], q[:, 1], q[:, 2]
         D = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2]); D = np.where(np.abs(D) < 1e-6, 1e-6, D)
         l0 = np.clip(((b[:, 2] - c[:, 2]) * (x[i] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z[i] - c[:, 2])) / D, 0, 1); l1 = np.clip(((c[:, 2] - a[:, 2]) * (x[i] - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z[i] - c[:, 2])) / D, 0, 1 - l0)
-        yt = l0 * a[:, 1] + l1 * b[:, 1] + (1 - l0 - l1) * c[:, 1]; ok = yt < np.maximum(yp, g)[i] + 1.5        # calçada de viaduto por cima não conta
+        yt = l0 * a[:, 1] + l1 * b[:, 1] + (1 - l0 - l1) * c[:, 1]; ok = (yt < np.maximum(yp, g)[i] + 1.5) | shapely.intersects_xy(linhaverde.TABULEIRO, x[i], z[i])        # calçada de viaduto por cima não conta
         np.maximum.at(yp, i[ok], yt[ok])
         return np.where(pista, np.maximum(yp, -9e8), np.maximum(y, yp)), pista, g
 

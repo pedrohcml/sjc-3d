@@ -13,7 +13,7 @@ def _pistas(cks, ponte=False):                                           # ponte
 def torres(cks, P, T):
     """a base inteira (quadrado de 0,2 x altura, em qualquer giro) fica fora de pista, ponte e ciclovia; vai para o ponto livre mais próximo, sem entrar em prédio"""
     Q = _pistas(cks, True)[0]; C = [shapely.LineString((lambda q: (q[:, [0, 2]] + q[:, [4, 6]]) / 2)(np.array(r[2]).reshape(-1, 8))).buffer(r[0] / 2) for c in cks.values() for r in c.get("ci", []) if len(r[2]) > 8]
-    V = [*P, *Q, *C]; n = len(V); V += [shapely.make_valid(shapely.Polygon(np.array(b[5]).reshape(-1, 2))) for c in cks.values() for b in c.get("b", []) if b[0] < 8]; V = np.array(V, object); T = shapely.STRtree(V); mv = []
+    import linhaverde; V = [*P, *Q, *C, *linhaverde.fatias()]; n = len(V); V += [shapely.make_valid(shapely.Polygon(np.array(b[5]).reshape(-1, 2))) for c in cks.values() for b in c.get("b", []) if b[0] < 8]; V = np.array(V, object); T = shapely.STRtree(V); mv = []
     for c in cks.values():
         pt = c.get("pt", [])
         for i in range(0, len(pt), 5):

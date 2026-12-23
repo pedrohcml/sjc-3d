@@ -13,7 +13,7 @@ SHOP = [("CenterVale", (-150, 20), 3e4, 2, 11.5, 501, 0xe4d9c6), ("Vale Sul", (-
         ("Shopping Centro", (-590, -1720), 2e3, 2, 13, 505, 0xe0d2b8), ("Faro", (-530, -2030), 2e3, 2, 10, 506, 0xeeeeec), ("Aquarius Open Mall", (-2180, 1581), 800, 2, 6, 200, 0x9a8c82),
         ("Esplanada", (-1900, -335), 800, 2, 6.2, 508, 0xe9e1d2), ("Madrid Open Mall", (-6200, 455), 1000, 2, 8, 200, 0x4a4e55),
         # construções dentro dos terrenos
-        ("Atacadão", (-1235, 1710), 5e3, 2, 11, 510, 0x9aa0a8), ("Brescia", (-1510, 1735), 300, 2, 6, 100, 0x7a2c2c), ("Coworking Vale Sul", (-1465, 1800), 500, 2, 7, 200, 0xe9e2d2),
+        ("Atacadão", (-1235, 1710), 5e3, 2, 12, 510, 0x9aa0a8), ("Brescia", (-1510, 1735), 300, 2, 6, 100, 0x7a2c2c), ("Coworking Vale Sul", (-1465, 1800), 500, 2, 7, 200, 0xe9e2d2),
         ("Capital Veículos", (-1100, 2100), 900, 2, 5, 100, 0xf4f3ef), ("Tok&Stok", (-270, -150), 900, 2, 8, 511, 0xf4f2ec), ("Rede Vanguarda", (-325, -100), 900, 2, 8, 200, 0xe6e4de),
         ("casa de máquinas CenterVale", (-197, 88), 200, 2, 6, 512, 0xd9d0c0), ("caixa d'água CenterVale", (-182, 109), 150, 2, 9, 512, 0xcfcabd),
         ("Golden Tulip", (-3018, 408), 500, 2, 40, 521, 0xe6d0ac), ("bloco redondo Colinas", (-2952, 530), 100, 2, 21.5, 513, 0xf1efe8), ("Coco Bambu e Vasto", (-2812, 682), 700, 2, 6, 514, 0x54403a), ("prédio branco do Colinas", (-2826, 656), 200, 2, 6.5, 522, 0xf1f0ec),
@@ -37,7 +37,7 @@ def calcada(chunks):
     A = P.buffer(16, join_style="mitre").union(VAO).difference(P).intersection(SITIO["Vale Sul"]); C = shapely.union_all([q for q in T if q.area > 90 and SITIO["Colinas"].contains(q.centroid)])
     A = A.union(C.buffer(16, join_style="mitre").difference(C).intersection(SITIO["Colinas"])); P = P.union(C); CALCADA.update(predio=P, area=A); fora = lambda a: ~shapely.intersects_xy(shapely.union_all([A, P, *SEM_ARVORE]), a[:, 0], a[:, 2])
     for c in chunks.values():
-        if c.get("t"): t = np.array(c["t"], float).reshape(-1, 5); c["t"] = t[fora(t)].ravel().tolist()
+        if c.get("t"): t = np.array(c["t"], float).reshape(-1, 5); t = t[fora(t)]; c["t"] = t[~((t[:, 0] > -1311) & (t[:, 0] < -1290) & (t[:, 2] > 1676) & (t[:, 2] < 1782))].ravel().tolist()   # frente do Atacadão e Praça Jardim: sem árvores (satélite)
         R = []
         for r in c.get("r", []):
             if r[0] >= 9:                                       # trilha: fica o maior trecho de fora

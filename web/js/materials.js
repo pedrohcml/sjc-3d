@@ -227,6 +227,7 @@ export function roadMaterial(eps = '0.0015') {
         float t = max(1.0 - smoothstep(0.022, 0.022 + lw, l1), 1.0 - smoothstep(0.012, 0.012 + lf, l2));
         c = mix(c, vec3(0.88, 0.88, 0.85), t * min(1.0, 0.022 / fwidth(a) + 0.15) * 0.9);
       }
+      if (k == 33) c = vec3(0.56, 0.545, 0.5) * (0.95 + 0.1 * vnoise(ap * 0.3));   // placa de concreto da Linha Verde
       if (k == 22 || k == 27) c = vec3(0.74, 0.73, 0.7);                   // 27: tampa/cabeceira de aterro (dupla face)
       if (k == 28 && fract((vFac.x + vFac.y) / 2.4) < 0.42) c = vec3(0.92, 0.92, 0.89);   // bico entre pistas: zebrado
       if (k == 26) c = vec3(0.2, 0.42, 0.28) * (0.88 + 0.12 * step(0.5, fract(vFac.x / 0.6)));   // face do viaduto pintada de verde, nervurada (Ricci)
