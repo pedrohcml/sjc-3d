@@ -98,6 +98,12 @@ def fatias():                                                  # a pista em peda
     a, b, c = pista(); return [p for g in (a, *(g for _, g in b), c) for k in range(-4000, 400, 40) for p in partes(g.intersection(shapely.box(k, -1000, k + 40, 7000)))]
 
 
+def desfaz(c):                                                 # tira do quarteirão o piso da Linha Verde (oriente.py também usa: ele regrava o piso que vem antes)
+    if "lv0" in c:
+        a, b, d = c.pop("lv0")
+        if len(c["pv"]) >= a: c["pv"], c["pi"], c["pe"] = c["pv"][:a], c["pi"][:b], c["pe"][:d]; c["pk"] = c["pk"][:a // 3] if isinstance(c.get("pk"), list) and any(c["pk"][:a // 3]) else 0
+
+
 def aplica(chunks, H, meta):
     CH, GX, GZ = meta["ch"], meta["gx0"], meta["gz0"]; chave = lambda x, z: f"{int((x - GX) // CH)}_{int((z - GZ) // CH)}"
     chao = lambda x, z: (lambda k, w: (H.ravel()[k] * w).sum(1))(*terra.malha(None, meta, np.c_[x, z]))
@@ -105,9 +111,7 @@ def aplica(chunks, H, meta):
     P0, P1, P2 = pista(); lanes = [(F, P0)] + P1 + [(FN, P2)]; zona = shapely.union_all([F.L, FO.L, FL.L, FN.L, CICLO] + [shapely.Point(p) for _, p, *_ in EST]).buffer(45)
     perto = {k: c for k, c in chunks.items() if zona.intersects(quad(k))}
     for c in perto.values():                                   # desfaz a aplicação anterior
-        if "lv0" in c:
-            a, b, d = c.pop("lv0")
-            if len(c["pv"]) >= a: c["pv"], c["pi"], c["pe"] = c["pv"][:a], c["pi"][:b], c["pe"][:d]; c["pk"] = c["pk"][:a // 3] if isinstance(c.get("pk"), list) and any(c["pk"][:a // 3]) else 0
+        desfaz(c)
         for n in ("r", "g"):                                   # o mapa-base traz a pista oeste como rua sem nome
             if c.get(n): c[n] = [r for r in c[n] if not (r[0] == 6 and r[3] == -1 and isinstance(r[4], list) and len(r[4]) > 60 and shapely.LineString(np.array(r[4], float).reshape(-1, 3)[:, [0, 2]]).buffer(1).intersection(FO.L.buffer(8)).area > .5 * len(r[4]))]
     vias, reta = [], []

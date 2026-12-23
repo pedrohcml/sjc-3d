@@ -1,7 +1,7 @@
 """Shopping Jardim Oriente e Shibata (satélite de 2026 e fotos de fachada): massa dos prédios em blocos, calçadas, pátio de carga e jardim.
 As fachadas são desenhadas em web/js/oriente.js.  Teste: python tools/oriente.py"""
 import numpy as np, shapely
-import terra
+import linhaverde, terra
 
 # contorno, altura, seed 5xx (parede lisa), cor
 BLOCO = {
@@ -19,7 +19,7 @@ BLOCO = {
     "docas oeste": ([(-1899.5, 4143), (-1889.7, 4143), (-1888, 4200), (-1898, 4200)], 5, 548, 0xeae4d8)}
 REDFIT = shapely.Point(-1660, 4280)
 TERRENO = shapely.Polygon([(-1822, 3805), (-1822, 3880), (-1816, 4012), (-1912, 4128), (-1912, 4236), (-1862, 4240), (-1852, 4324), (-1834, 4342), (-1572, 4307), (-1572, 4092), (-1552, 4085), (-1552, 3761)])
-CARGA = shapely.Polygon([(-1803, 3905), (-1780, 3905), (-1770, 4145), (-1880, 4145), (-1880, 4234), (-1911.7, 4234), (-1911.7, 4128), (-1898.6, 4123.6), (-1829.8, 4038.2), (-1809, 4018.5), (-1803.5, 4006)])      # asfalto do pátio de caminhões
+CARGA = shapely.Polygon([(-1803, 3905), (-1780, 3905), (-1770, 4145), (-1880, 4145), (-1880, 4234), (-1911.7, 4234), (-1911.7, 4138.2), (-1910.3, 4136.5), (-1900.7, 4124.9), (-1890.7, 4114.3), (-1829.8, 4038.2), (-1809, 4018.5), (-1803.5, 4006)])      # asfalto do pátio de caminhões
 JARDIM = shapely.Polygon([(-1603, 4033), (-1575, 4031), (-1575, 4092), (-1603, 4092)])
 ILHA = shapely.LineString([(-1692, 3880), (-1674.5, 3893.5)]).buffer(6.2)                                              # canteiro do embarque, em frente à entrada
 CAMINHO = shapely.LineString([(-1690, 3891), (-1677, 3879)]).buffer(1.9)
@@ -36,6 +36,7 @@ def aplica(chunks, H, meta):
     seeds = {b[2] for b in BLOCO.values()}
     # ---- desfaz a aplicação anterior: triângulos e bordas do fim das listas
     for c in perto:
+        linhaverde.desfaz(c)
         if "jo" in c:
             a, b, d = c.pop("jo"); c["pv"], c["pi"], c["pe"] = c["pv"][:a], c["pi"][:b], c["pe"][:d]
             if isinstance(c.get("pk"), list): c["pk"] = c["pk"][:a // 3] if any(c["pk"][:a // 3]) else 0
