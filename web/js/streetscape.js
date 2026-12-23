@@ -167,7 +167,7 @@ export function pousaCiclo(ci, group) {
     const mx = s.map((_, i) => Math.max(...s.subarray(Math.max(0, i - 2), i + 3))); for (let i = 0; i < n; i++) { const v = mx.subarray(Math.max(0, i - 2), i + 3); s[i] = v.reduce((a, b) => a + b) / v.length; }   // sem ondinhas
     const o = r[2] = q.map((v, i) => i % 4 === 1 ? v + s[i >> 3] : v);
     for (let i = 0; i < o.length; i += 8) for (const j of [0, 4]) { const [x, z] = fora(o, i, j), h = topo(x, z, o[i + j + 3], o[i + j + 1] + 0.05); if (h > -Infinity) o[i + j + 3] = Math.min(h, o[i + j + 1]); }   // a lateral desce só até o asfalto ou a calçada ao lado
-    r[3] = trechos(o, (x, y, z) => { if (topo(x, z, y - 0.8, y + 0.06) === -Infinity) return 0; const a = piso % 50; return a <= 8 || a === 15 || a === 25 ? 1 : a === 20 || a === 21 || a === 9 || a === 10 ? 2 : 0; });
+    r[3] = trechos(o, (x, y, z) => { if (topo(x, z, y - 0.8, y + 0.06) === -Infinity) return 0; const a = piso % 50; return a <= 8 || a === 15 || a === 25 ? 1 : a === 20 || a === 21 || a === 9 || a === 10 ? r[3] === 1 ? 0 : 2 : 0; });
     const p = i => [o[i], o[i + 1] - 0.04, o[i + 2]];
     for (let i = 0; i + 15 < o.length; i += 8) { poe([...p(i), ...p(i + 4), ...p(i + 8)]); poe([...p(i + 4), ...p(i + 12), ...p(i + 8)]); } }   // o ramal que vem depois chega na altura desta
 }

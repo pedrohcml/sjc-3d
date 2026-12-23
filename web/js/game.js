@@ -5,6 +5,7 @@ import { NOISE, LOD } from './materials.js';
 import { addLandmarks } from './landmarks.js';
 import { addShoppings } from './shoppings.js';
 import { addTerrenos } from './terrenos.js';
+import { addComercios } from './comercios.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
 
@@ -325,7 +326,7 @@ function loop(now) {
 await world.load((s) => ui('loading').textContent = `Carregando ${s}…`);
 mapImg = world.groundTex.image;
 addLandmarks(scene, world.meta, world);
-addShoppings(scene, world); addTerrenos(scene, world);
+addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world);
 addWater(scene, world);
 const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);

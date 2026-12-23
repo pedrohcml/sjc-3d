@@ -1,7 +1,7 @@
 """Ciclovias da cidade: fita contínua, de largura única, assentada no que houver embaixo (asfalto, calçada ou grama).
 O traçado do mapa-base é emendado, desviado da pista, dos prédios e dos muros e só atravessa rua onde cruza (travessia pintada).
 Nas ruas de PINTADA o Street View mostra ciclofaixa no asfalto: ela corre na borda da pista. Não muda altura nem colisão das ruas.
-Saída por quarteirão, ck["ci"]: [largura, início em m, [xE,yE,zE,baseE, xD,yD,zD,baseD] por estação]
+Saída por quarteirão, ck["ci"]: [largura, início em m, [xE,yE,zE,baseE, xD,yD,zD,baseD] por estação, 1 se for vermelha também na calçada]
 uso avulso: python tools/ciclo.py --grava"""
 import json, sys, numpy as np, shapely
 from shapely.ops import substring
@@ -10,6 +10,7 @@ from common import ROOT, RAW, to_xz, geoms
 LARG, PASSO, FOLGA, DT = 2.5, 1.5, .85, .4                     # folga até a guia: a fila de postes fica a 0,45 m dela
 T = np.arange(-23, 24) * DT
 PINTADA = {"Avenida Manoel Borba Gato", "Estrada do Imperador", "Avenida Shishima Hifumi", "Avenida Nove de Julho", "Avenida Leonor de Almeida R. Souto"}
+VERMELHA = {"Avenida Lineu de Moura"}                         # Street View: faixa de piso vermelho colada na guia, em cima da calçada
 CARRO = lambda r: r[0] <= 8 or r[0] == 15
 _len = lambda a: np.r_[0, np.cumsum(np.hypot(*np.diff(a, axis=0).T))]
 
@@ -110,7 +111,7 @@ class Mapa:
             fora = fora or so and r[2] & 5 == 4 and l.length < 10
             if fora: r[2] |= 1 << 20; self.sai.append(l)
             else: kept.append(l); self.topos += [a[0], a[-1]]
-        N = meta["names"]; self.pint = np.array([r[3] >= 0 and N[r[3]] in PINTADA for _, r, _ in via])
+        N = meta["names"]; self.rub = np.array([r[3] >= 0 and N[r[3]] in VERMELHA for _, r, _ in via]); self.pint = np.array([r[3] >= 0 and N[r[3]] in PINTADA for _, r, _ in via])
         self.TB = shapely.STRtree([b for b in B + W])
         tri = np.concatenate(tri); v = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); tri = tri[np.hypot(v[:, 0], v[:, 2]) <= .5 * np.abs(v[:, 1])]      # calçada com mais de 50% é pano torto, não piso
         g = shapely.polygons(tri[:, :, [0, 2]]); k = shapely.intersects(perto, g); self.tri = tri[k]; self.TT = shapely.STRtree(g[k])
@@ -161,6 +162,7 @@ class Mapa:
         i, k = self.TV.query(pt, predicate="dwithin", distance=12); d = shapely.distance(pt[i], self.LV[k]) - self.wv[k]; e = d < h + FOLGA; i, k, d = i[e], k[e], d[e]
         faixa = pinta[i // K] & self.pint[k]; boa = faixa & (d < -h - .15) & (d > -h - .9)
         r = np.zeros(len(pt)); np.maximum.at(r, i, np.where(faixa, np.where(boa, 0, 4), np.where(d < h + .25, 4 + np.clip(-d, 0, 3) * .5, .8))); c += r
+        z = self.rub[k] & (d > h - .05) & (d < h + .5); z[z] = len(self.TT.query(pt[i[z]], predicate="intersects")[0]) and np.isin(np.arange(z.sum()), self.TT.query(pt[i[z]], predicate="intersects")[0]); c[np.unique(i[z])] -= 5   # na calçada, encostada na guia
         f = np.zeros(len(pt), bool); f[i[boa]] = True; c += np.where(np.repeat(pinta, K) & ~f, 3, 0)
         # rua em barranco: a defensa fica na borda de fora da calçada; a ciclovia cabe entre a guia e ela, não no talude
         i, k = self.TA.query(pt, predicate="dwithin", distance=16); s = self.A[k]; X, Z = Q[i].T; dx, dz = s[:, 3] - s[:, 0], s[:, 5] - s[:, 2]; L2 = dx * dx + dz * dz + 1e-9
@@ -267,7 +269,7 @@ def assenta(g, w, mp):
     """estações com a borda esquerda e a direita na superfície; degrau de guia vira rampa curta"""
     n = max(2, int(np.ceil(g.length / 1.0)) + 1); s = np.linspace(0, g.length, n); P = np.array([p.coords[0] for p in shapely.line_interpolate_point(g, s)]); N = normais(P); U = np.r_[np.array([-.5, -.25, 0, .25, .5]) * w, -w / 2 - .7, w / 2 + .7]
     Q = P[:, None] - N[:, None] * U[None, :, None]; y, pista, ch = (v.reshape(n, 7) for v in mp.topo(Q[:, :, 0].ravel(), Q[:, :, 1].ravel())); pe = np.minimum(y[:, 5:], y[:, [0, 4]]); y, pista = y[:, :5], pista[:, :5]
-    e, d = y[:, 0], y[:, 4]; reta = e[:, None] + (d - e)[:, None] * np.linspace(0, 1, 5); f = np.maximum(0, (y - reta).max(1)); E, D = e + f, d + f
+    e, d = y[:, 0], y[:, 4]; reta = e[:, None] + (d - e)[:, None] * np.linspace(0, 1, 5); f = np.maximum(0, (y - reta).max(1)); q = f > .06; m = y.max(1); E, D = np.where(q, m, e + f), np.where(q, m, d + f)      # meio na calçada, meio na grama: plana no nível da calçada (inclinar erguia a borda até 40 cm)
     y = np.where(pista[:, 2:3] & ~pista, np.minimum(y, np.where(pista, y, -1e9).max(1)[:, None] + .2), y)       # no meio da pista o barranco vizinho não levanta a travessia
     p = pista.sum(1) % 5 > 0; m = y.max(1); E, D = np.where(p, m, E), np.where(p, m, D); lim = .12 * w; E, D = np.maximum(E, D - lim), np.maximum(D, E - lim)       # meia guia: plana no nível de cima; encosta: caimento de até 12%
     k = min(n, 40); h = g.length / (n - 1); rua = pista.any(1); base = y.max(1)
@@ -312,7 +314,8 @@ def aplica(chunks, H, meta):
         c = (q[:, [0, 2]] + q[:, [4, 6]]) / 2; k = np.floor(((c[1:] + c[:-1]) / 2 - [GX, GZ]) / CH).astype(int); j = np.r_[0, np.nonzero(np.any(np.diff(k, axis=0), axis=1))[0] + 1, len(k)]
         for a, b in zip(j[:-1], j[1:]):
             ck = chunks.get(f"{k[a][0]}_{k[a][1]}")
-            if ck is not None: ck.setdefault("ci", []).append([w, round(float(s[a]), 1), np.round(q[a:b + 1], 2).ravel().tolist()])
+            i, v = mp.TV.query(shapely.points(c[a:b + 1]), predicate="dwithin", distance=9); rub = len(np.unique(i[mp.rub[v]])) > .5 * (b + 1 - a)
+            if ck is not None: ck.setdefault("ci", []).append([w, round(float(s[a]), 1), np.round(q[a:b + 1], 2).ravel().tolist()] + [1] * bool(rub))
     F = shapely.STRtree([g.buffer(w / 2 + .5) for g, w in R]); rel["arvores"] = 0
     for ck in chunks.values():
         if ck.get("t"):
