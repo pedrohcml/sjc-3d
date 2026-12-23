@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 import { share } from './pack.js';
 import { toon, pull } from './materials.js';
 
-const K = { white: 0, dash: 1, dashFast: 2, yellow: 3, zebra: 4, curb: 5, cont: 6, decal: 7 };
+const K = { white: 0, dash: 1, dashFast: 2, yellow: 3, zebra: 4, curb: 5, cont: 6, decal: 7, sobre: 8 };   // sobre: faixa de pedestre por cima da ciclofaixa
 const isCar = c => c <= 8 || c === 15;
 const isRamp = r => r[0] <= 4 && r[1] < 6;                     // alça: 1 faixa de 4,8 m
 const CELL = 8, key = (x, z) => (Math.floor(x / CELL) + 5000) * 20000 + Math.floor(z / CELL) + 5000;
@@ -136,7 +136,7 @@ function twin(me, over, tan, len, med) {
   return null;
 }
 
-export function buildMarkings(list, ghosts = [], med = []) {
+export function buildMarkings(list, ghosts = [], med = [], ci = []) {
   const cs = chains(list, ghosts); prepare(cs);
   const G = new Map();
   for (const c of cs) for (let i = 1; i < c.p.length; i++) {
@@ -160,6 +160,15 @@ export function buildMarkings(list, ghosts = [], med = []) {
   };
   const P = [], F = [], KD = [];
   const lights = [];
+  // ciclovia sobre as pistas: por via, [s, |cosseno| entre as duas] a cada meio metro das bordas da fita
+  const bike = new Map(), zebras = [], naVia = (x, y, z) => { const o = []; for (const [a, b, c, , , s0] of G.get(key(x, z)) || []) { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, t = ((x - a[0]) * dx + (z - a[2]) * dz) / l / l;
+    if (t * l < -0.4 || (t - 1) * l > 0.4) continue; const u = ((x - a[0]) * dz - (z - a[2]) * dx) / l; if (Math.abs(u) < c.hw && Math.abs(a[1] + (b[1] - a[1]) * t - y) < 1.5) o.push([c, s0 + t * l, u, dx / l, dz / l]); } return o; };
+  const fita = f => { for (const [, , q] of ci) for (let i = 0; i + 15 < q.length; i += 8) { const dx = q[i + 8] - q[i], dz = q[i + 10] - q[i + 2], l = Math.hypot(dx, dz) || 1, n = Math.max(1, Math.round(l / 0.5));
+    for (let k = 0; k < n; k++) f((m, v) => [0, 1, 2].map(j => (q[i + j] * (1 - v) + q[i + 4 + j] * v) * (1 - (k + m) / n) + (q[i + 8 + j] * (1 - v) + q[i + 12 + j] * v) * (k + m) / n), dx / l, dz / l); } };
+  fita((p, dx, dz) => { for (const v of [0, 1]) for (const [c, s, , tx, tz] of naVia(...p(0, v))) (bike.get(c) || bike.set(c, []).get(c)).push([s, Math.abs(dx * tx + dz * tz)]); });
+  // faixa de pedestre em [s0, s1]: metros a recuar no sentido `dir` para ficar ao lado da travessia da ciclovia, e não debaixo dela
+  const recuo = (me, z0, z1, dir) => { const S = (bike.get(me) || []).filter(([s, c]) => c < 0.5 && s > z0 - 1 && s < z1 + 1).map(b => dir > 0 ? b[0] - z0 : z1 - b[0]);
+    const r = S.length ? Math.max(...(bike.get(me).filter(([s, c]) => c < 0.5 && s > z0 - 4 && s < z1 + 4).map(b => dir > 0 ? b[0] - z0 : z1 - b[0]))) + 0.4 : 0; return r > 0 && r < 8 ? r : 0; };
   const vert = (p, a, b, k) => { P.push(p.x, p.y + 0.03, p.z); F.push(a, b); KD.push(k); };
   const quad = (a, b, c, d, fa, fb, fc, fd, k) => {                 // a,b = direita/esquerda do começo; c,d = do fim
     vert(a, ...fa, k); vert(c, ...fc, k); vert(b, ...fb, k); vert(b, ...fb, k); vert(c, ...fc, k); vert(d, ...fd, k);
@@ -181,6 +190,7 @@ export function buildMarkings(list, ghosts = [], med = []) {
       let A = null;
       for (const s of st) {
         const B = [pos(me, s, u0), pos(me, s, u1), s]; if (isBusy(s)) { lift(B[0]); lift(B[1]); }
+        if (A && kind === K.zebra && B[2] - A[2] > 0.01) { const [a, b, c, d] = [[A[0], u0, A[2]], [A[1], u1, A[2]], [B[0], u0, s], [B[1], u1, s]]; zebras.push([a, c, b], [b, c, d]); }
         if (A && B[2] - A[2] > 0.01 && pos(me, (A[2] + s) / 2, 0).own) quad(A[0], A[1], B[0], B[1], [u0, A[2]], [u1, A[2]], [u0, s], [u1, s], kind);
         A = B;
       }
@@ -246,6 +256,7 @@ export function buildMarkings(list, ghosts = [], med = []) {
           if (sig) sigAt.add(far); if (dir > 0) h0 = Math.max(0, Math.min(a, real[far])); else h1 = Math.min(len, Math.max(b, real[far])); continue; }
         const arrive = !one || dir > 0, zebra = rk >= 0 || sig && !me.ramp && !inner;
         let d = 0.8;
+        if (zebra || arrive && type === 3) { const f = d + (zebra ? zl : 4.6), ao = recuo(me, Math.min(e - dir * d, e - dir * f), Math.max(e - dir * d, e - dir * f), -dir); if (room > f + ao + 2) d += ao; }   // faixa, retenção e PARE antes da ciclovia
         if (zebra) { const z0 = e - dir * d, z1 = e - dir * (d + zl); strip(Math.min(z0, z1), Math.max(z0, z1), -hw + 0.35, hw - 0.35, K.zebra); d += zl + 1; }
         if (arrive && (zebra || !inner && (type === 3 || sig))) {
           const s0 = e - dir * d, s1 = e - dir * (d + 0.45);
@@ -261,6 +272,7 @@ export function buildMarkings(list, ghosts = [], med = []) {
     }
     real.forEach((s, k) => {                                            // meio de quadra
       if (used.has(k) || X.some(([a, b, t]) => t > 1 && s > a - 2 && s < b + 2)) return;
+      const f = recuo(me, s - zl / 2, s + zl / 2, 1), t = recuo(me, s - zl / 2, s + zl / 2, -1); s += f && (f <= t || !t) ? f : -t;
       const z0 = Math.max(0, s - zl / 2), z1 = Math.min(len, s + zl / 2);
       strip(z0, z1, -hw + 0.35, hw - 0.35, K.zebra);
       if (z0 > 3) strip(z0 - 1.45, z0 - 1, -hw + 0.35, one ? hw - 0.35 : -0.05, K.white);
@@ -293,6 +305,15 @@ export function buildMarkings(list, ghosts = [], med = []) {
       if (!me.ramp) for (const [a, b, t] of cv) if (t === 1) for (const [p, q] of minus([a, b], holes)) line(p, q, u, 0.14, K.cont);   // entrada/saída de alça: tracejado curto
     }
   }
+  // ciclovia que passa por uma faixa de pedestre, em qualquer ângulo: a faixa (listras e asfalto) fica por cima, recortada no contorno exato das duas
+  const sobre = zebras.map(t => { const [[a], [b], [c]] = t, D = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+    return { t, D, y: a.y, x0: Math.min(a.x, b.x, c.x), x1: Math.max(a.x, b.x, c.x), z0: Math.min(a.z, b.z, c.z), z1: Math.max(a.z, b.z, c.z) }; }).filter(o => Math.abs(o.D) > 1e-4);
+  if (sobre.length) fita(p => { const m = p(0.5, 0.5), R = Math.hypot(...p(0, 0).map((v, j) => v - m[j])) + 0.6;
+    for (const { t: [a, b, c], D, y, x0, x1, z0, z1 } of sobre) { if (m[0] < x0 - R || m[0] > x1 + R || m[2] < z0 - R || m[2] > z1 + R || Math.abs(m[1] - y) > 1.5) continue;
+      for (let v = 0; v < 1; v += 0.25) {
+        let g = [[0, v], [0, v + 0.25], [1, v + 0.25], [1, v]].map(q => { const [x, h, z] = p(...q), wb = ((x - a[0].x) * (c[0].z - a[0].z) - (c[0].x - a[0].x) * (z - a[0].z)) / D, wc = ((b[0].x - a[0].x) * (z - a[0].z) - (x - a[0].x) * (b[0].z - a[0].z)) / D; return [x, h, z, 1 - wb - wc, wb, wc]; });
+        for (const e of [3, 4, 5]) g = g.flatMap((q, j) => { const o = g[(j + 1) % g.length], r = q[e] >= 0 ? [q] : []; if (q[e] * o[e] < 0) { const k = q[e] / (q[e] - o[e]); r.push(q.map((n, i) => n + (o[i] - n) * k)); } return r; });
+        for (let j = 1; j + 1 < g.length; j++) for (const [x, h, z, wa, wb, wc] of [g[0], g[j], g[j + 1]]) vert({ x, y: h + 0.02, z }, a[1] * wa + b[1] * wb + c[1] * wc, a[2] * wa + b[2] * wb + c[2] * wc, K.sobre); } } });
   const out = new THREE.Group();
   if (P.length) {
     const g = new THREE.BufferGeometry();
@@ -319,7 +340,7 @@ const paintMat = share('paint', (() => {
   m.onBeforeCompile = s => {
     s.uniforms.atl = { value: map };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fac; attribute float kind; varying vec2 vF; varying float vK;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vF = fac; vK = kind;').replace('#include <project_vertex>', pull('0.0035'));
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vF = fac; vK = kind;').replace('#include <project_vertex>', pull('(kind > 7.5 ? 0.009 : 0.0035)'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vF; varying float vK; uniform sampler2D atl;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -331,6 +352,7 @@ const paintMat = share('paint', (() => {
       if (k == 4 && fract(vF.x / 0.95 + 0.25) > 0.52) discard;
       if (k == 3) c = vec3(0.98, 0.66, 0.06);
       if (k == 5) c = vec3(0.47, 0.47, 0.47);
+      if (k == 8 && fract(vF.x / 0.95 + 0.25) > 0.52) c = vec3(0.225, 0.235, 0.26);
       if (k == 7 && texture2D(atl, vF).a < 0.5) discard;
       diffuseColor.rgb = c;`);
   };

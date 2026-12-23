@@ -181,7 +181,7 @@ export function upLit(mat) {
 export const pull = eps => `#include <project_vertex>
   if (normal.y > 0.3) { float zv = mvPosition.z * (1.0 - ${eps}); gl_Position.z = (projectionMatrix[2][2] * zv + projectionMatrix[3][2]) / -zv * gl_Position.w; }`;
 
-export function roadMaterial() {
+export function roadMaterial(eps = '0.0015') {
   const m = inject(toon({ side: THREE.DoubleSide }),   // dupla face: talude/muro/aterro nunca ficam transparentes por trás
     `varying vec2 vFac; varying float vKind; varying float vW; ${HASH}`,
     `vFac = fac; vKind = kind; vW = width;`,
@@ -236,10 +236,21 @@ export function roadMaterial() {
         c = vec3(0.55, 0.2, 0.17) * (0.92 + 0.08 * h21(floor(vec2(wx, a) * 3.0)));
         if (wx < 0.12 || wx > vW - 0.12) c = vec3(0.88);
       }
+      if (k == 31) {                                                         // ciclovia cruzando a pista: vermelho no asfalto entre blocos brancos (Av. Guadalupe, R. dos Pedreiros)
+        float e = min(wx, vW - wx);
+        if (e > 0.5) c = vec3(0.62, 0.13, 0.12) * (0.94 + 0.08 * vnoise(ap * 1.5));
+        else if (e < 0.42 && fract(a) < 0.5) c = vec3(0.92, 0.92, 0.89);
+      }
+      if (k == 32) {                                                         // ciclovia na calçada: concreto entre dois filetes vermelhos (R. Ana Maria Nardo Silva, R. João Miacci)
+        c = vec3(0.6, 0.58, 0.54) * (0.92 + 0.08 * h21(floor(vec2(wx, a) / 1.25)));
+        if (fract(a / 1.25) < 0.025) c *= 0.84;
+        if (min(wx, vW - wx) < 0.2) c = vec3(0.62, 0.2, 0.17);
+      }
       diffuseColor.rgb = c;
     }`);
   // atributo extra só no shader de ruas
   const prev = m.onBeforeCompile;
-  m.onBeforeCompile = (s) => { prev(s); s.vertexShader = s.vertexShader.replace('attribute float kind;', 'attribute float kind; attribute float width;').replace('#include <project_vertex>', pull('0.0015')); };
+  m.onBeforeCompile = (s) => { prev(s); s.vertexShader = s.vertexShader.replace('attribute float kind;', 'attribute float kind; attribute float width;').replace('#include <project_vertex>', pull(eps)); };
+  if (eps !== '0.0015') { const key = m.customProgramCacheKey; m.customProgramCacheKey = () => key() + eps; }
   return upLit(m);
 }

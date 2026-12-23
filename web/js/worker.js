@@ -4,7 +4,7 @@ import { loadSignals } from './markings.js';
 import { pack } from './pack.js';
 
 const w = new World(), kept = new Map(), ready = loadSignals();         // kept: o que a pintura e os detalhes pedem depois
-for (const id of ['groundMat', 'bMat', 'rMat', 'bDepth']) w[id] = { userData: { sid: id } };
+for (const id of ['groundMat', 'bMat', 'rMat', 'cMat', 'bDepth']) w[id] = { userData: { sid: id } };
 onmessage = async ({ data: { id, op, k, i, j, init } }) => {
   if (op === 'init') { Object.assign(w, init); return; }
   if (op === 'drop') { kept.delete(k); return; }

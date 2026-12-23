@@ -1,7 +1,7 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
 import * as THREE from './three.js';
 import { buildingMaterial, roadMaterial, toon, NOISE, LOD, useLod } from './materials.js';
-import { buildStreetscape, buildSidewalks, buildParking, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
+import { buildStreetscape, buildCycleways, pousaCiclo, eixoCiclo, sobreCiclo, buildSidewalks, buildParking, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
 import { buildSigns } from './signs.js';
 import { buildBuildings, buildDetails } from './buildings.js';
 import { buildMarkings } from './markings.js';
@@ -9,6 +9,8 @@ import { share, unpack } from './pack.js';
 const HALF = 350;                        // meia diagonal do chunk (as distâncias abaixo são até o centro dele)
 const SIGN_DROP = 200;                   // folga para não montar e desmontar na divisa (atlas de texto por chunk)
 
+// neblina do chão longe e das serras: igual à da cidade até 30%, depois devagar até 70 km (com duas neblinas o chão ficava branco antes das serras verdes)
+const NEBLINA = 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, max(min(smoothstep(900.0, 8000.0, vFogDepth), 0.3), smoothstep(1500.0, 70000.0, vFogDepth) * 0.9));';
 const LOAD_R = 2400, DROP_R = 3000, GRID = 25;
 
 export class World {
@@ -46,7 +48,7 @@ export class World {
     wk.postMessage({ op: 'init', init: { meta: m, h: this.h, hasContent: this.hasContent } });
     this.W = (m.nx - 1) * m.cell; this.D = (m.nz - 1) * m.cell;
     this.groundMat = share('groundMat', toon({ map: tex }));
-    this.midMat = toon({ map: tex });
+    this.midMat = toon({ map: tex }); this.midMat.customProgramCacheKey = () => 'longe';   // neblina própria: sem a chave o three reusa o programa do chão de perto
     // recorte do terreno dentro das valas desenhadas à parte (water.js, AGUA.can): segmentos xz + meia largura
     this.cut = { cutSeg: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, cutA: { value: new THREE.Vector4() }, cutB: { value: new THREE.Vector4() },
                  cutN: { value: 0 }, cutW: { value: Array(64).fill(0) }, fosA: { value: new THREE.Vector4() }, fosB: { value: new THREE.Vector2() } };
@@ -68,10 +70,12 @@ export class World {
     if (vFogDepth < 110.0) { float nr = 1.0 - smoothstep(25.0, 110.0, vFogDepth); vec2 tc = vCutXZ / 1.3, ti = floor(tc), tf = fract(tc) - 0.5 - (vec2(h21(ti), h21(ti + 5.0)) - 0.5) * 0.5;
     if (h21(ti + 11.0) > 0.45) g *= 1.0 + nr * 0.17 * gr * (1.0 - smoothstep(0.10, 0.16, abs(tf.x) + abs(tf.y + tf.x * tf.x * 3.0) * 0.8)); }
     diffuseColor.rgb = g; }`);
+      if (mt === this.midMat) sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', NEBLINA);
     };
     this.bMat = share('bMat', buildingMaterial());
     this.rMat = share('rMat', roadMaterial());
     this.rMat.shadowSide = THREE.BackSide;
+    this.cMat = share('cMat', roadMaterial('0.006'));                    // ciclovia: por cima do asfalto e da pintura das ruas
     // sombra das pontes sem gradil/defensa (23) e sem talude (24): peça fina ou colada no chão fazia escadinha na encosta
     this.bDepth = share('bDepth', new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }));
     this.bDepth.onBeforeCompile = sh => {
@@ -239,7 +243,7 @@ export class World {
   }
 
   // ---------------------------------------------------------------- montagem (roda no worker)
-  marks({ r, g, med }) { return buildMarkings(r, g, med); }
+  marks({ r, g, med, ci }) { return buildMarkings(r, g, med, ci); }
   details({ b }) { return buildDetails(b); }
 
   async build(k, i, j) {
@@ -258,7 +262,7 @@ export class World {
     let lost = null;
     if (data.r.length) {
       const mesh = new THREE.Mesh(buildRoads(data.r, bridges, surf, (x, z) => this.height(x, z), (x, z) => { const m = this.meta, fx = (x - m.gx0) / m.ch, fz = (z - m.gz0) / m.ch; return Math.min(Math.abs(fx - Math.round(fx)), Math.abs(fz - Math.round(fz))) * m.ch < 0.5; }, data.g, data.il), this.rMat);
-      mesh.receiveShadow = true; lost = mesh.geometry.userData.lost;
+      mesh.receiveShadow = true; lost = mesh.geometry.userData.lost; lost.ciclo = sobreCiclo(data.ci, 0.2);
       group.add(mesh);
       const br = data.r.filter(r => r[2] & 773 || r[6]);                      // 1 ponte, 4 erguida, 256/512 defensa (vias.json)
       const wl = [];
@@ -271,18 +275,19 @@ export class World {
         addSurf(surf, [...m0, ...m1, Math.hypot(f[i + 3] - f[i], f[i + 5] - f[i + 2]) / 2 + 0.3, 1]);
       }
     }
-    const st = buildStreetscape(data.r, (x, z) => this.height(x, z) + 0.45, data.bm || [], data.g || [], lost);
+    const st = buildStreetscape(data.r, (x, z) => this.height(x, z) + 0.45, data.bm || [], data.g || [], lost, data.ci);
     if (data.swv) { const sw = new THREE.Mesh(buildSidewalks(data.swi.flatMap(i => [data.swv[i * 3], data.swv[i * 3 + 1], data.swv[i * 3 + 2]]), data.swe || [], data.swv, data.swb || []), this.rMat); sw.receiveShadow = true; group.add(sw); }
     if (data.lv) { const v = data.lv, lt = new THREE.Mesh(buildSidewalks(data.li.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.le, v, data.lb, 29), this.rMat); lt.receiveShadow = true; group.add(lt); }   // piso dos comércios e postos
     if (data.mv) { const v = data.mv, me = new THREE.Mesh(buildSidewalks(data.mi.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.me, v, data.mb), this.rMat); me.receiveShadow = true; group.add(me); }   // calçada junto às cercas dos shoppings
     for (const [v, ix] of [[data.pv, data.pi], [data.mv, data.mi]]) for (let i = 0; ix && i < ix.length; i += 3) addPiso(surf, [0, 1, 2].flatMap(k => v.slice(ix[i + k] * 3, ix[i + k] * 3 + 3)));
     for (let i = 0, v = data.vg || []; i < v.length; i += 12) { addPiso(surf, v.slice(i, i + 9)); addPiso(surf, [...v.slice(i, i + 3), ...v.slice(i + 6, i + 12)]); }   // vagas
     if (data.pi || data.vg) { const pk = new THREE.Mesh(buildParking(data), this.rMat); pk.receiveShadow = true; group.add(pk); }   // estacionamentos
+    if (data.ci) { pousaCiclo(data.ci, group); const cy = new THREE.Mesh(buildCycleways(data.ci), this.cMat); cy.receiveShadow = true; group.add(cy); }
     group.add(st);
     if (data.pt || data.pw) group.add(buildPower(data.pt || [], data.pw || []));
     const t = data.t || [];
     if (t.length) group.add(buildTrees(t));
-    return { group, grid, hgrid, surf, mini: data.r, bl: data.b.length > 0, sg: data.sg?.length ? data.sg : null, signs: null, keep: { r: data.r, g: data.g || [], med: medians(data), b: data.b } };
+    return { group, grid, hgrid, surf, mini: data.r.concat(eixoCiclo(data.ci)), bl: data.b.length > 0, sg: data.sg?.length ? data.sg : null, signs: null, keep: { ci: data.ci, r: data.r, g: data.g || [], med: medians(data), b: data.b } };
   }
 
   terrainMesh(i, j) {
@@ -337,8 +342,7 @@ export class World {
     g.computeVertexNormals();
     const mat = toon({ vertexColors: true });
     mat.onBeforeCompile = (s) => {   // neblina própria, bem mais longa: serras visíveis no horizonte
-      s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>',
-        'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(1500.0, 70000.0, vFogDepth) * 0.9);');
+      s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', NEBLINA);
     };
     this.scene.add(new THREE.Mesh(g, mat));
   }
@@ -630,7 +634,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
   // ponta que continua noutro registro: as duas usam a mesma normal de junta (na ponte não há chão para tapar a cunha entre elas)
   const EN = new Map(), enk = (x, z) => Math.round(x) + ',' + Math.round(z);
   for (const r of [...list, ...ghosts]) { const q = r[4], n = q.length; if (n < 6 || r[0] === RAIL) continue;
-    for (const [k, k2] of [[0, 3], [n - 3, n - 6]]) { const key = enk(q[k], q[k + 2]); (EN.get(key) || EN.set(key, []).get(key)).push([r, q[k], q[k + 1], q[k + 2], q[k2], q[k2 + 2]]); } }
+    for (const [k, k2] of [[0, 3], [n - 3, n - 6]]) { const key = enk(q[k], q[k + 2]); (EN.get(key) || EN.set(key, []).get(key)).push([r, q[k], q[k + 1], q[k + 2], q[k2], q[k2 + 2], q[k2 + 1]]); } }
   const cont = (q, k, k2) => {                                        // vizinho mais reto na ponta k (k2 = ponto anterior a ela)
     const x = q[k], z = q[k + 2], ux = x - q[k2], uz = z - q[k2 + 2], ul = Math.hypot(ux, uz) || 1; let best = null, bc = 0.5;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [r, ex, ey, ez, vx, vz] of EN.get((Math.round(x) + a) + ',' + (Math.round(z) + b)) || []) {
@@ -641,7 +645,8 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
   if (hgt) for (const L of EN.values()) { if (L.length !== 2) continue;
     const [[r, x, y, z, ax, az], [s, , , , bx, bz]] = L; if (r[0] > 8 && r[0] !== 15 || s[0] > 8 && s[0] !== 15 || (r[2] | s[2]) & 1) continue;
     const c = ((ax - x) * (bx - x) + (az - z) * (bz - z)) / ((Math.hypot(ax - x, az - z) * Math.hypot(bx - x, bz - z)) || 1); if (c < -0.985 || c > 0.3) continue;
-    const R = Math.min(r[1], s[1]) / 2, p = a => [x + Math.cos(a) * R, y - 0.02, z + Math.sin(a) * R];
+    const R = Math.min(r[1], s[1]) / 2, ga = (L[0][6] - y) / (Math.hypot(ax - x, az - z) || 1), gb = (L[1][6] - y) / (Math.hypot(bx - x, bz - z) || 1), ua = Math.atan2(az - z, ax - x), ub = Math.atan2(bz - z, bx - x),
+      p = a => { const da = Math.cos(a - ua), db = Math.cos(a - ub); return [x + Math.cos(a) * R, y - 0.02 + R * (da > db ? da * ga : db * gb), z + Math.sin(a) * R]; };   // acompanha a ladeira das duas ruas
     for (let q = 0; q < 16; q++) tri([x, y - 0.02, z], p(q * Math.PI / 8), p((q + 1) * Math.PI / 8), 25); }
   for (const [cls, w, flags, , xyz, sm, tal] of list) {
     RI++;

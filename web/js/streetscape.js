@@ -53,9 +53,9 @@ const fadeLine = (color, opacity, a, b) => {
 };
 const wireMat = share('wireMat', fadeLine(0x3a3a3a, 0.45, 60, 260));
 
-export function buildStreetscape(list, ground, bm = [], ghosts = [], lost = null) {
+export function buildStreetscape(list, ground, bm = [], ghosts = [], lost = null, ci = []) {
   const slab = (x, y, z) => bm.some(f => { for (let k = 0; k + 5 < f.length; k += 6) if (Math.abs(f[k + 1] - y) < 2 && Math.hypot((f[k] + f[k + 3]) / 2 - x, (f[k + 2] + f[k + 5]) / 2 - z) < Math.hypot(f[k] - f[k + 3], f[k + 2] - f[k + 5]) / 2 + 2.5) return true; return false; });
-  const onOther = roadIndex(ghosts.length ? list.concat(ghosts) : list), noPiso = (x, y, z) => lost?.goreAt?.([x, y, z]);   // piso de bico ou de ilha: nem poste nem árvore
+  const onOther = roadIndex(ghosts.length ? list.concat(ghosts) : list), naCiclo = sobreCiclo(ci), noPiso = (x, y, z) => lost?.goreAt?.([x, y, z]) || naCiclo(x, z);   // piso de bico ou de ilha e ciclovia: nem poste nem árvore
   const poles = [], wires = [], trees = [], palms = [];
   list.forEach(([cls, w, flags, , xyz], id) => {
     const sw = SIDEWALK[cls];
@@ -80,7 +80,7 @@ export function buildStreetscape(list, ground, bm = [], ghosts = [], lost = null
         ok.push(!med && !onOther(mx, mz, id, 0.6));
         if (med && i % 3 === 1) {
           const tx2 = x + px * (hw + 3.5), tz2 = z + pz * (hw + 3.5);
-          if (!onOther(tx2, tz2, id, 1.5)) trees.push(tx2, ground(tx2, tz2), tz2, 9 + 7 * rnd(tx2, tz2, 5));
+          if (!onOther(tx2, tz2, id, 1.5) && !naCiclo(tx2, tz2)) trees.push(tx2, ground(tx2, tz2), tz2, 9 + 7 * rnd(tx2, tz2, 5));
           continue;
         }
         // árvores de calçada na borda externa; postes a cada ~34 m num dos lados
@@ -137,16 +137,102 @@ export const PALM_CROWN = THREE.mergeGeometries(leaves);
 export const PALM_TRUNK = new THREE.CylinderGeometry(0.16, 0.22, 1, 6, 1, true).translate(0, 0.5, 0);
 PALM_CROWN.userData.own = PALM_TRUNK.userData.own = false;
 
+// ---------------------------------------------------------------- ciclovias (tools/ciclo.py): [largura, metro inicial, estações de 8: borda esq. x y z base, borda dir. x y z base]
+// fita vermelha por cima do que houver embaixo; a lateral só aparece onde ela fica acima do chão (laje na grama)
+// assenta a fita no que o quarteirão desenha de fato (asfalto de estacionamento, bico de grama entre ruas, calçada, trilho): sobe o que ficou por baixo; mais de 0,65 m é mureta, não piso
+export function pousaCiclo(ci, group) {
+  const G = new Map(), k = (x, z) => Math.floor(x / 4) * 65536 + Math.floor(z / 4);
+  const fora = (q, i, j) => { const x = q[i + j] - q[i + 4 - j], z = q[i + j + 2] - q[i + 6 - j], l = Math.hypot(x, z) || 1; return [q[i + j] + x / l * 0.7, q[i + j + 2] + z / l * 0.7]; };   // pé da rampinha, 0,7 m para fora da borda
+  let piso = 0;                                                                                            // tipo do piso achado pelo último topo()
+  const poe = (t, kd = 11, M = G) => { const d = (t[5] - t[8]) * (t[0] - t[6]) + (t[6] - t[3]) * (t[2] - t[8]); if (Math.abs(d) < 1e-3) return;      // em pé: não é piso
+    for (let x = Math.floor(Math.min(t[0], t[3], t[6]) / 4); x <= Math.floor(Math.max(t[0], t[3], t[6]) / 4); x++) for (let z = Math.floor(Math.min(t[2], t[5], t[8]) / 4); z <= Math.floor(Math.max(t[2], t[5], t[8]) / 4); z++) M.get(x * 65536 + z)?.push([t, d, kd]); };
+  const topo = (x, z, y0, y1, M = G) => { let h = -Infinity;                                                     // piso mais alto entre as cotas y0 e y1
+    for (const [t, d, kd] of M.get(k(x, z)) || []) { const a = ((t[5] - t[8]) * (x - t[6]) + (t[6] - t[3]) * (z - t[8])) / d, b = ((t[8] - t[2]) * (x - t[6]) + (t[0] - t[6]) * (z - t[8])) / d, c = 1 - a - b;
+      if (a >= 0 && b >= 0 && c >= 0) { const y = a * t[1] + b * t[4] + c * t[7]; if (y > y0 && y < y1 && y > h) { h = y; piso = kd; } } }
+    return h; };
+  for (const [, , q] of ci) for (let i = 0; i < q.length; i += 8) for (const j of [0, 4]) for (const [x, z] of [[q[i + j], q[i + j + 2]], fora(q, i, j)]) G.set(k(x, z), []);
+  const FT = new Map([...G.keys()].map(c => [c, []]));                                                    // a própria fita
+  for (const [, , q] of ci) for (let i = 0; i + 15 < q.length; i += 8) { const p = j => [q[i + j], q[i + j + 1], q[i + j + 2]]; poe([...p(0), ...p(4), ...p(8)], 11, FT); poe([...p(4), ...p(12), ...p(8)], 11, FT); }
+  for (const o of group.children) { const A = o.geometry?.attributes; if (!A?.kind || !A.width) continue;
+    if (A.kind.array[0] === 21) for (let v = 0, P = A.position.array; v < P.length; v += 3) if (FT.get(k(P[v], P[v + 2]))?.length) {   // canto de calçada empinada no meio da fita: desce para baixo dela
+      const h = topo(P[v], P[v + 2], P[v + 1] - 2.5, P[v + 1] - 0.25, FT); if (h > -Infinity) P[v + 1] = h - 0.04; }
+    const P = A.position.array, I = o.geometry.index?.array, n = I ? I.length : A.position.count;
+    for (let i = 0; i < n; i += 3) poe([0, 1, 2].flatMap(j => { const v = (I ? I[i + j] : i + j) * 3; return [P[v], P[v + 1], P[v + 2]]; }), A.kind.array[I ? I[i] : i]); }
+  for (const r of ci) { const q = r[2], n = q.length / 8, s = new Float32Array(n);
+    for (let i = 0; i < n; i++) for (const m of i + 1 < n ? [0, 0.33, 0.67] : [0]) for (let f = 0; f <= 1; f += 0.125) {
+      const [x, y, z] = [0, 1, 2].map(j => { const e = h => q[h + j] + (q[h + 4 + j] - q[h + j]) * f; return e(i * 8) * (1 - m) + (m && e(i * 8 + 8) * m); });
+      const h = topo(x, z, y - 0.025, y + 0.625) + 0.025 - y; if (h > 0) { s[i] = Math.max(s[i], h); if (m) s[i + 1] = Math.max(s[i + 1], h); } }     // mais de 0,65 m é mureta, não piso
+    for (let i = 1; i < n; i++) s[i] = Math.max(s[i], s[i - 1] - 0.25);                                     // rampa de 25% até o trecho erguido
+    for (let i = n - 2; i >= 0; i--) s[i] = Math.max(s[i], s[i + 1] - 0.25);
+    const mx = s.map((_, i) => Math.max(...s.subarray(Math.max(0, i - 2), i + 3))); for (let i = 0; i < n; i++) { const v = mx.subarray(Math.max(0, i - 2), i + 3); s[i] = v.reduce((a, b) => a + b) / v.length; }   // sem ondinhas
+    const o = r[2] = q.map((v, i) => i % 4 === 1 ? v + s[i >> 3] : v);
+    for (let i = 0; i < o.length; i += 8) for (const j of [0, 4]) { const [x, z] = fora(o, i, j), h = topo(x, z, o[i + j + 3], o[i + j + 1] + 0.05); if (h > -Infinity) o[i + j + 3] = Math.min(h, o[i + j + 1]); }   // a lateral desce só até o asfalto ou a calçada ao lado
+    r[3] = trechos(o, (x, y, z) => { if (topo(x, z, y - 0.8, y + 0.06) === -Infinity) return 0; const a = piso % 50; return a <= 8 || a === 15 || a === 25 ? 1 : a === 20 || a === 21 || a === 9 || a === 10 ? 2 : 0; });
+    const p = i => [o[i], o[i + 1] - 0.04, o[i + 2]];
+    for (let i = 0; i + 15 < o.length; i += 8) { poe([...p(i), ...p(i + 4), ...p(i + 8)]); poe([...p(i + 4), ...p(i + 12), ...p(i + 8)]); } }   // o ramal que vem depois chega na altura desta
+}
+// por onde a fita passa: 0 leito próprio (vermelho inteiro), 1 travessia de pista, 2 calçada. Devolve [tipo, começo esq., começo dir., fim esq., fim dir.], em estações
+function trechos(q, tipo) {
+  const n = q.length / 8 - 1, at = (t, f) => { const i = Math.min(n - 1, Math.floor(t)) * 8, m = t - i / 8; return [0, 1, 2].map(j => (q[i + j] * (1 - f) + q[i + 4 + j] * f) * (1 - m) + (q[i + 8 + j] * (1 - f) + q[i + 12 + j] * f) * m); };
+  if (n < 1) return [];
+  const T = [0], M = [0];                                                                                 // amostras a cada ~0,4 m: estação e metro
+  for (let i = 0; i < n; i++) { const a = at(i, 0.5), b = at(i + 1, 0.5), l = Math.hypot(a[0] - b[0], a[2] - b[2]), c = Math.max(1, Math.round(l / 0.4)), m0 = M[M.length - 1]; for (let j = 1; j <= c; j++) { T.push(i + j / c); M.push(m0 + l * j / c); } }
+  const linha = f => { const R = [];                                                                      // [tipo, 1ª amostra]
+    T.forEach((t, i) => { const v = tipo(...at(t, f)); if (!R.length || R[R.length - 1][0] !== v) R.push([v, i]); });
+    for (let i = 0; i < R.length && R.length > 1;) { const fim = i + 1 < R.length ? M[R[i + 1][1]] : M[M.length - 1];
+      if (fim - M[R[i][1]] >= 1.2) { i++; continue; }                                                     // retalho: some no vizinho
+      if (i) R.splice(i, 1); else { R[1][1] = 0; R.shift(); }
+      if (i && i < R.length && R[i][0] === R[i - 1][0]) R.splice(i, 1);
+      i = Math.max(0, i - 1); }
+    for (let i = 1; i + 1 < R.length;) if (R[i][0] === 0 && R[i - 1][0] === 2 && R[i + 1][0] === 2 && M[R[i + 1][1]] - M[R[i][1]] < 12) R.splice(i, 2); else i++;   // vão curto na calçada: continua calçada
+    return R; };
+  const c = linha(0.5), l = linha(0.08), r = linha(0.92), par = l.length === c.length && r.length === c.length && c.every((v, i) => l[i][0] === v[0] && r[i][0] === v[0] && Math.abs(M[l[i][1]] - M[r[i][1]]) < 5), [L, D] = par ? [l, r] : [c, c];
+  return c.map(([v], i) => { const e = R => i + 1 < R.length ? T[R[i + 1][1]] : n, m = R => M[i + 1 < R.length ? R[i + 1][1] : M.length - 1] - M[R[i][1]];
+    return [v === 1 && m(c) > 40 ? 0 : v, T[L[i][1]], T[D[i][1]], e(L), e(D)]; });                       // mais de 40 m na pista é ciclofaixa, não travessia
+}
+export function buildCycleways(ci) {
+  const P = [], N = [], F = [], K = [], W = [];
+  for (const [w, s0, q, tr] of ci) for (let i = 0, s = s0; i + 15 < q.length; i += 8) {
+    const A = q.slice(i, i + 4), B = q.slice(i + 4, i + 8), C = q.slice(i + 8, i + 12), D = q.slice(i + 12, i + 16), t = s + Math.hypot(A[0] + B[0] - C[0] - D[0], A[2] + B[2] - C[2] - D[2]) / 2;
+    const put = (v, k, n) => { for (const [p, u, l] of v) { P.push(p[0], p[1], p[2]); N.push(...n); F.push(...(k === 24 ? [p[0], p[2]] : [u, l])); K.push(k); W.push(w); } };
+    const mix = (p, o, m) => m === 0 ? p : m === 1 ? o : p.map((v, j) => v + (o[j] - v) * m), corta = v => Math.max(0, Math.min(1, v - i / 8));
+    for (const [tp, l0, r0, l1, r1] of tr || [[0, 0, 0, 1e9, 1e9]]) {
+      const la = corta(l0), lb = corta(l1), ra = corta(r0), rb = corta(r1), e = i / 8; if (Math.max(l1, r1) <= e || Math.min(l0, r0) >= e + 1) continue;
+      let g = [[0, 0], [1, 0], [1, 1], [0, 1]];                                                             // célula [través, ao longo] recortada pelas retas de começo e fim do trecho: borda oblíqua sem serrilhado
+      for (const [x, y, sg] of [[l0 - e, r0 - e, 1], [l1 - e, r1 - e, -1]]) { const dist = v => (v[1] - x - (y - x) * v[0]) * sg;
+        g = g.flatMap((v, j) => { const o = g[(j + 1) % g.length], dv = dist(v), dO = dist(o), r = dv >= 0 ? [v] : []; if (dv * dO < 0) { const m = dv / (dv - dO); r.push([v[0] + (o[0] - v[0]) * m, v[1] + (o[1] - v[1]) * m]); } return r; }); }
+      if (g.length < 3) continue;
+      const a = mix(A, C, la), c = mix(A, C, lb), b = mix(B, D, ra), d = mix(B, D, rb), G = g.map(([u, v]) => [mix(mix(A, C, v), mix(B, D, v), u), u, s + (t - s) * v]);
+      for (let j = 1; j + 1 < G.length; j++) put([G[0], G[j], G[j + 1]], [11, 31, 32][tp], [0, 1, 0]);
+      for (const [p, o, g] of [[a, c, 1], [b, d, -1]]) {
+        const h0 = p[3], h1 = o[3], l = Math.hypot(o[0] - p[0], o[2] - p[2]); if (l < 1e-3 || p[1] - h0 < 0.06 && o[1] - h1 < 0.06) continue;
+        const nx = (o[2] - p[2]) / l * g, nz = -(o[0] - p[0]) / l * g, larga = tp !== 1 && Math.max(p[1] - h0, o[1] - h1) > 0.3, f = larga ? 0.7 : 0,   // desnível maior: rampinha de grama de 0,7 m (na travessia, face de asfalto em pé)
+          p1 = [p[0] + nx * f, h0 - 0.1, p[2] + nz * f], o1 = [o[0] + nx * f, h1 - 0.1, o[2] + nz * f], v = [[p, 0, 0], [p1, 0, 0], [o, 0, 0], [o, 0, 0], [p1, 0, 0], [o1, 0, 0]];
+        put(g > 0 ? v : [0, 2, 1, 3, 5, 4].map(j => v[j]), tp === 1 ? 25 : larga ? 24 : 22, larga ? [nx * 0.5, 0.85, nz * 0.5] : [nx, 0, nz]); } }
+    s = t; }
+  const g = new THREE.BufferGeometry();
+  for (const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['fac', F, 2], ['kind', K, 1], ['width', W, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
+  return g;
+}
+// eixo das ciclovias como registro de via [11, largura, 0, -1, xyz] (minimapa) e teste "está sobre a ciclovia?" (postes e árvores)
+export const eixoCiclo = (ci = []) => ci.map(([w, , q]) => { const o = []; for (let i = 0; i < q.length; i += 8) o.push((q[i] + q[i + 4]) / 2, (q[i + 1] + q[i + 5]) / 2, (q[i + 2] + q[i + 6]) / 2); return [11, w, 0, -1, o]; });
+export function sobreCiclo(ci, folga = 0.4) {
+  const g = new Map(), k = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4);
+  for (const [, w, , , o] of eixoCiclo(ci)) for (let i = 0; i < o.length; i += 3) { const c = k(o[i], o[i + 2]); (g.get(c) || g.set(c, []).get(c)).push([o[i], o[i + 2], w / 2 + folga, o[i + 1]]); }
+  return (x, z, y) => { for (let a = -4; a <= 4; a += 4) for (let b = -4; b <= 4; b += 4) for (const [u, v, r, h] of g.get(k(x + a, z + b)) || []) if (Math.hypot(u - x, v - z) < r && (y === undefined || Math.abs(h - y) < 1)) return true;   // com cota: só no mesmo nível
+    return false; };
+}
+
 // calçadas prontas do build: área contínua (tri: x,y,z) + contorno vertical (x0,z0,ytopo0,ybase0,x1,z1,ytopo1,ybase1)
 export function buildSidewalks(sw, swe, swv, swb, piso = 21) {
-  const P = [], N = [], F = [], K = [], W = [];
+  const P = [], N = [], F = [], K = [], W = [], fora = new Set(), ar = (a, b, c, d) => a < c || a === c && b < d ? [a, b, c, d].join() : [c, d, a, b].join();   // fora: arestas dos panos não desenhados
   const put = (x, y, z, nx, ny, nz, fa, fb, k) => { P.push(x, y, z); N.push(nx, ny, nz); F.push(fa, fb); K.push(k); W.push(1); };
   for (let i = 0; i < sw.length; i += 9) {
     const ax = sw[i], az = sw[i + 2], bx = sw[i + 3], bz = sw[i + 5], cx = sw[i + 6], cz = sw[i + 8];
     const up = (bz - az) * (cx - ax) - (bx - ax) * (cz - az) >= 0;   // vira para cima
     const ux = bx - ax, uy = sw[i + 4] - sw[i + 1], uz = bz - az, vx = cx - ax, vy = sw[i + 7] - sw[i + 1], vz = cz - az;
     const ny = Math.abs(uz * vx - ux * vz), nh = Math.hypot(uy * vz - uz * vy, ux * vy - uy * vx);
-    if (nh > ny * 0.8 && Math.max(sw[i + 1], sw[i + 4], sw[i + 7]) - Math.min(sw[i + 1], sw[i + 4], sw[i + 7]) > 1) continue;   // > 80%: ligava a calçada da via alta à de baixo (pano escorrendo no barranco)
+    if (nh > ny * 0.8 && Math.max(sw[i + 1], sw[i + 4], sw[i + 7]) - Math.min(sw[i + 1], sw[i + 4], sw[i + 7]) > 1) { fora.add(ar(ax, az, bx, bz)).add(ar(bx, bz, cx, cz)).add(ar(cx, cz, ax, az)); continue; }   // > 80%: ligava a calçada da via alta à de baixo (pano escorrendo no barranco)
     const o = up ? [0, 3, 6] : [0, 6, 3];
     for (const j of o) put(sw[i + j], sw[i + j + 1], sw[i + j + 2], 0, 1, 0, sw[i + j], sw[i + j + 2], piso);
   }
@@ -154,7 +240,7 @@ export function buildSidewalks(sw, swe, swv, swb, piso = 21) {
     const u = swe[i], v = swe[i + 1];
     const x0 = swv[u * 3], t0 = swv[u * 3 + 1], z0 = swv[u * 3 + 2], b0 = swb[u], x1 = swv[v * 3], t1 = swv[v * 3 + 1], z1 = swv[v * 3 + 2], b1 = swb[v];
     const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
-    if (Math.abs(t1 - t0) > 1 && Math.abs(t1 - t0) > 0.8 * l) continue;
+    if (Math.abs(t1 - t0) > 1 && Math.abs(t1 - t0) > 0.8 * l || fora.size && fora.has(ar(x0, z0, x1, z1))) continue;
     const q = [[x0, t0, z0, 0], [x1, t1, z1, l], [x1, b1, z1, l], [x0, t0, z0, 0], [x1, b1, z1, l], [x0, b0, z0, 0]];
     // lado do contorno não é conhecido: as duas faces (barato, poucas arestas)
     for (const s of [1, -1]) for (const [x, y, z, a] of s > 0 ? q : [q[0], q[2], q[1], q[3], q[5], q[4]]) put(x, y, z, nx * s, 0, nz * s, a, y, 22);
@@ -348,7 +434,7 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
     // nunca dentro da pista de outra via na mesma cota: só os pedaços livres são desenhados; devolve true se saiu inteiro
     const wallSeg = (i, sd, so = 0, d0 = null, d1 = null, so1 = so, low = false) => {   // low: só a face do barranco, rente à pista
       const idx = onFlat || (onFlat = roadIndex(all, true)), me = all.indexOf(rec), S = Math.max(1, Math.ceil(Math.hypot(C[i + 1][0] - C[i][0], C[i + 1][2] - C[i][2]))), L = (u, v, f) => u.map((e, j) => e + (v[j] - e) * f), num = (u, v, f) => u === null ? null : u + (v - u) * f;
-      const a = at(i, sd, so, 0), b = at(i + 1, sd, so1, 0), ln = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, free = Array.from({ length: S }, (_, s) => { const p = L(a, b, (s + 0.5) / S); if (idx(p[0], p[2], me, -0.6, false, p[1] - 1.2, p[1] + 1.2)) return false;
+      const a = at(i, sd, so, 0), b = at(i + 1, sd, so1, 0), ln = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, free = Array.from({ length: S }, (_, s) => { const p = L(a, b, (s + 0.5) / S); if (idx(p[0], p[2], me, -0.6, false, p[1] - 1.2, p[1] + 1.2) || lost?.ciclo?.(p[0], p[2], p[1])) return false;
         const nx = (b[2] - a[2]) / ln * 0.6, nz = (a[0] - b[0]) / ln * 0.6, solo = (x, z) => idx(x, z, -1, 0, false, p[1] - 0.8, p[1] + 0.8) || onSlab(x, p[1], z) || lost.goreAt?.([x, p[1], z]);
         return !(solo(p[0] + nx, p[2] + nz) && solo(p[0] - nx, p[2] - nz)); });   // asfalto dos dois lados: muro solto no meio do entroncamento
       const under = free.map((_, s) => { const p = L(a, b, (s + 0.5) / S); return d0 !== null && idx(p[0], p[2], me, 0.3, false, -Infinity, p[1] - 3); });   // embaixo é faixa de outra via: só viga e parapeito, sem muro até o asfalto
@@ -419,7 +505,12 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
         if (!(fl & (sd > 0 ? 256 : 512))) for (let i = 0; i < m; i++) if (on(i)) { const p = at(i, sd, 0, 0), q2 = at(i + 1, sd, 0, 0), x = (p[0] + q2[0]) / 2, z = (p[2] + q2[2]) / 2, y = (p[1] + q2[1]) / 2;
           if ([1.5, 3, 4.5, 6].some(o => onX(x + O[i][0] * sd * o, z + O[i][1] * sd * o, meX, 0, false, y - 2.5, y + 2.5))) q[i] = 0; }   // bico entre duas pistas: defensa só nas bordas de fora
         for (let i = 0; i < m; i++) if (!q[i]) { let e = i; while (e < m && !q[e]) e++; if (i > 0 && e < m && e - i <= 5 && (on(i - 1) || on(e))) for (let k = i; k < e; k++) if (!cross(k, sd, off)) q[k] = 1; i = e; }
-        for (let i = 0; i < m; i++) if (on(i)) { let e = i; while (e < m && on(e)) e++; if (e - i >= 3 || i === 0 || e === m || q[i - 1] === 2 || q[e] === 2) for (let k = i; k < e; k++) if (!cross(k, sd, off)) rail(k, sd, off); i = e; } } };
+        for (let i = 0; i < m; i++) if (on(i)) { let e = i; while (e < m && on(e)) e++; if (e - i >= 3 || i === 0 || e === m || q[i - 1] === 2 || q[e] === 2) for (let k = i; k < e; k++) if (!cross(k, sd, off)) defensa(k, sd, off); i = e; } } };
+    const defensa = (i, sd, off) => {                                 // abre só onde a ciclovia atravessa (pedaços de ~1 m, pontas provisórias n e n+1)
+      const a = at(i, sd, off, 0), b = at(i + 1, sd, off, 0), S = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]))), hit = Array.from({ length: S }, (_, s) => lost?.ciclo?.(a[0] + (b[0] - a[0]) * (s + 0.5) / S, a[2] + (b[2] - a[2]) * (s + 0.5) / S));
+      if (!hit.some(Boolean)) return rail(i, sd, off);
+      const mix = (u, v, f) => u.map((e, j) => e + (v[j] - e) * f);
+      for (let s = 0; s < S; s++) if (!hit[s]) { for (const f of [s / S, (s + 1) / S]) { C.push(mix(C[i], C[i + 1], f)); O.push(mix(O[i], O[i + 1], f)); } rail(n, sd, off); C.length = O.length = n; } };
     const onX = onAll || (onAll = roadIndex(all)), meX = all.indexOf(rec);
     const cross = (i, sd, o) => {                                     // defensa/muro que entra noutra pista na mesma cota (alça que se funde): sai
       for (const f of [0, 0.5, 1]) { const p = at(i, sd, o, 0), q = at(i + 1, sd, o, 0), x = p[0] + (q[0] - p[0]) * f, y = p[1] + (q[1] - p[1]) * f, z = p[2] + (q[2] - p[2]) * f;
