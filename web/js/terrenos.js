@@ -5,7 +5,7 @@ import D from './shoppings_dados.js';
 import { parts, buildBuildings } from './buildings.js';
 import { buildPalms } from './world.js';
 import { H } from './landmarks.js';
-import { frente, portas, perto, RED, GLASS, GRAF, JARDIM } from './shoppings.js';
+import { frente, portas, perto, RED, GLASS, GRAF, JARDIM, FOSSO } from './shoppings.js';
 
 const WHT = 0xf6f5f1, CREME = 0xf7f1e2, LAR = 0xe8842c, AZ = 0x2f4fa8;
 const EST = {
@@ -16,9 +16,10 @@ const EST = {
 };
 
 function cercas(scene, world, P, k) {
-  const E = EST[k], B = [], no = () => {}, g = (x, z) => world.height(x, z) + 0.15;
+  const E = EST[k], B = [], no = () => {}, M = world.meta.muro?.[k] || [];
+  const g = (x, z) => { let d = 9, y = world.height(x, z) + 0.3; for (let i = 0; i < M.length; i += 3) { const e = Math.abs(M[i] - x) + Math.abs(M[i + 1] - z); if (e < d) { d = e; y = M[i + 2]; } } return y - 0.15; };   // pé da cerca no piso mais alto dos dois lados (tools/estac.py)
   const pano = (ax, az, bx, bz, grade) => {                                       // mureta e grade: anel fino
-    const L = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / L * 0.1, (bx - ax) / L * 0.1], a = g(ax, az), b = g(bx, bz), t = Math.max(a, b) + E.hm + (E.alto ? E.alto(ax, az) : 0), f = Math.min(a, b) - 1.2;
+    const L = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / L * 0.1, (bx - ax) / L * 0.1], a = g(ax, az), b = g(bx, bz), t = Math.max(a, b) + E.hm + (E.alto ? E.alto(ax, az) : 0), f = Math.min(a, b) - 2.6;
     const anel = e => [ax - n[0] * e, az - n[1] * e, bx - n[0] * e, bz - n[1] * e, bx + n[0] * e, bz + n[1] * e, ax + n[0] * e, az + n[1] * e];
     if (!grade) B.push([8, f, t - f, 0, 0, anel(1), E.muro]);
     B.push([9, grade ? t - E.hm : t, grade ? E.hm + E.hg - 0.2 : E.hg, 0, 0, anel(0.35), E.grade]); return t;
@@ -256,6 +257,20 @@ function colRestaurantes(P, S, F, w, palma) {                                   
     f.b(-5.2, -0.4, 2.9, 1.7, 3, 0.25, 0x6b3f2a); f.s('COCO BAMBU', -5.2, 1.7, 3.05, 1.5, 0.35, '#6b3f2a', '#f0b21e'); for (const s of [-1, 1]) { f.b(s * 9.4, -0.8, 1, 4.6, 1.7, 2, 0x77716a); f.b(s * 9.4, 0.9, 1, 4.2, 0.4, 1.6, 0x5b8c34); f.b(s * 8.8, 1.3, 1, 1.4, 1.5, 1.4, 0x47752c); f.solido(s * 9.4, 4.6, 0, 2); } }
   { const f = F(-2829, 661.5, -0.68, 0.73); f.b(0, 3.2, 0.1, 19, 1.1, 0.16, ESC); f.b(0, 4.5, 0.2, 21, 0.25, 0.4, 0xc9cac8); f.b(-5, 1.2, 0.1, 3, 0.5, 0.12, 0xb23a34); }   // prédio branco ao lado: janela em fita
 }
+function colPatio(P, w) {                                                          // pátio de serviço um andar abaixo: muro de arrimo com cerca-viva na borda, docas, galpão e o prédio branco da ponta
+  const [A, B, , D0] = FOSSO, L = Math.hypot(B[0] - A[0], B[1] - A[1]), W = Math.hypot(D0[0] - A[0], D0[1] - A[1]), u = [(B[0] - A[0]) / L, 0, (B[1] - A[1]) / L], v = [u[2], 0, -u[0]], Y0 = 565.5;
+  const X = (a, b) => [A[0] + u[0] * a + v[0] * b, A[1] + u[2] * a + v[2] * b], Y = a => { const [x, z] = X(a, -5.5); return w.height(x, z) + 0.3; }, bx = (a, b, y, l, h, d, c) => { const [x, z] = X(a, b); P.box([x, y, z], u, v, l / 2, h, d / 2, c); };
+  w.cut.fosA.value.set(A[0], A[1], u[0], u[2]); w.cut.fosB.value.set(L, W); w.fosso = { X, L, W };
+  bx(L / 2, W / 2, Y0 - 0.3, L, 0.3, W, 0x6f7276);
+  for (let i = 0; i < 15; i++) { const l = L / 15, a = (i + 0.5) * l, y = Y(a); bx(a, 0.15, Y0 - 0.4, l + 0.02, y - Y0 + 0.75, 0.3, 0xd9d5ca); if (a < 40.5 || a > 47) { bx(a, 0.95, y - 0.1, l + 0.02, 1.35, 1.2, i % 2 ? 0x4c7d2c : 0x568a32); bx(a, 0.95, y + 1.15, l * 0.7, 0.22, 0.8, i % 3 ? 0x5f9638 : 0xc9b040); bx(a, 0.95, Y0, l + 0.02, y - Y0 - 0.1, 1.2, 0xcfcabd); } }   // arrimo, floreira e cerca-viva com flor amarela
+  bx(0.15, 3.6, Y0 - 0.4, 0.3, Y(0) - Y0 + 1.3, 7, 0xe9e2d0);
+  { const y = Y(44); bx(43.8, 6.6, Y0, 5.6, y - Y0 + 1.1, 11.4, 0x8b6b52); bx(43.8, 6.6, y + 1.1, 5.9, 0.18, 11.7, 0x9b7a5e); for (const a of [42.6, 45]) bx(a, 6.6, y + 1.28, 0.9, 0.12, 10.6, 0xf4f1e8); bx(43.8, 0.4, y - 0.2, 5.6, 1.5, 0.5, 0xb9b6ae); }   // galpão com as duas claraboias
+  bx(21, 20.6, Y0 + 4.4, 38, 0.35, 5.6, 0x4a4e54); bx(21, 17.8, Y0 + 4.2, 38, 0.8, 0.25, 0xf1ede2); for (let i = 0; i < 7; i++) { bx(5 + i * 5.4, 23.1, Y0 + 0.9, 3.4, 3, 0.2, 0x5d646b); bx(5 + i * 5.4, 22.6, Y0, 4, 0.9, 1, 0xa9a69e); }   // marquise e portas das docas
+  for (const [a, b, l, c] of [[9, 13, 6.5, 0xf4f3ef], [17, 13.5, 6, 0xe9e9e4], [30, 14, 7, 0xf4f3ef]]) { bx(a, b, Y0 + 0.75, l, 2.6, 2.3, c); bx(a + l / 2 + 0.95, b, Y0 + 0.5, 1.7, 2, 2.1, 0x3b6ea5); for (const e of [-l * 0.3, l / 2 + 0.9]) bx(a + e, b, Y0, 0.9, 0.9, 2.2, 0x1d1f22); }   // caminhões
+  for (const [a, b, c] of [[6, 4, 0x2f6b46], [8.4, 4, 0x2f6b46], [33, 5, 0xb5643c], [50, 6, 0x5d646b]]) bx(a, b, Y0, 1.9, 1.3, 1.5, c);
+  { const y = Y(63); bx(63.2, 1.6, Y0 - 0.5, 10.6, y - Y0 + 5.7, 7.6, 0xf0eee6); bx(61.4, 7.8, Y0 - 0.5, 7, y - Y0 + 5.7, 5.4, 0xf0eee6); bx(63.2, 1.6, y + 5.2, 11, 0.3, 8, 0xfaf9f4); bx(63.2, -2.25, y + 0.1, 3, 2.6, 0.12, 0x8d9092); const c = [[57.9, -2.2], [68.5, -2.2], [68.5, 5.4], [57.9, 5.4]].map(p => X(...p)); for (let i = 0; i < 4; i++) w.addStaticWall(...c[i], ...c[(i + 1) % 4]); }   // prédio branco
+  w.addStaticWall(...X(-0.2, 0), ...X(58, 0)); w.addStaticWall(...X(0, 0), ...X(0, 7));
+}
 function colinas(P, S, w, palmas) {
   const F = (x, z, a, b) => frente(P, S, w, x, z, a, b), palma = (x, z, h) => palmas.push(x, w.height(x, z) + 0.3, z, h), VERDE = 0x3f6b2c;
   { const f = F(-2995.1, 457.7, -0.71, 0.704); f.b(0, -0.5, 1.6, 13, 8.5, 3.2, 0xd9d6cc); f.b(0, 0, 3.25, 7, 4.4, 0.1, GRAF); portas(f, 0, 6, 3.4, 3.4); f.b(4.4, 5.6, 3.25, 1.5, 1.5, 0.1, 0xf4f3f0); f.solido(0, 13, 0, 3.2); f.b(-22, 5.4, 0.08, 18, 1.5, 0.15, 0x3d5566); }   // entrada da Av. Maj. Miguel Naked e a janela em fita
@@ -268,7 +283,7 @@ function colinas(P, S, w, palmas) {
     g.b(-1.5, -0.5, 0.6, 9.6, 5, 0.9, 0x4d6272); g.b(-1.5, 4.4, 3.4, 13, 1.5, 6.8, 0xdfe3e4); for (const a of [-6.6, 3.6]) { g.b(a, -0.6, 5.6, 1.1, 5, 1.1, 0xe0cfae); g.solido(a, 1.1, 5.1, 6.1); } portas(g, -1.5, 6, 3.2, 1.15);   // pórtico dos escritórios
     g.s('COLINAS', 11.4, 5, 0.5, 9, 1.7, '#3f6b2c', '#ffffff'); g.s('GREEN TOWER', 13, 3.5, 0.5, 5.6, 0.8, '#3f6b2c', '#ffffff'); g.b(-1.5, -0.55, 9.5, 34, 0.4, 0.3, WHT); }
   F(-2831, 566.2, 0.7, 0.716).s('Pão de Açúcar', 0, 9, 0.25, 11, 1.7, '#f1ece0', '#3a3a3c');
-  colHotel(P, S, F, w, palma); colRestaurantes(P, S, F, w, palma);
+  colPatio(P, w); colHotel(P, S, F, w, palma); colRestaurantes(P, S, F, w, palma);
   { const f = F(-2995, 398.2, -0.66, -0.75);                                        // entrada virada para o estacionamento do hotel: marquise creme, vitrines, janela em fita e a garagem elevada
     f.b(0, -0.2, 0.1, 15.6, 3.8, 0.24, ESC); f.b(-0.5, 3.6, 2.6, 14.6, 0.95, 5.2, 0xefe6d2); f.b(-7.4, -0.3, 2.6, 0.5, 3.9, 5, 0xe9dfc8); f.solido(-7.4, 0.5, 0.1, 5); for (const a of [0.6, 3.4]) { f.b(a, -0.3, 4.6, 0.4, 3.9, 0.4, 0xe9dfc8); f.solido(a, 0.4, 4.4, 4.8); } portas(f, -3.2, 6, 3.1, 0.3); for (const [a, c] of [[2, 0xd9b27a], [4, 0xb8543f], [6, 0xe8dcc6]]) f.b(a, 0.5, 0.26, 1.6, 2.3, 0.08, c);
     f.b(0.6, 8.6, 0.1, 6, 1.9, 0.18, 0x2f3439); for (const a of [-1.4, 2.6]) f.b(a, 8.6, 0.2, 0.14, 1.9, 0.1, 0xd9d2c0);
@@ -284,7 +299,7 @@ function colinas(P, S, w, palmas) {
     for (let n = Math.ceil(L / 4), j = 0; j < n; j++) { const p = [0, 1].map(e => { const t = (j + e) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; return [x, w.height(x, z) + 0.3, z]; }), u = [(bx - ax) / L, (p[1][1] - p[0][1]) * n / L, (bz - az) / L], v = [-u[2], 0, u[0]], m = p[0].map((c, k) => (c + p[1][k]) / 2);
       for (const s of [-1, 1]) P.box([m[0] + v[0] * hw * s, m[1] - 0.1, m[2] + v[2] * hw * s], u, v, L / n / 2 + 0.1, 0.32, 0.12, 0xf0eee8); if (hw < 2.5) P.box([m[0], m[1] + 0.1, m[2]], u, v, L / n / 2, 0.75, 0.6, 0x4c7d2c); }
   }
-  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = -2846.1 + Math.cos(a) * 3.6, z = 643.1 + Math.sin(a) * 3.6; P.box([x, w.height(x, z) + 0.2, z], [-Math.sin(a), 0, Math.cos(a)], [Math.cos(a), 0, Math.sin(a)], 0.75, 0.32, 0.12, 0xf0eee8); } palma(-2846.1, 643.1, 3);   // rotatória
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = -2846.1 + Math.cos(a) * 3.6, z = 643.1 + Math.sin(a) * 3.6; P.box([x, w.height(x, z) + 0.2, z], [-Math.sin(a), 0, Math.cos(a)], [Math.cos(a), 0, Math.sin(a)], 0.75, 0.32, 0.12, 0xf0eee8); } palma(-2846.1, 643.1, 3); palma(-2966.1, 513.8, 5); palma(-2942.2, 541.2, 3); palma(-2912.5, 555.7, 4);   // rotatória
   for (const t of [5, 11, 17, 23, 73, 82]) palma(-3019 + 0.704 * t - 3.6, 434 + 0.71 * t + 3.5, 4.5 + t % 3); for (const [x, z] of [[-2879, 631.5], [-2870, 643.5], [-2888.5, 604], [-2876.5, 617.5]]) palma(x, z, 2);   // palmeiras dos canteiros
   for (const [x, z] of [[-3079, 233], [-3190, 288], [-2789, 522]]) { const f = F(x, z, 0.7, -0.7); f.b(0, 0, 0, 1.2, 4.2, 0.3, 0x26282c); f.b(0, 3, 0.17, 0.8, 0.8, 0.04, WHT); f.solido(0, 1.2, -0.15, 0.15); }   // placa preta dos acessos
 }

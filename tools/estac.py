@@ -1,7 +1,7 @@
 """Estacionamentos: pátio de asfalto contínuo no nível dos corredores, com vagas pintadas e canteiro nas árvores (no lugar de "ruas" com meio-fio e grama).
 Contornos e corredores do Overture; exceções vistas no satélite em estac.json. Roda sobre o mapa pronto (build.py --rapido) e pode rodar de novo."""
 import json, pathlib, numpy as np, shapely
-import lotes, shopping, terra
+import lotes, passeio, shopping, terra
 from common import to_xz
 ROOT = pathlib.Path(__file__).parent
 FLAG = 32768                                                 # registro de via dentro de pátio: sem sarjeta nem talude (markings.js)
@@ -142,6 +142,7 @@ def aplica(chunks, H, meta, BLD=None):
     for ck in chunks.values():
         if ck.get("swi"): v = np.array(ck["swv"], float).reshape(-1, 3)[:, [0, 2]]; sw.append(shapely.polygons(v[np.array(ck["swi"]).reshape(-1, 3)]))
     TS = shapely.STRtree(np.concatenate(sw)); lot = {}
+    rua = ((cls >= 2) & (cls < 8) | (cls == 15)) & (fl & 5 == 0); PAS = passeio.faixas(LR, w, rua, fl & 5 == 0, TS)   # calçada da rua até a cerca dos shoppings
     for tipo in ("", "sem_vaga", "terra"):
         G = shapely.union_all([g for g, t, _ in L if t == tipo])
         if tipo == "":                                                # nesga de até 7 m entre pátio, via interna e prédio também é pavimentada
@@ -151,7 +152,7 @@ def aplica(chunks, H, meta, BLD=None):
                 nv_.append(g.union(U.buffer(3.5, join_style="mitre").buffer(-3.5, join_style="mitre")))
             G = shapely.union_all(nv_)
         for g in partes(G):
-            tira = [lotes.AREA] + [b.buffer(.05) for b in TB.geometries[TB.query(g, predicate="intersects")]] + list(shapely.buffer(TS.geometries[TS.query(g, predicate="intersects")], .01))
+            tira = [lotes.AREA, shopping.FOSSO, *(q for q in PAS if q.intersects(g))] + [b.buffer(.05) for b in TB.geometries[TB.query(g, predicate="intersects")]] + list(shapely.buffer(TS.geometries[TS.query(g, predicate="intersects")], .01))
             for i in TR.query(g, predicate="dwithin", distance=25):
                 r, q, l = R[i]
                 if cls[i] == 8 and not fl[i] & 5: continue
@@ -163,7 +164,7 @@ def aplica(chunks, H, meta, BLD=None):
             for p in partes(g):
                 if p.area > 45: lot.setdefault(tipo, []).append(p)
     if shopping.CALCADA:                                              # calçada do Vale Sul: o que sobra entre os pátios e a parede
-        g = shopping.CALCADA["area"].difference(shapely.union_all([p for v in lot.values() for p in v] + list(shapely.buffer(LR[(cls < 8) & (fl & 1 == 0)], w[(cls < 8) & (fl & 1 == 0)] / 2 + 3.5))))
+        g = shopping.CALCADA["area"].difference(shapely.union_all([shopping.FOSSO, *PAS] + [p for v in lot.values() for p in v] + list(shapely.buffer(LR[(cls < 8) & (fl & 1 == 0)], w[(cls < 8) & (fl & 1 == 0)] / 2 + 3.5))))
         k = (cls == 8) & (fl & 5 == 0); g = [p for p in partes(shapely.make_valid(g.difference(shapely.union_all(shapely.buffer(LR[k], w[k] / 2 - .3, cap_style="flat"))))) if p.area > 4]
         for p in g: lot.setdefault("calcada" if p.distance(shopping.CALCADA["predio"]) < 3 else "sem_vaga", []).append(p)   # do outro lado da via é asfalto
     todos = [(p, t) for t, v in lot.items() for p in v]; ALL = shapely.union_all([p for p, _ in todos]); shapely.prepare(ALL)
@@ -180,6 +181,9 @@ def aplica(chunks, H, meta, BLD=None):
     um = [(R[i][1], w[i] / 2, i) for i in np.nonzero((cls == 8) & (fl & 5 == 0))[0] if LR[i].distance(ALL) < 1]
     ou = [(R[i][1], w[i] / 2 + SWW.get(cls[i], 0) * .5, i) for i in np.unique(TR.query(partes(ALL), predicate="dwithin", distance=12)[1]) if cls[i] != 8 and not fl[i] & 5]
     cota = Cota(um, ou)
+    for i in np.nonzero(dentro)[0]:                                   # a faixa desce ou sobe para o piso que se vê: o carro andava na cota antiga dela, num degrau invisível
+        r, q, _ = R[i]; q[:, 1] = np.round(cota(q[:, 0], q[:, 2]), 2); r[4] = q.ravel().tolist()
+    cota = Cota(um, ou); cr = Cota([], [(R[i][1], w[i] / 2, i) for i in np.nonzero(rua)[0] if PAS and LR[i].distance(shapely.union_all(PAS)) < 45])
     # ---- árvores: canteiro de 1,6 m; as do meio do corredor saem
     vias = shapely.STRtree(shapely.buffer(LR, w / 2 + .8, cap_style="flat")); CU = shapely.union_all(COB); iv = np.nonzero(dentro)[0]; TD = shapely.STRtree(LR[iv]); PT = []; cor = shapely.union_all([LR[i].buffer(w[i] / 2 + 1.2, cap_style="flat") for i in np.nonzero(dentro)[0]]); shapely.prepare(cor); nt = 0
     for ck in chunks.values():
@@ -228,15 +232,39 @@ def aplica(chunks, H, meta, BLD=None):
             c = np.array(shapely.segmentize(l, 5).coords)
             for a, b in zip(c[:-1], c[1:]):
                 m = (a + b) / 2; tris.setdefault(f"{int((m[0] - GX) // CH)}_{int((m[1] - GZ) // CH)}", ([], [], []))[2].append((*a, *b))
+    # ---- calçada junto às cercas, em quadros da grade do terreno
+    pas = {}; PM = []
+    for q in PAS:
+        x0, z0, x1, z1 = q.bounds
+        for i in range(int((x0 - GX) // C), int((x1 - GX) // C) + 1):
+            for j in range(int((z0 - GZ) // C), int((z1 - GZ) // C) + 1):
+                for g in getattr(q.intersection(shapely.box(GX + i * C, GZ + j * C, GX + i * C + C, GZ + j * C + C)), "geoms", [q.intersection(shapely.box(GX + i * C, GZ + j * C, GX + i * C + C, GZ + j * C + C))]):
+                    if g.geom_type == "Polygon" and g.area > .02: pas.setdefault(f"{int(i * C // CH)}_{int(j * C // CH)}", []).extend(np.round(np.array(t.exterior.coords)[:3], 1) for t in shapely.constrained_delaunay_triangles(g).geoms)
+    for t in pas.values(): t = np.array(t); v = np.unique(np.concatenate([t, t.mean(1, keepdims=True), (t + np.roll(t, 1, 1)) / 2], 1).reshape(-1, 2), axis=0); PM.append(np.c_[v, cr(*v.T) - .05])
+    if PAS: UP = shapely.union_all(PAS); shapely.prepare(UP)
+    for ck in chunks.values():
+        for k in ("mv", "mi", "me", "mb"): ck.pop(k, None)
+        if PAS and ck.get("t"):                                       # árvore da calçada fica, no nível dela
+            t = np.array(ck["t"], float).reshape(-1, 5); k = shapely.contains_xy(UP, t[:, 0], t[:, 2])
+            if k.any(): t[k, 1] = np.round(cr(t[k, 0], t[k, 2]) - .1, 1); ck["t"] = t.ravel().tolist()
     # ---- terreno 0,3 m abaixo do piso, sem cobrir via nenhuma
     H0 = H.copy(); nz, nx = H.shape; T = shapely.STRtree([p for p, _ in todos]); J, I = np.meshgrid(np.arange(nz), np.arange(nx), indexing="ij"); G = shapely.points(GX + I.ravel() * C, GZ + J.ravel() * C)
     a, _, = T.query(G, predicate="dwithin", distance=C * 1.45); a = np.unique(a); d = shapely.distance(ALL, G[a]); d = np.where(shapely.contains(shopping.CALCADA.get("predio", shapely.Polygon()), G[a]), 0, d); J, I = np.divmod(a, nx); y = cota(GX + I * C, GZ + J * C) - .3
     H[J, I] = np.where(d <= 0, y, H[J, I])                           # em volta, baixa() desce só o que cobriria o piso
     t = np.concatenate([np.array(t) for t, *_ in tris.values() if t]); piso = np.unique(np.concatenate([t, t.mean(1, keepdims=True), (t + np.roll(t, 1, 1)) / 2], 1).reshape(-1, 2).round(1), axis=0); piso = np.c_[piso, cota(*piso.T) - .05]   # nem o próprio piso
     k = np.unique(np.concatenate([TR.query(p, predicate="dwithin", distance=20) for p, _ in todos])); k = k[fl[k] & 1 == 0]
-    h = H.ravel().astype(np.float64); terra.baixa(h, meta, np.concatenate([terra.amostra(R[i][1], w[i]) for i in k] + [piso])); H[:] = h.reshape(H.shape)
+    h = H.ravel().astype(np.float64); terra.baixa(h, meta, np.concatenate([terra.amostra(R[i][1], w[i]) for i in k] + [piso, *PM])); H[:] = h.reshape(H.shape)
     chao = lambda x, z: (lambda k, w_: (H.ravel()[k] * w_).sum(1))(*terra.malha(None, meta, np.c_[x, z]))
     # ---- grava nos chunks
+    for key, t in pas.items():
+        if key not in chunks: continue
+        t = np.array(t); e = np.sort(np.rint(np.stack([t, np.roll(t, -1, 1)], 2).reshape(-1, 2, 2) * 10).astype(int).view("i8,i8"), axis=1).view(int).reshape(-1, 4); e, n = np.unique(e, axis=0, return_counts=True)
+        g = ((e[:, 0] == e[:, 2]) & (np.abs((e[:, 0] / 10 - GX + C / 2) % C - C / 2) < .06)) | ((e[:, 1] == e[:, 3]) & (np.abs((e[:, 1] / 10 - GZ + C / 2) % C - C / 2) < .06))   # divisa de quadro não é borda
+        m = lotes.malha((t.reshape(-1, 2), e[(n == 1) & ~g] / 10), cr, chao); chunks[key].update({"m" + k[1]: v for k, v in m.items()})
+    meta["muro"] = {}                                                 # cota do pé das cercas: a do piso mais alto dos dois lados (o terreno por baixo desce para não furar a calçada)
+    for nome, d in passeio.D.items():
+        q = np.concatenate([shapely.get_coordinates(shapely.segmentize(shapely.LineString(np.array(c).reshape(-1, 2)), 3)) for c in d["c"]] + [np.array(d["p"])[:, :2]]); g = shapely.points(q)
+        y = np.maximum(chao(*q.T) + .3, np.where(shapely.distance(ALL, g) < 2.5, cota(*q.T), -9)); y = np.maximum(y, np.where(shapely.distance(UP, g) < 1, cr(*q.T), -9)) if PAS else y; meta["muro"][nome] = np.round(np.c_[q, y], 2).ravel().tolist()
     leito = shapely.STRtree(shapely.buffer(LR, w / 2, cap_style="flat"))
     for key, (T3, K, E) in tris.items():
         if key not in chunks: continue
@@ -254,14 +282,20 @@ def aplica(chunks, H, meta, BLD=None):
             if f"{int(i)}_{int(j)}" in chunks: chunks[f"{int(i)}_{int(j)}"].setdefault("vg", []).extend(v.ravel().tolist())
     for ck in chunks.values():                                      # pé da borda da calçada acompanha o terreno que desceu
         if ck.get("swb"): v = np.array(ck["swv"], float).reshape(-1, 3); b = np.array(ck["swb"], float); n = chao(v[:, 0], v[:, 2]) - .2; m = n < b - .02; b[m] = np.round(n[m], 2); ck["swb"] = b.tolist()
-    n_il = ilhas(chunks, ALL)
+    n_il = ilhas(chunks, ALL.union(shopping.CALCADA.get("predio", shapely.Polygon())))
+    for ck in chunks.values():
+        if any(f[0] == 22 for f in ck.get("il", [])): ck["il"] = [f for f in ck["il"] if f[0] != 22]
+    a, b = np.array([-2978.7, 521.8]), np.array([-2960.8, 505.9]); u = (b - a) / np.hypot(*(b - a)); n = np.array([-u[1], u[0]]) * 1.5   # faixa de pedestres da caixa d'água até a calçada do Colinas (satélite)
+    for s in np.arange(0, np.hypot(*(b - a)), .95):
+        p = a + u * s; q = np.array([p - n, p + n, p + n + u * .5, p - n + u * .5]); k = f"{int((p[0] - GX) // CH)}_{int((p[1] - GZ) // CH)}"; t = q[[0, 1, 2, 0, 2, 3]]
+        if k in chunks: chunks[k].setdefault("il", []).append([22, np.round(np.c_[t[:, 0], cota(*t.T) + .04, t[:, 1]], 2).ravel().tolist(), None])
     for g in shopping.JARDIM:                                       # canteiros do Colinas: grama por cima do piso, em chapas de 4 m para acompanhar o chão
         x0, z0, x1, z1 = g.bounds
         for x in np.arange(x0, x1, 4):
             for z in np.arange(z0, z1, 4):
                 t = [np.array(r.exterior.coords)[:3] for q in partes(g.intersection(shapely.box(x, z, x + 4, z + 4))) for r in shapely.constrained_delaunay_triangles(q).geoms]; k = f"{int((x - GX) // CH)}_{int((z - GZ) // CH)}"
                 if t and k in chunks: t = np.concatenate(t); chunks[k].setdefault("il", []).append([24, np.round(np.c_[t[:, 0], cota(*t.T) + .14, t[:, 1]], 2).ravel().tolist(), None])
-    return {"ilhas no pátio": n_il, "pátios": len(todos), "hectares": round(sum(p.area for p, _ in todos) / 1e4, 1), "vagas": nv, "coberturas": len(COB), "canteiros": len(PT), "árvores fora do corredor": nt, "nós do terreno": int((np.abs(H - H0) > .05).sum())}
+    return {"calçadas junto às cercas m²": round(sum(q.area for q in PAS)), "ilhas no pátio": n_il, "pátios": len(todos), "hectares": round(sum(p.area for p, _ in todos) / 1e4, 1), "vagas": nv, "coberturas": len(COB), "canteiros": len(PT), "árvores fora do corredor": nt, "nós do terreno": int((np.abs(H - H0) > .05).sum())}
 
 
 if __name__ == "__main__":                                       # teste: pátio de 40 x 20 m com um corredor no meio

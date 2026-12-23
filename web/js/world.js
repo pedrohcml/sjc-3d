@@ -18,6 +18,7 @@ export class World {
     this.pending = new Set();
     this.staticGrid = new Map();   // paredes dos marcos (sempre carregadas)
     this.deckGrid = new Map();     // paredes de um andar só (garagem): valem perto da altura delas
+    this.fosso = null;            // recorte do Colinas: { a, u, v, L, W, y } (terrenos.js)
     this.decks = [];               // prédios com pisos dirigíveis: { dentro, ys, prende } (shoppings.js)
   }
 
@@ -48,12 +49,13 @@ export class World {
     this.midMat = toon({ map: tex });
     // recorte do terreno dentro das valas desenhadas à parte (water.js, AGUA.can): segmentos xz + meia largura
     this.cut = { cutSeg: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, cutA: { value: new THREE.Vector4() }, cutB: { value: new THREE.Vector4() },
-                 cutN: { value: 0 }, cutW: { value: Array(64).fill(0) } };
+                 cutN: { value: 0 }, cutW: { value: Array(64).fill(0) }, fosA: { value: new THREE.Vector4() }, fosB: { value: new THREE.Vector2() } };
     for (const mt of [this.groundMat, this.midMat]) mt.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, this.cut); useLod(sh);
       sh.vertexShader = 'varying vec2 vCutXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCutXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      sh.fragmentShader = `${NOISE} uniform float lodN, lodM; varying vec2 vCutXZ; uniform vec4 cutSeg[64]; uniform vec4 cutA; uniform vec4 cutB; uniform int cutN; uniform float cutW[64];\n` +
+      sh.fragmentShader = `${NOISE} uniform float lodN, lodM; varying vec2 vCutXZ; uniform vec4 cutSeg[64]; uniform vec4 cutA; uniform vec4 cutB; uniform int cutN; uniform float cutW[64]; uniform vec4 fosA; uniform vec2 fosB;\n` +
         sh.fragmentShader.replace('void main() {', `void main() {
+  { vec2 q = vCutXZ - fosA.xy; q = vec2(dot(q, fosA.zw), dot(q, vec2(fosA.w, -fosA.z))); if (q.x > 0.0 && q.y > 0.0 && q.x < fosB.x && q.y < fosB.y) discard; }   // pátio rebaixado do Colinas
   if (cutN > 0 && dot(vCutXZ - cutA.xy, cutA.zw) > 0.0 && dot(vCutXZ - cutB.xy, cutB.zw) > 0.0)   // só entre os planos das pontas
   for (int k = 0; k < 64; k++) { if (k >= cutN) break;
     vec2 a = cutSeg[k].xy, b = cutSeg[k].zw, d = b - a; float t = clamp(dot(vCutXZ - a, d) / max(dot(d, d), 1e-6), 0.0, 1.0);
@@ -113,10 +115,14 @@ export class World {
     let g = this.height(x, z) + 0.3 - this.cutDepth(x, z);
     // pista primeiro: dentro do leito de uma rua o chão é a própria rua (o terreno pode estar acima ou abaixo)
     const cell = `${Math.floor(x / SURF_CELL)}_${Math.floor(z / SURF_CELL)}`, seen = new Set();
-    let road = -Infinity, best = Infinity, deck = -Infinity, bestDeck = Infinity;
+    let piso = -Infinity, road = -Infinity, best = Infinity, deck = -Infinity, bestDeck = Infinity;
     for (const ox of [-SURF_CELL, 0, SURF_CELL]) for (const oz of [-SURF_CELL, 0, SURF_CELL]) {
       const cc = this.loaded.get(this.key(x + ox, z + oz));
       if (!cc || seen.has(cc)) continue; seen.add(cc);
+      for (const t of cc.surf.get('p' + cell) || []) {          // piso desenhado de estacionamento e calçada de shopping: o que se vê é o chão (folga de 6%: fresta entre peças não derruba a roda)
+        const d = (t[5] - t[8]) * (t[0] - t[6]) + (t[6] - t[3]) * (t[2] - t[8]), a = ((t[5] - t[8]) * (x - t[6]) + (t[6] - t[3]) * (z - t[8])) / d, b = ((t[8] - t[2]) * (x - t[6]) + (t[0] - t[6]) * (z - t[8])) / d, c = 1 - a - b;
+        if (a > -0.06 && b > -0.06 && c > -0.06) { const y = a * t[1] + b * t[4] + c * t[7]; if (y > piso && yNow > y - 2.5) piso = y; }
+      }
       for (const [ax, ay, az, bx, by, bz, hw, br] of cc.surf.get(cell) || []) {
         const dx = bx - ax, dz = bz - az;
         const t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), t = Math.max(0, Math.min(1, t0));
@@ -134,7 +140,7 @@ export class World {
         }
       }
     }
-    if (road > -Infinity) g = road;
+    if (road > -Infinity) g = road; else if (piso > -Infinity) g = piso;
     if (deck > g) g = deck;
     for (const d of this.decks) if (d.dentro(x, z)) for (const s of d.ys(x, z)) if (s > g && yNow > s - 1.3) g = s;   // o andar mais alto alcançável
     return g;
@@ -268,6 +274,9 @@ export class World {
     const st = buildStreetscape(data.r, (x, z) => this.height(x, z) + 0.45, data.bm || [], data.g || [], lost);
     if (data.swv) { const sw = new THREE.Mesh(buildSidewalks(data.swi.flatMap(i => [data.swv[i * 3], data.swv[i * 3 + 1], data.swv[i * 3 + 2]]), data.swe || [], data.swv, data.swb || []), this.rMat); sw.receiveShadow = true; group.add(sw); }
     if (data.lv) { const v = data.lv, lt = new THREE.Mesh(buildSidewalks(data.li.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.le, v, data.lb, 29), this.rMat); lt.receiveShadow = true; group.add(lt); }   // piso dos comércios e postos
+    if (data.mv) { const v = data.mv, me = new THREE.Mesh(buildSidewalks(data.mi.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.me, v, data.mb), this.rMat); me.receiveShadow = true; group.add(me); }   // calçada junto às cercas dos shoppings
+    for (const [v, ix] of [[data.pv, data.pi], [data.mv, data.mi]]) for (let i = 0; ix && i < ix.length; i += 3) addPiso(surf, [0, 1, 2].flatMap(k => v.slice(ix[i + k] * 3, ix[i + k] * 3 + 3)));
+    for (let i = 0, v = data.vg || []; i < v.length; i += 12) { addPiso(surf, v.slice(i, i + 9)); addPiso(surf, [...v.slice(i, i + 3), ...v.slice(i + 6, i + 12)]); }   // vagas
     if (data.pi || data.vg) { const pk = new THREE.Mesh(buildParking(data), this.rMat); pk.receiveShadow = true; group.add(pk); }   // estacionamentos
     group.add(st);
     if (data.pt || data.pw) group.add(buildPower(data.pt || [], data.pw || []));
@@ -485,6 +494,12 @@ function addEdge(grid, ax, az, bx, bz, ...ys) {
 
 const RAIL = 16;                      // índice de 'rail' em RCLS (build.py)
 const SURF_CELL = 16;                 // grade (m) dos trechos de pista usados como chão
+function addPiso(surf, t) {
+  if (Math.abs((t[5] - t[8]) * (t[0] - t[6]) + (t[6] - t[3]) * (t[2] - t[8])) < 1e-4) return;
+  for (let i = Math.floor(Math.min(t[0], t[3], t[6]) / SURF_CELL); i <= Math.floor(Math.max(t[0], t[3], t[6]) / SURF_CELL); i++)
+    for (let j = Math.floor(Math.min(t[2], t[5], t[8]) / SURF_CELL); j <= Math.floor(Math.max(t[2], t[5], t[8]) / SURF_CELL); j++) { const k = `p${i}_${j}`; if (!surf.has(k)) surf.set(k, []); surf.get(k).push(t); }
+}
+
 function addSurf(surf, seg) {
   const [ax, , az, bx, , bz, hw] = seg;
   for (let i = Math.floor((Math.min(ax, bx) - hw) / SURF_CELL); i <= Math.floor((Math.max(ax, bx) + hw) / SURF_CELL); i++)

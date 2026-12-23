@@ -7,7 +7,10 @@ import { H } from './landmarks.js';
 
 // canteiros gramados do Colinas (satélite): [meia largura, x, z, x, z...] no eixo; tools/shopping.py lê daqui e tira as vagas
 export const JARDIM = [[2.2, -2892.5, 602, -2889, 603.5, -2881, 612, -2872, 623, -2863, 634.5], [1.9, -2881.5, 628, -2872.5, 640, -2863.5, 651],
-  [2.6, -3019.7, 440.4, -3005, 455.3], [2.4, -2973.3, 487.2, -2963.4, 497.2], [3.6, -2846.2, 643.1, -2846, 643.1]];
+  [2.6, -3019.7, 440.4, -3005, 455.3], [2.4, -2973.3, 487.2, -2963.4, 497.2], [3.6, -2846.2, 643.1, -2846, 643.1],
+  [2.2, -2967.2, 512.8, -2965, 514.8], [2.4, -2943.8, 539.6, -2940.6, 542.8], [1.6, -2913.6, 554.6, -2911.4, 556.8]];
+// pátio de serviço do Colinas, um andar abaixo da pista, entre a cerca-viva e a parede (Street View e satélite): origem e lados do recorte no terreno
+export const FOSSO = [[-2962.5,499.7],[-2920.8,540.0],[-2904.3,523.0],[-2946.0,482.6]];
 // ---------------------------------------------------------------- garagem: u = comprimento (noroeste -> sudeste), v = largura (sudoeste -> Rua Viena)
 export const G = { ox: -166.3, oz: -140.6, ux: 0.7214, uz: 0.6925, vx: 0.6925, vz: -0.7214, L: 106, W: 56, F: 3.4, N: 4,
   r: { u0: 50.5, u1: 80.5, v0: 24.5, v1: 32.5 }, core: { u0: 44.7, u1: 65, v0: 24.5, v1: 40.3 } };

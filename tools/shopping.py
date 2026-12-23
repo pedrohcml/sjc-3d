@@ -5,6 +5,7 @@ _js = (Path(__file__).parents[1] / "web/js/shoppings.js").read_text(encoding="ut
 _g = {k: float(v) for k, v in re.findall(r"\b(ox|oz|ux|uz|vx|vz|L|W): (-?[\d.]+)", _js[_js.index("const G ="):][:400])}
 _p = lambda u, v: (_g["ox"] + u * _g["ux"] + v * _g["vx"], _g["oz"] + u * _g["uz"] + v * _g["vz"])
 JARDIM = [shapely.LineString(np.array(v[1:]).reshape(-1, 2)).buffer(v[0], cap_style="round") for v in json.loads(re.search(r"const JARDIM = (\[\[.*?\]\]);", _js, re.S)[1])]   # canteiros gramados do Colinas
+FOSSO = shapely.Polygon(json.loads(re.search(r"const FOSSO = (\[.*?\]\]);", _js, re.S)[1]))   # pátio de serviço rebaixado do Colinas
 GAR = shapely.Polygon([_p(0, 0), _p(_g["L"], 0), _p(_g["L"], _g["W"]), _p(0, _g["W"])])
 # ponto dentro do prédio, área mínima, tipo, altura, seed (5xx parede cega, 6xx torre de faixas, 2xx vidro), cor
 SHOP = [("CenterVale", (-150, 20), 3e4, 2, 11.5, 501, 0xe4d9c6), ("Vale Sul", (-1300, 1840), 3e4, 2, 12, 502, 0xf7f1e2), ("Colinas", (-2960, 420), 1e4, 2, 15, 503, 0xf1ece0),
@@ -54,7 +55,7 @@ def nivela(chunks):
     for c in chunks.values():
         for r in c.get("r", []):
             if r[0] == 3:
-                a = pt(r); t, s = dentro(a); k = (t > -60) & (t < 260) & (s > 15) & (s < 90)
+                a = pt(r); t, s = dentro(a); k = (t > -60) & (t < 260) & (s > 28) & (s < 42 + .085 * t)   # só a pista de cá: a de lá é 2 m mais alta e fazia degrau
                 for i in np.nonzero(k)[0]: rua[round(t[i], 1)] = a[i, 1]
     if len(rua) < 9: return 0
     ts = np.array(sorted(rua)); ys = np.array([rua[t] for t in ts]); m = 0
