@@ -169,13 +169,6 @@ function colinas(P, S, w) {
   F(-2912, 405, 0.715, -0.7).s('CINEMARK', 0, 8.4, 0.25, 11, 1.9, '#f1ece0', '#c8232c');
   P.box([-2872, 641.6, 571], [0.72, 0, 0.69], [-0.69, 0, 0.72], 11, 0.6, 11, 0x3d74b8); for (const [a, l, m] of [[-2.5, 0.5, 4], [2.5, 0.5, 4], [0, 2.5, 0.5]]) P.box([-2872 + 0.72 * a, 642.2, 571 + 0.69 * a], [0.72, 0, 0.69], [-0.69, 0, 0.72], l, 0.05, m, 0xffffff);   // heliponto da torre
 }
-function oriente(P, S, w) {
-  const f = frente(P, S, w, -1617.4, 4063, 1, -0.02);                                             // testeira vermelha com o letreiro branco; Shibata azul ao lado
-  f.b(0, 5.2, 1.8, 52, 6.2, 3.6, RED); f.b(0, 0, 0.3, 50, 5.2, 0.5, 0xf1ece0); for (let i = -4; i <= 4; i++) { f.b(i * 6, 0, 3, 1, 5.2, 1, 0xf6f4ee); f.solido(i * 6, 1, 2.5, 3.5); } portas(f, 0, 11, 4, 0.6);
-  f.s('SHOPPING', -3, 9.6, 3.68, 8, 1.2, '#c8232c', '#ffffff'); f.s('JARDIM ORIENTE', 0, 7.9, 3.68, 17, 2.1, '#c8232c', '#ffffff');
-  for (const [a, y, l] of [[-1, 10.6, 3.2], [0.8, 10.9, 1.4], [-2.4, 10.95, 1.2]]) f.b(a + 5.5, y - 0.9, 3.72, l, 0.35, 0.12, 0xffffff);
-  const s = frente(P, S, w, -1631.5, 4122.1, 1, -0.05); s.b(0, 5, 0.6, 26, 4.2, 1.2, 0xf4f3ee); s.s('SHIBATA', 0, 7.1, 1.25, 15, 2.6, '#f4f3ee', '#1c4fa0'); portas(s, 0, 9, 3.6);
-}
 function centro(P, S, w) {
   const f = frente(P, S, w, -602.3, -1751.4, -0.203, -0.982);                                       // Rua Rubião Júnior: faixa vermelha e marquise branca
   f.b(0, 5.2, 0.5, 31, 2.6, 0.9, RED); f.s('SHOPPING CENTRO', 0, 6.5, 0.98, 15, 1.7, '#c8232c', '#ffffff'); f.b(0, 4.3, 1.6, 30, 0.25, 3.2, 0xf4f3f0); for (let i = -7; i <= 7; i++) f.b(i * 2, 4.55, 1.6, 0.12, 0.45, 3.2, 0xdfe0e0);
@@ -202,7 +195,7 @@ function madrid(P, S, w) {
 
 export function addShoppings(scene, world) {
   garagem(scene, world);
-  for (const [fn, x, y, z] of [[centervale, -80, 605, 20], [valesul, -1220, 606, 1880], [colinas, -2900, 590, 480], [oriente, -1620, 620, 4080], [centro, -602, 605, -1752], [faro, -495, 604, -2037], [esplanada, -1893, 604, -326], [madrid, -6203, 566, 446]]) {
+  for (const [fn, x, y, z] of [[centervale, -80, 605, 20], [valesul, -1220, 606, 1880], [colinas, -2900, 590, 480], [centro, -602, 605, -1752], [faro, -495, 604, -2037], [esplanada, -1893, 604, -326], [madrid, -6203, 566, 446]]) {
     const P = parts(), S = new THREE.Group(); fn(P, S, world); S.add(P.done()); scene.add(perto(S, x, y, z, 1300));
   }
 }

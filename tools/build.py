@@ -179,7 +179,7 @@ if "--rapido" in sys.argv:
     import estac; log("estacionamentos", estac.aplica(chunks, H, meta, BLD))
     np.round((H - meta["hmin"]) / meta["hscale"]).clip(0, 65535).astype("<u2").tofile(OUT / "height.bin")
     exec(open(ROOT / "tools/signs.py", encoding="utf-8").read())
-    import livra; log("livra", livra.aplica(chunks)); log("shoppings", shopping.aplica(chunks)); import comercios; log("comércios", comercios.aplica(chunks)); import ciclo; log("ciclovias", ciclo.aplica(chunks, H, meta)); log("torres fora das ciclovias", livra.torres(chunks, *livra._pistas(chunks)))
+    import livra; log("livra", livra.aplica(chunks)); log("shoppings", shopping.aplica(chunks)); import comercios; log("comércios", comercios.aplica(chunks)); import oriente; log("Jardim Oriente", oriente.aplica(chunks, H, meta)); import ciclo; log("ciclovias", ciclo.aplica(chunks, H, meta)); log("torres fora das ciclovias", livra.torres(chunks, *livra._pistas(chunks)))
     for k, v in chunks.items():
         (OUT / "chunks" / f"{k}.json").write_text(json.dumps(v, separators=(",", ":")), encoding="utf-8")
     meta["sty"] = STY                                          # cores dos letreiros: os índices mudam junto

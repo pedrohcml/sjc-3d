@@ -120,7 +120,7 @@ export function buildingMaterial() {
         } else if (k == 3) {                                                 // galpão: chapa ondulada, faixa de vidro no alto, portão
           c *= 0.93 + 0.09 * mix(step(0.5, fract(m.x / 0.5)), 0.5, smoothstep(0.15, 0.4, px));
           float hy = H - 1.3; vec2 w = vec2(q.x, m.y);
-          if (H > 4.5) { c = mix(c, vec3(0.97), bx(w, vec2(0.0, hy), vec2(bw * 0.42 + 0.08, 0.5))); c = mix(c, glassC(vec2(fract(q.x) * 2.0 - 1.0, (m.y - hy) / 0.42), r), bx(w, vec2(0.0, hy), vec2(bw * 0.42, 0.42))); }
+          if (H > 4.6) { c = mix(c, vec3(0.97), bx(w, vec2(0.0, hy), vec2(bw * 0.42 + 0.08, 0.5))); c = mix(c, glassC(vec2(fract(q.x) * 2.0 - 1.0, (m.y - hy) / 0.42), r), bx(w, vec2(0.0, hy), vec2(bw * 0.42, 0.42))); }
           if (mod(ci + sd, 3.0) < 1.0) { c = mix(c, vec3(0.95), bx(w, vec2(0.0, 1.75), vec2(2.0, 1.85))); c = mix(c, acc * (0.86 + 0.14 * step(0.5, fract(m.y / 0.4))), bx(w, vec2(0.0, 1.7), vec2(1.85, 1.75))); }
           c = mix(c, acc, 0.85 * bx(vec2(0.0, m.y), vec2(0.0, H - 0.35), vec2(1.0, 0.16)));
         } else if (k == 1) {                                                 // torre: colunas de sacada, janelas com persiana, laje marcada

@@ -303,17 +303,8 @@ function colinas(P, S, w, palmas) {
   for (const t of [5, 11, 17, 23, 73, 82]) palma(-3019 + 0.704 * t - 3.6, 434 + 0.71 * t + 3.5, 4.5 + t % 3); for (const [x, z] of [[-2879, 631.5], [-2870, 643.5], [-2888.5, 604], [-2876.5, 617.5]]) palma(x, z, 2);   // palmeiras dos canteiros
   for (const [x, z] of [[-3079, 233], [-3190, 288], [-2789, 522]]) { const f = F(x, z, 0.7, -0.7); f.b(0, 0, 0, 1.2, 4.2, 0.3, 0x26282c); f.b(0, 3, 0.17, 0.8, 0.8, 0.04, WHT); f.solido(0, 1.2, -0.15, 0.15); }   // placa preta dos acessos
 }
-function oriente(P, S, w, palmas) {
-  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
-  { const f = F(-1674, 3916, 1, -1); f.b(0, 0, 0.75, 9.6, 7.6, 1.5, WHT); f.b(0, 5.2, 1.6, 10, 2.4, 0.5, RED); f.s('SHOPPING JARDIM ORIENTE', 0, 6.4, 1.9, 9, 1, '#c8232c', '#ffffff'); portas(f, 0, 7, 3.8, 1.6); f.b(0, 4.3, 3.2, 9.6, 0.4, 3.4, WHT); f.solido(0, 9.6, 0, 1.5); }   // entrada chanfrada nordeste
-  { const f = F(-1735, 3912.6, 0.03, -1); f.b(0, 5, 0.3, 90, 3.4, 0.5, 0xf4f4f1); f.s('POUPATEMPO', -14, 6.7, 0.6, 16, 2.2, '#f4f4f1', '#1c4fa0'); f.s('Detran.SP', 16, 6.7, 0.6, 9, 1.7, '#f4f4f1', '#c8232c'); marquise(f, 12, 3.5, 4, WHT, 3); portas(f, 0, 7, 3.2); }
-  { const f = F(-1628.8, 4003, 1, 0); f.b(0, 4.4, 2, 18, 3.4, 4, 0xf1ece0); f.b(0, 6.2, 4.05, 18, 1.5, 0.15, RED); for (const a of [1, 8.4]) { f.b(a, 0, 3.6, 0.8, 4.4, 0.8, WHT); f.solido(a, 0.8, 3.2, 4); } portas(f, 4, 6, 3.4); }                       // canto da C&A
-  { const f = F(-1689, 4202.3, 0.048, 0.999); marquise(f, 16, 6, 4.4, WHT, 3); f.b(0, 4.9, 0.4, 40, 4, 0.6, 0xf4f3ee); f.s('SHIBATA', 0, 7, 0.8, 14, 2.5, '#f4f3ee', '#1c4fa0'); portas(f, 0, 9, 3.6); const c = F(-1693, 4222, 0, 1); c.b(0, 2.4, 0, 9, 0.2, 6, 0x8f979c); for (const a of [-4, 4]) for (const d of [-2.6, 2.6]) c.c(a, 0, d, 0.07, 2.4, 0x8f979c); }   // Shibata e abrigo de carrinhos
-  { const f = F(-1830, 4229.9, 0.031, 1); f.b(0, 0, 0.3, 14, 7, 0.6, 0x2f6fb5); portas(f, 0, 6, 3.2, 0.7); f.s('COLÉGIO ELO', 0, 5.6, 0.65, 11, 1.4, '#2f6fb5', '#ffffff'); }
-  { const f = F(-1655, 4311.5, 0.07, 1); f.b(8, 0, 0.2, 14, 6.6, 0.4, 0xd9d6d0); f.s('REDFIT', 9, 4.4, 0.45, 9, 2.2, '#d9d6d0', '#1f1f22'); f.b(2.8, 3.6, 0.45, 1.8, 1.8, 0.06, RED); }
-  { const f = F(-1612.1, 4290, 0.999, -0.042); portas(f, 0, 6, 3.4); marquise(f, 8, 2.4, 3.8, 0x1f1f22, 2); }
-  tendas(P, w, -1625, 3795, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1625, 3822, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1784, 3869, 1, 0, 2, 1, 5, 0x8f979c); tendas(P, w, -1770, 3865, 1, 0, 2, 1, 5, 0x8f979c); tendas(P, w, -1818, 4254, 1, 0, 11, 1, 5, 0x5a5c62);
-  for (const x of [-1845, -1852]) { const y = w.height(x, 4097); P.cyl([x, y - 0.5, 4097], 2.6, 14, 0xe4e2dc); P.cyl([x, y + 13.5, 4097], 2.7, 0.4, 0x9a9a98); w.addStaticWall(x - 2, 4097, x + 2, 4097); w.addStaticWall(x, 4095, x, 4099); }        // reservatórios
+function oriente(P, S, w, palmas) {                                                // prédios e fachadas: oriente.js
+  tendas(P, w, -1625, 3795, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1625, 3822, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1784, 3869, 1, 0, 2, 1, 5, 0x8f979c); tendas(P, w, -1770, 3865, 1, 0, 2, 1, 5, 0x8f979c);
   for (let z = 3872; z < 4080; z += 13) palmas.push(-1558.5, w.height(-1558.5, z) + 0.2, z, 5 + z % 3);
 }
 function faro(P, S, w) {
