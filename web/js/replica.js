@@ -3,6 +3,7 @@
 import * as THREE from './three.js';
 import { parts } from './buildings.js';
 import { frente, perto } from './shoppings.js';
+import { cercaPilar } from './terrenos.js';
 import { buildPalms } from './world.js';
 
 const VID = 0x2f3d47, ALU = 0xd9dcdd, PRE = 0x2a2c2f, hx = c => '#' + c.toString(16).padStart(6, '0'), ri = i => { const v = Math.sin(i * 127.1) * 43758.55; return v - Math.floor(v); };
@@ -47,6 +48,10 @@ const PECA = {
 
 function muro(P, world, [tipo, h, cor, cor2, ...q], n0) {
   const pts = []; for (let i = 0; i < q.length; i += 3) pts.push(q.slice(i, i + 3));
+  if (tipo === 'q') {
+    for (let i = 1; i < pts.length; i++) world.addStaticWall(pts[i - 1][0], pts[i - 1][2], pts[i][0], pts[i][2]);
+    return cercaPilar(P, pts, { h, grade: cor, mureta: cor2, pilar: cor === 0xf4f4f1 ? cor : cor2 });     // Tenda: pilar branco sobre pé azul
+  }
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay, az] = pts[i - 1], [bx, by, bz] = pts[i], L = Math.hypot(bx - ax, bz - az); if (L < 0.1) continue;
     const u = [(bx - ax) / L, 0, (bz - az) / L], w = [-u[2], 0, u[0]], y = Math.max(ay, by), m = (t, k, o = 0) => [ax + (bx - ax) * t + w[0] * o, k, az + (bz - az) * t + w[2] * o], b = (t, k, c, e, g, hex, o) => P.box(m(t, k, o), u, w, c / 2, g, e / 2, hex);

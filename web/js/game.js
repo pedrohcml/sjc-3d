@@ -9,6 +9,7 @@ import { addComercios } from './comercios.js';
 import { addOriente } from './oriente.js';
 import { addLinhaVerde } from './linhaverde.js';
 import { addReplica } from './replica.js';
+import { addAndromeda } from './andromeda.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
 import { criaFx, ceuPasse, CEU_GLSL } from './fx.js';
@@ -333,7 +334,7 @@ function loop(now) {
 await world.load((s) => ui('loading').textContent = `Carregando ${s}…`);
 mapImg = world.groundTex.image;
 addLandmarks(scene, world.meta, world);
-addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world); const replica = await addReplica(scene, world);
+addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world); addAndromeda(scene, world); const replica = await addReplica(scene, world);
 addWater(scene, world);
 const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);

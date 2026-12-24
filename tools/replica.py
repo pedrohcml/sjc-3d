@@ -175,6 +175,17 @@ def aplica(chunks, H, meta):
             if L.get("f"): L = {**L, "f": [[*q[:5], round(min(q[5], fundo), 2)] if q[0] == "vg" else q for q in L["f"] if q[0] != "vg" or min(q[5], fundo) - q[4] > 2.5]}      # vaga não passa por cima da calçada
             if L.get("f"): grupo(sm)["l"].append([*R(fx), round(y, 2), *np.round(fn, 4).tolist(), round(fw, 2), L["f"]])
             n[nome] = n.get(nome, 0) + 1
+        # ---- prédio de contorno livre (x, z do satélite), fora da grade da rua: fachada em web/js/andromeda.js
+        perto_ = {chave(x, z) for r, *_ in getattr(V, "MASSA", []) for x, z in r} | {chave(x, z) for r in getattr(V, "LIMPA", []) for x, z in r}; Q = [(k, i, pol(b[5]), b) for k in perto_ if k in chunks for i, b in enumerate(chunks[k].get("b", [])) if len(b[5]) > 5]
+        for r, h, cor in getattr(V, "MASSA", []):
+            g = shapely.Polygon(r); q = shapely.get_coordinates(g.segmentize(6)); poe[chave(*np.mean(r, 0))]["b"].append([2, round(float(np.median(chao(*q.T))) + .14, 2), h, 0, SEED, R(r), cor]); novos.append(g)
+            for k, i, p, b in Q:
+                if p.intersection(g).area > .3 * min(p.area, g.area): tira[k]["b"].add(i)
+        for r in getattr(V, "LIMPA", []):                       # carro e toldo que o mapa leu como casinha
+            for k, i, p, b in Q:
+                if b[2] <= 7 and shapely.Polygon(r).contains(p.centroid): tira[k]["b"].add(i)
+        for x, z in getattr(V, "SEM_PLACA", []):
+            k = chave(x, z); tira[k]["sg"] |= {i for i, s in enumerate(chunks[k].get("sg", [])) if abs(s[0] - x) + abs(s[2] - z) < 2}
         # ---- vão estreito entre dois lotes vizinhos é fechado por um corpo cego recuado; passagem vista na foto vai em ABERTO, vão largo em EMENDA
         emenda = [("O" if l == "O" else "L", s0, s1, d0, h, cor) for l, s0, s1, d0, h, cor in getattr(V, "EMENDA", [])]; nf = []
         for l in "LO":
@@ -194,6 +205,7 @@ def aplica(chunks, H, meta):
         V.frentes, V.pista = frentes, pista                     # para data/vias/defeitos.py
         calcs = shapely.union_all(calc).buffer(-.2); shapely.prepare(calcs)
         saem = {(k, i) for k in tira for i in tira[k]["b"]}; fica = shapely.union_all([p[2] for p in P if (p[0], p[1]) not in saem] + novos); foi = shapely.union_all([p[2] for p in P if (p[0], p[1]) in saem]).buffer(2.5)
+        alta = shapely.union_all([shapely.Polygon(E.ret(l, a, b, d[1], d[0])).buffer(.1) for l, a, b, _, *d in V.PISO if len(d) > 1]); shapely.prepare(alta); pe = alta.buffer(8, join_style="mitre"); cota = lambda x, z: chao(x, z) + .12 + .68 * shapely.contains_xy(alta, x, z)     # PISO com início próprio: pista mais alta que o terreno, a calçada sobe até a guia
         # ---- muros, grades e cercas: seguem a beira da calçada
         for lado, s0, s1, tipo, h, cor, *x in V.MUROS:
             cor2, off, d1 = x + [None] * (3 - len(x)); off = .15 if off is None else off
@@ -201,11 +213,10 @@ def aplica(chunks, H, meta):
             q = [recua(s, beira[lado](s) + off) for s in S] if d1 is None else [recua(s0, beira[lado](s0) + off), recua(s0, (beira[lado](s0) + d1) / 2), E.xz(s0, d1, lado)]
             solto = [pista.intersection(shapely.LineString(w)).length < 1.2 and (d1 is None or calcs.intersection(shapely.LineString(w)).length < .6) for w in zip(q, q[1:])]; ini = 0     # muro não atravessa pista: o vão que cruza sai
             for i in [i for i, v in enumerate(solto) if not v] + [len(solto)]:
-                if i > ini: p = np.array(q[ini:i + 1]); grupo((s0 + s1) / 2)["m"].append([tipo, h, cor, cor2, *R(np.c_[p[:, 0], chao(*p.T) + .1, p[:, 1]])])
+                if i > ini: p = np.array(q[ini:i + 1]); grupo((s0 + s1) / 2)["m"].append([tipo, h, cor, cor2, *R(np.c_[p[:, 0], chao(*p.T) + .1 + .68 * (tipo == "q") * shapely.contains_xy(pe, *p.T), p[:, 1]])])
                 ini = i + 1
             if not all(solto): n["muros cortados"] = n.get("muros cortados", []) + [(nome, lado, s0, s1, solto.count(False), len(solto))]
         # ---- piso da frente: calçada de concreto da guia até a fachada, menos onde é jardim
-        alta = shapely.union_all([shapely.Polygon(E.ret(l, a, b, d[1], d[0])).buffer(.1) for l, a, b, _, *d in V.PISO if len(d) > 1]); shapely.prepare(alta); cota = lambda x, z: chao(x, z) + .12 + .68 * shapely.contains_xy(alta, x, z)     # PISO com início próprio: pista mais alta que o terreno, a calçada sobe até a guia
         A = {}; vao = []                                        # vão entre lotes vizinhos é piso, não grama (jardim visto na foto vai em JARDIM)
         for l in "LO":
             Q = sorted((a, b, d, i, L) for i, (l_, a, b, d, L) in enumerate(frentes) if l_ == l and d < 42)
@@ -266,6 +277,8 @@ def _faz(limpa):                                                # num processo s
     O = SAIDA.parent; meta = json.loads((O / "meta.json").read_text(encoding="utf-8")); H = (np.fromfile(O / "height.bin", "<u2").astype(np.float32) * meta["hscale"] + meta["hmin"]).reshape(meta["nz"], meta["nx"]); perto = set()
     for v in VIAS:
         for x, z in shapely.get_coordinates(shapely.LineString(importlib.import_module("vias." + v).EIXO).segmentize(20)): perto |= {f"{int((x + a - meta['gx0']) // meta['ch'])}_{int((z + b - meta['gz0']) // meta['ch'])}" for a in (-80, 80) for b in (-80, 80)}
+        m = importlib.import_module("vias." + v)
+        for r in [q[0] for q in getattr(m, "MASSA", [])] + getattr(m, "LIMPA", []): perto |= {f"{int((x - meta['gx0']) // meta['ch'])}_{int((z - meta['gz0']) // meta['ch'])}" for x, z in r}
     c = {k: json.loads((O / f"chunks/{k}.json").read_text(encoding="utf-8")) for k in sorted(perto)}; S = lambda q: json.dumps({k: {a: b for a, b in v.items() if b} for k, v in q.items()}, sort_keys=True)
     if limpa: desfaz(c)
     antes = S(c) if limpa else None; r = aplica(c, H, meta); txt = {k: json.dumps(v, separators=(",", ":")) for k, v in c.items()}; J = aplica.J; desfaz(c)

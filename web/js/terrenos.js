@@ -9,7 +9,7 @@ import { frente, portas, perto, RED, GLASS, GRAF, JARDIM, FOSSO } from './shoppi
 
 const WHT = 0xf6f5f1, CREME = 0xf7f1e2, LAR = 0xe8842c, AZ = 0x2f4fa8;
 const EST = {
-  VS: { muro: 0x8d97a6, hm: 0.75, grade: 0x2c2d31, hg: 1.35, pilar: 12, meio: [-1230, 1850] },
+  VS: { muro: 0x8d97a6, hm: 0.75, grade: 0x2c2d31, hg: 1.5, meio: [-1230, 1850] },
   CV: { muro: 0x8a8078, hm: 0.6, grade: 0x2b5548, hg: 1.6, meio: [-150, 0], alto: (x, z) => (x > -42 && z < -20 ? 1.3 : 0) },   // Rua Viena: muro de arrimo
   COL: { muro: 0xb3aa9a, hm: 0.45, grade: 0x2c5a46, hg: 1.6, meio: [-2950, 450] },
   JO: { muro: 0x9a9a98, hm: 0.45, grade: 0x2a5cc0, hg: 1.7, meio: [-1700, 4050] },
@@ -22,24 +22,48 @@ function cercas(scene, world, P, k) {
     const L = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / L * 0.1, (bx - ax) / L * 0.1], a = g(ax, az), b = g(bx, bz), t = Math.max(a, b) + E.hm + (E.alto ? E.alto(ax, az) : 0) + (tij ? 0.75 : 0), f = Math.min(a, b) - 2.6;
     const anel = e => [ax - n[0] * e, az - n[1] * e, bx - n[0] * e, bz - n[1] * e, bx + n[0] * e, bz + n[1] * e, ax + n[0] * e, az + n[1] * e];
     if (!grade) B.push([8, f, t - f, 0, 0, anel(1), tij ? 0xa8705c : E.muro]); if (tij) B.push([8, t - 0.02, 0.09, 0, 0, anel(1.4), E.muro]);
-    B.push([9, grade ? t - E.hm : t, grade ? E.hm + E.hg - 0.2 : tij ? 1 : E.hg, 0, 0, anel(0.35), E.grade]); return t;
+    B.push([9, grade ? t - E.hm : t - 0.45, grade ? E.hm + E.hg - 0.2 : (tij ? 1 : E.hg) + 0.45, 0, 0, anel(0.35), E.grade]); return t;
   };
   for (const c of D[k].c) for (let i = 0; i + 3 < c.length; i += 2) {
-    const [ax, az, bx, bz] = c.slice(i, i + 4), L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 4)), v = E.pilar && Math.max(1, Math.round(L / E.pilar));
+    const [ax, az, bx, bz] = c.slice(i, i + 4), L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 4));
     if (L < 0.4) continue;
     world.addStaticWall(ax, az, bx, bz);
+    if (k === 'VS') continue;
     const lv = k === 'JO' && ax < -1799 && az < 3963, tij = lv && az > 3804;           // beira da Linha Verde (Street View nov/2024): 8 m só de grade, depois mureta de tijolo com grade baixa
     for (let j = 0; j < n; j++) pano(ax + (bx - ax) * j / n, az + (bz - az) * j / n, ax + (bx - ax) * (j + 1) / n, az + (bz - az) * (j + 1) / n, lv && !tij, tij);
-    for (let j = 0; v && j <= v; j++) {                                            // pilar cinza com capuz e pinha branca (Vale Sul)
-      const x = ax + (bx - ax) * j / v, z = az + (bz - az) * j / v, y = g(x, z), q = [[1, 0, 0], [0, 0, 1]];
-      P.box([x, y - 1, z], ...q, 0.28, 3.25, 0.28, E.muro); P.box([x, y + 2.25, z], ...q, 0.38, 0.14, 0.38, WHT); P.box([x, y + 2.39, z], ...q, 0.17, 0.22, 0.17, WHT); P.box([x, y + 2.61, z], ...q, 0.09, 0.2, 0.09, WHT);
-    }
   }
-  for (const [x, z, ux, uz, w] of D[k].p) {                                        // folhas do portão abertas para dentro
+  if (k === 'VS') {                                                                  // barras de verdade, um grupo por trecho; o portão abre reto para dentro a partir dos pilares do vão
+    const linha = (a, b, m) => Array.from({ length: m + 1 }, (_, j) => { const x = a[0] + (b[0] - a[0]) * j / m, z = a[1] + (b[1] - a[1]) * j / m; return [x, g(x, z), z]; }), pontas = D[k].c.flatMap(c => [c.slice(0, 2), c.slice(-2)]);
+    for (const c of D[k].c) { let q = []; const pecas = [q]; for (let i = 0; i + 3 < c.length; i += 2) { const L = Math.hypot(c[i + 2] - c[i], c[i + 3] - c[i + 1]), m = Math.max(1, Math.round(L / 4)); for (const p of linha(c.slice(i, i + 2), c.slice(i + 2, i + 4), m)) { q.push(p); if (q.length > 14) pecas.push(q = [p]); } }
+      for (const p of pecas) { if (p.length < 2) continue; const Q = parts(), o = p[p.length >> 1]; cercaPilar(Q, p, { h: E.hm + E.hg, hm: E.hm, grade: E.grade, mureta: E.muro }); scene.add(perto(Q.done(), o[0], o[1], o[2], 600)); } }
+    for (const [x, z, , , , fechado] of D[k].p) {
+      const [a, b] = pontas.map(p => [Math.hypot(p[0] - x, p[1] - z), p]).sort((p, q) => p[0] - q[0]).slice(0, 2).map(q => q[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2 || L > 16) continue;
+      let u = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; if ((E.meio[0] - x) * u[0] + (E.meio[1] - z) * u[1] < 0) u = [-u[0], -u[1]]; const l = fechado ? L : Math.min(4, L / 2); if (fechado) { u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; world.addStaticWall(...a, ...b); }     // portão do posto, sempre fechado
+      for (const p of fechado ? [a] : [a, b]) { const n = Math.round(l * 6), y = g(p[0], p[1]) + 0.1, U = [u[0], 0, u[1]], W = [-u[1], 0, u[0]], b1 = (d, k0, w, h) => P.box([p[0] + u[0] * d, y + k0, p[1] + u[1] * d], U, W, w / 2, h, 0.03, E.grade); for (let i = 0; i <= n; i++) b1(0.35 + (l - 0.4) * i / n, 0.1, i % n ? 0.04 : 0.09, 1.95); for (const k0 of [0.1, 0.75, 1.75, 2]) b1(0.15 + l / 2, k0, l - 0.3, 0.07); }
+    }
+  } else for (const [x, z, ux, uz, w] of D[k].p) {                                 // folhas do portão abertas para dentro
     const s = (E.meio[0] - x) * ux + (E.meio[1] - z) * uz > 0 ? 3.2 : -3.2;
     for (const e of [-w, w]) { const a = x - uz * e, b = z + ux * e; pano(a, b, a + ux * s, b + uz * s, true); P.box([a, g(a, b) - 0.6, b], [ux, 0, uz], [-uz, 0, ux], 0.12, E.hm + E.hg + 0.9, 0.12, E.grade); }
   }
   const m = new THREE.Mesh(buildBuildings(B, null, no), world.bMat); m.receiveShadow = true; scene.add(perto(m, E.meio[0], world.height(...E.meio), E.meio[1], 900));
+}
+
+// grade de barras sobre mureta baixa, com pilares de capuz e pinha a cada ~10 m (Vale Sul, Leroy Merlin, Tenda): acompanha a ladeira sem degrau.
+// pts = [x, y do pé, z] em sequência; tela = losangos de arame em vez de barras (igreja)
+export function cercaPilar(P, pts, { h = 2.1, hm = 0.6, grade, mureta, pilar = mureta, pe = mureta, passo = 10, vao = 0.19, tela = 0 }) {
+  const seg = pts.slice(1).map((b, i) => ({ a: pts[i], b, l: Math.hypot(b[0] - pts[i][0], b[2] - pts[i][2]) })).filter(s => s.l > 0.05), T = seg.reduce((s, q) => s + q.l, 0), n = Math.max(1, Math.round(T / passo));
+  for (const { a, b, l } of seg) {
+    const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l], w = [-u[2], 0, u[0]], c = (t, y) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, a[2] + (b[2] - a[2]) * t], fita = (y, k, e, hex) => P.box(c(0.5, y), u, w, l / 2 + 0.02, k, e / 2, hex);
+    if (hm) { fita(-1.2, 1.2 + hm, 0.26, mureta); fita(hm, 0.07, 0.32, mureta); } for (const y of [hm + 0.16, h - 0.3]) fita(y, 0.06, 0.06, grade);
+    if (tela && hm) for (let i = 0; i < l * 4; i++) { const r = 0.12 + (i * 7 % 5) * 0.03; P.box(c((i * 0.618) % 1, 0.02 + (i * 0.38 % 1) * (hm - 0.26)), u, w, r, r * 1.3, 0.155, [0xd0b48a, 0xa88a62, 0xc4a678, 0x957a58][i * 3 % 4]); }     // pedra rústica
+    if (tela) { const m = h - hm - 0.3, k = Math.max(1, Math.round(l / 0.42)); for (let i = 0; i < k; i++) for (const s of [-1, 1]) { const q = Math.hypot(0.9, m), x = (i + 0.5) / k, d = [u[0] * 0.9 / q * s, m / q, u[2] * 0.9 / q * s], p = c(x, hm + 0.15), g = [u[0] * m / q, -0.9 / q * s, u[2] * m / q]; P.box([p[0] - u[0] * 0.45 * s, p[1], p[2] - u[2] * 0.45 * s], g, w, 0.018, q, 0.015, grade, d); } }
+    else { const k = Math.max(1, Math.round(l / vao)); for (let i = 0; i < k; i++) { P.box(c((i + 0.5) / k, hm + 0.05), [u[0], 0, u[2]], w, 0.022, h - hm - 0.05, 0.022, grade); } }
+  }
+  for (let j = 0, s = 0, k = 0; j <= n; j++) {
+    const d = T * j / n; while (k < seg.length - 1 && s + seg[k].l < d - 0.01) s += seg[k++].l; const { a, b, l } = seg[k], t = Math.min(1, (d - s) / l), u = [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l], w = [-u[2], 0, u[0]], p = y => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + y, a[2] + (b[2] - a[2]) * t], q = (y, r, e, hex) => P.box(p(y), u, w, r, e, r, hex);
+    q(-1.2, 0.27, h + 1.35, pilar); if (pe !== pilar) q(-1.2, 0.29, 1.2 + hm, pe); if (tela) { q(h + 0.15, 0.36, 0.14, mureta); continue; }
+    q(h + 0.15, 0.38, 0.12, WHT); q(h + 0.27, 0.3, 0.1, WHT); q(h + 0.37, 0.2, 0.1, WHT); for (const [y, r, e] of [[0.47, 0.1, 0.08], [0.55, 0.15, 0.12], [0.67, 0.17, 0.14], [0.81, 0.13, 0.12], [0.93, 0.07, 0.1]]) P.cyl(p(h + y), r, e, WHT);
+  }
 }
 
 // ---------------------------------------------------------------- cancela: ilhas com totem de ticket, duas hastes e a cobertura de cada shopping
@@ -81,7 +105,7 @@ function totem(P, S, world, x, z, nx, nz, txt) {                                
   if (txt) f.s(txt, 0, 3.7, 0.25, 1, 0.9, '#c8232c', '#ffffff'); else for (const [y, w] of [[3.7, 0.8], [3.3, 0.6], [2.9, 0.7]]) f.b(0, y, 0.24, w, 0.16, 0.04, 0xffffff);
 }
 // cobertura de vaga em pirâmides: n x m módulos de s metros, u = sentido da fileira
-function tendas(P, world, x, z, ux, uz, n, m, s, hex = AZ) {
+export function tendas(P, world, x, z, ux, uz, n, m, s, hex = AZ) {
   const l = Math.hypot(ux, uz); ux /= l; uz /= l; const u = [ux, 0, uz], w = [-uz, 0, ux];
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
     const a = (i - (n - 1) / 2) * s, b = (j - (m - 1) / 2) * s, X = x + ux * a - uz * b, Z = z + uz * a + ux * b, y = world.height(X, Z) + 0.3;
