@@ -27,7 +27,7 @@ const PECA = {
   // coluna de sacadas: n andares de fh a partir de y
   sac: (f, W, a, y, w, prof, n, fh, laje, rail, vidro = 0x3d5566) => { for (let k = 0; k < n; k++) { const z = y + k * fh; f.b(a, z + 0.1, 0.03, w - 0.3, fh - 0.55, 0.08, vidro); f.b(a, z + 0.1, 0.07, 0.07, fh - 0.55, 0.06, 0xf4f4f2); f.b(a, z - 0.14, prof / 2, w, 0.2, prof, laje); f.b(a, z + 0.06, prof - 0.05, w, 0.85, 0.07, rail); for (const e of [-1, 1]) f.b(a + e * (w / 2 - 0.04), z + 0.06, prof / 2, 0.07, 0.85, prof, rail); f.b(a, z + 0.92, prof - 0.05, w + 0.04, 0.07, 0.1, 0xf4f4f2); } },
   // empena de duas águas virada para a rua: triângulo em lâminas e as duas abas do telhado
-  gab: (f, W, a, y, w, h, hex, telha, prof = 0.8, tras = 6) => { const n = Math.max(8, Math.round(w / 0.5)); for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * 2 - 1; f.b(a + x * w / 2, y, 0.06, w / n + 0.01, h * (1 - Math.abs(x)), 0.14, hex); }
+  gab: (f, W, a, y, w, h, hex, telha, prof = 0.8, tras = 6) => { w = w || W; const n = Math.max(8, Math.round(w / 0.5)); for (let i = 0; i < n; i++) { const x = (i + 0.5) / n * 2 - 1; f.b(a + x * w / 2, y, 0.06, w / n + 0.01, h * (1 - Math.abs(x)), 0.14, hex); }
     const l = Math.hypot(w / 2, h); for (const e of [-1, 1]) f.tilt(a + e * w / 4, y + h / 2, (prof - tras) / 2, l + 0.5, prof + tras, e * -Math.atan2(h, w / 2), telha); },
   // totem na calçada
   tot: (f, W, a, d, w, h, hex, txt, fg, y = 0, lado = 0) => { if (y) f.c(a, 0, d, 0.08, y, 0x6a6e72); f.b(a, y, d, lado ? 0.25 : w, h, lado ? w : 0.25, hex); if (txt) f.s(txt, a, y + h * (w > h ? 0.5 : 0.78), d + (lado ? w / 2 : 0.125) + 0.02, lado ? 0.24 : w * 0.94, w > h ? h * 0.6 : Math.min(h * 0.22, w * 0.45), hx(hex), hx(fg)); },

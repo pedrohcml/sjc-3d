@@ -1486,5 +1486,6 @@
   ],
   "largura": 10.2,
   "nota": "saída para a Dutra: 3 faixas (satélite/Street View ago/2025)"
- }
+ },
+  {"ilha": [-23.223514, -45.887249], "piso": "asfalto", "raio": 8}
 ]

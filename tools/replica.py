@@ -6,7 +6,7 @@ import importlib, json, pathlib, sys, numpy as np, shapely, shapely.ops
 import terra
 
 SAIDA = pathlib.Path(__file__).parents[1] / "web/data/replica.json"
-VIAS = ["nove", "sj", "ab", "nd"]
+VIAS = ["nove", "sj", "ab", "nd", "an"]
 SEED = 590                                                     # parede lisa, sem caixa d'água: a fachada é desenhada por cima
 TRECHO = 90                                                    # m de rua por grupo de desenho
 R = lambda q: np.round(np.asarray(q, float), 2).ravel().tolist()
@@ -144,6 +144,9 @@ def aplica(chunks, H, meta):
                 ring = shapely.get_coordinates(shapely.Polygon(E.ret(lado, *L["ret"])))[:4]; g = shapely.Polygon(ring)
                 for i in T.query(g.buffer(-.4), "intersects"):       # o contorno novo toma o lugar do que estava ali
                     if P[i][2].intersection(g).area > .3 * min(P[i][2].area, g.area) or P[i][2].intersection(g).area > 25: tira[P[i][0]]["b"].add(P[i][1])
+                s0, s1, d0 = L["ret"][:3]; g = shapely.Polygon(E.ret(lado, s0, s1, min(beira[lado]((s0 + s1) / 2), d0 - .5), d0))
+                for i in T.query(g, "intersects") if hasattr(V, "FAIXA") else ():                   # casa do mapa plantada na frente do lote recuado
+                    if P[i][2].intersection(g).area > .5 * P[i][2].area or P[i][2].intersection(g).area > 12: tira[P[i][0]]["b"].add(P[i][1])
             else:
                 i = [i for i in T.query(shapely.Point(E.xz(*at, lado)), "intersects") if P[i][3][0] != 4 or L.get("k") == 4]
                 if not i: print("lote sem prédio:", nome, lado, at); fora += 1; continue
@@ -231,11 +234,11 @@ def aplica(chunks, H, meta):
             for (a, b), s in ar.items():
                 if s == 1 and chave((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) == k: e = np.array([a, b]); g, h = chao(*e.T), cota(*e.T); pe += np.round([a[0], h[0], a[1], g[0] - .3, b[0], h[1], b[1], g[1] - .3], 2).tolist()
         # ---- árvores: saem as que caíram em prédio novo ou na frente das lojas; entram as da foto
-        faixa = shapely.union_all([shapely.ops.substring(E.L, *f).buffer(13, cap_style="flat") for f in V.SEM_FILEIRA] + [shapely.Polygon()])   # fileiras automáticas de rua: aqui só valem as árvores vistas na foto
+        faixa = shapely.union_all([shapely.ops.substring(E.L, *f).buffer(getattr(V, "FAIXA", 13), cap_style="flat") for f in V.SEM_FILEIRA] + [shapely.Polygon(E.ret(*q)) for q in getattr(V, "SEM_ARVORE", [])] + [shapely.Polygon()])   # fileiras automáticas de rua: aqui só valem as árvores vistas na foto
         tapa = shapely.union_all([p.buffer(1) for p in novos] + [areas[t] for t in areas if t in (0, 3)] + [shapely.Polygon(E.ret(l, a, b, max(beira[l]((a + b) / 2) - .2, 1), max(d, beira[l]((a + b) / 2)))) for l, a, b, d, L in frentes if L.get("piso", 2) is not None and d > beira[l]((a + b) / 2)]); nt = 0
         nossos = shapely.union_all(novos).buffer(2.5); shapely.prepare(nossos)
         for k in viz:
-            t = np.array(chunks[k].get("t", []), float).reshape(-1, 5); i = np.nonzero(shapely.contains_xy(tapa, t[:, 0], t[:, 2]) | shapely.contains_xy(faixa, t[:, 0], t[:, 2]))[0]; i = np.union1d(i, np.nonzero(shapely.contains_xy(pista, t[:, 0], t[:, 2]) & shapely.contains_xy(zona, t[:, 0], t[:, 2]))[0]); tira[k]["t"] |= set(i.tolist()); nt += len(i)
+            t = np.array(chunks[k].get("t", []), float).reshape(-1, 5); i = np.nonzero(shapely.contains_xy(tapa, t[:, 0], t[:, 2]) | shapely.contains_xy(faixa, t[:, 0], t[:, 2]))[0]; i = np.union1d(i, np.nonzero(shapely.contains_xy(pista.buffer(.35), t[:, 0], t[:, 2]) & shapely.contains_xy(zona, t[:, 0], t[:, 2]))[0]); tira[k]["t"] |= set(i.tolist()); nt += len(i)
             for i, s in enumerate(chunks[k].get("sg", [])):
                 if s[6] == 0 and nossos.contains(q := shapely.Point(s[0], s[2])) and q.distance(E.L) < 22: tira[k]["sg"].add(i)     # letreiro antigo na lateral de prédio refeito
                 if s[6] in (0, 5, 7) and foi.contains(q := shapely.Point(s[0], s[2])) and fica.distance(q) > 2.5: tira[k]["sg"].add(i)     # placa de prédio que saiu
