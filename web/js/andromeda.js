@@ -41,6 +41,46 @@ function carro(P, world, x, z, ux, uz, i, y = world.height(x, z) + 0.17) {
 const palete = (P, world, x, z, ux, uz, h, hex, l = 1.2) => P.box([x, world.height(x, z) + 0.2, z], [ux, 0, uz], [-uz, 0, ux], l / 2, h, 0.55, hex);
 const poste = (P, world, x, z, h = 9) => { const y = world.height(x, z); P.cyl([x, y, z], 0.1, h, 0x8b9094); P.box([x, y + h, z], [1, 0, 0], [0, 0, 1], 1.1, 0.16, 0.2, 0xd8dadb); };
 
+// cerca de pilares por pontos x,z; folha de portão com barras
+function cercado(P, w, q, o) {
+  const p = []; for (let i = 0; i + 3 < q.length; i += 2) { const [a, b, c, d] = q.slice(i, i + 4), n = Math.ceil(Math.hypot(c - a, d - b) / 3); w.addStaticWall(a, b, c, d); for (let j = i ? 1 : 0; j <= n; j++) { const x = a + (c - a) * j / n, z = b + (d - b) * j / n; p.push([x, w.height(x, z) + 0.15, z]); } }
+  cercaPilar(P, p, o);
+}
+function folha(P, w, x, z, ux, uz, l, h, hex, vao = 0.2) {
+  const n = Math.hypot(ux, uz), u = [ux / n, 0, uz / n], v = [-u[2], 0, u[0]], y = w.height(x, z) + 0.2, b = (a, k, c, e, g = 0.06) => P.box([x + u[0] * a, y + k, z + u[2] * a], u, v, c / 2, e, g / 2, hex);
+  for (const k of [0.05, h * 0.45, h - 0.12]) b(l / 2, k, l, 0.09); for (const a of [0.05, l - 0.05]) b(a, 0, 0.1, h, 0.1); for (let a = vao; a < l - 0.1; a += vao) b(a, 0.1, 0.035, h - 0.15, 0.035); w.addStaticWall(x, z, x + u[0] * l, z + u[2] * l);
+}
+
+// ---------------------------------------------------------------- grades que separam Leroy, Localiza, Decathlon e Tenda, com as portarias (satélite e Street View de ago/2025)
+const G_LER = { h: 2.1, hm: 0.6, grade: 0x3f7a4a, mureta: 0x9a9ea2 }, G_DEC = { h: 2.1, hm: 0.55, grade: 0x2c2d31, mureta: 0xaca797 }, G_TEN = { h: 2.1, hm: 0.6, grade: BR, mureta: 0x2450a0, pilar: BR };
+function divisas(P, S, w) {
+  const F = kit(P, S, w), c = (o, ...q) => cercado(P, w, q, o), VD = 0x2f7a45;
+  // Leroy: marginal da Dutra, Rua Andaraí e fundos
+  c(G_LER, -1619, 1831.6, -1637, 1844.2, -1648.5, 1856.5, -1660, 1869, -1671, 1882); c(G_LER, -1678, 1890.4, -1684, 1895.3, -1690.3, 1907, -1695.1, 1919.3, -1697, 1930.2, -1695.7, 1939.9, -1693, 1945.3, -1684.5, 1955.5);
+  c(G_LER, -1501.6, 1944.9, -1521.3, 1964.7, -1543.3, 1986.7, -1573.6, 2017.4, -1599.6, 2043.4); c(G_LER, -1486, 1926.2, -1490, 1929.6);
+  // portaria da marginal: folhas verdes abertas, guarita verde, armação branca e totem escuro
+  folha(P, w, -1671, 1882, 0.77, 0.64, 4.4, 2.3, VD); folha(P, w, -1678, 1890.4, 0.77, 0.64, 4.4, 2.3, VD); { const g = F(-1667.5, 1880.5, -0.74, -0.67); g.b(0, 0, -1.2, 2.8, 2.6, 2.4, 0x43a047); g.b(0, 2.6, -1.2, 3, 0.15, 2.6, 0x2f7a35); g.b(0.4, 1.1, 0.03, 1.2, 1, 0.06, 0x2a3a34); g.solido(0, 2.8, -2.4, 0); }
+  { const g = F(-1678.6, 1897.8, -0.74, -0.67); for (const a of [-3.4, 3.4]) for (const d of [-3.4, 3.4]) g.c(a, 0, d, 0.07, 4.6, 0xf0f1f0); for (const e of [-3.4, 3.4]) { g.b(0, 4.55, e, 6.9, 0.1, 0.1, 0xf0f1f0); g.b(e, 4.55, 0, 0.1, 0.1, 6.9, 0xf0f1f0); for (let i = 0; i < 8; i++) g.b(-3 + i * 0.86, 4.6 + 1.5 * (1 - Math.abs(i - 3.5) / 3.5), e, 0.9, 0.09, 0.09, 0xf0f1f0); } g.b(5, 0, 2.5, 0.9, 4.2, 0.25, 0x2c3640); }
+  // portaria da Andrômeda: folhas abertas para dentro e a flâmula "Entrada"
+  folha(P, w, -1527.2, 1888.4, -0.7, 0.71, 2.9, 2.3, VD); folha(P, w, -1520.6, 1892.6, -0.7, 0.71, 2.9, 2.3, VD); { const g = F(-1531.5, 1880.9, 0.7, -0.71); g.b(0, 0, 0, 0.6, 3.6, 0.08, 0x2a2f36); g.arte(0, 0.4, 0.05, 0.56, 3.1, (x, W, H) => { fundo(x, W, H, '#2a2f36'); x.translate(W / 2, H * 0.6); x.rotate(-Math.PI / 2); txt(x, 'Entrada', 0, 0, W * 0.62, '#f3f4f2', 'bold $px Arial, sans-serif'); }); }
+  // portão de pedestres da Leroy e portal "Acesso Pedestres" da Localiza
+  folha(P, w, -1550.6, 1868.3, -0.7, 0.71, 1.7, 2.2, VD, 0.12); { const g = F(-1471.9, 1939.8, 0.71, -0.70); g.b(0, 2.05, 0.1, 2, 0.75, 0.1, 0x3b6a5c); g.arte(0, 2.07, 0.16, 1.9, 0.7, (x, W, H) => { fundo(x, W, H, '#3b6a5c'); txt(x, 'Tenda   Decathlon', W / 2, H * 0.34, H * 0.3, '#f3f4f2', 'bold $px Arial, sans-serif', W * 0.56); txt(x, 'Acesso Pedestres', W / 2, H * 0.74, H * 0.25, '#f3f4f2', '$px Arial, sans-serif', W * 0.56); for (const a of [0.09, 0.91]) { x.fillStyle = '#f0b429'; x.save(); x.translate(W * a, H / 2); x.rotate(Math.PI / 4); x.fillRect(-H * 0.12, -H * 0.12, H * 0.24, H * 0.24); x.restore(); txt(x, '↑', W * (a < 0.5 ? a + 0.1 : a - 0.1), H / 2, H * 0.4, '#f3f4f2', 'bold $px Arial, sans-serif'); } });
+    g.b(-4, 0.75, 0.32, 4.6, 1.45, 0.06, 0x27469a); g.arte(-4, 0.78, 0.36, 4.5, 1.4, (x, W, H) => { fundo(x, W, H, '#27469a'); txt(x, 'DECATHLON', W / 2, H * 0.17, H * 0.12, '#f3f4f2', '900 $px Arial, sans-serif'); txt(x, 'Viva o lado', W * 0.46, H * 0.44, H * 0.15, '#f3f4f2', 'bold $px Arial, sans-serif'); txt(x, 'fun do esporte', W * 0.54, H * 0.6, H * 0.15, '#f3f4f2', 'bold $px Arial, sans-serif'); }); }
+  // Localiza: gradil verde baixo entre o pátio dela e o estacionamento de trás
+  for (const [a, b, x, z] of [[-1467.5, 1959, -1524.4, 2013.8], [-1524.4, 2013.8, -1540.1, 1998]]) { const l = Math.hypot(x - a, z - b), n = Math.round(l / 2.6); for (let i = 0; i < n; i++) folha(P, w, a + (x - a) * i / n, b + (z - b) * i / n, x - a, z - b, l / n, 1.5, VD, 0.3); }
+  // Localiza | Decathlon e Leroy | Decathlon
+  c(G_DEC, -1602.4, 2045.4, -1573, 2079.7); c(G_LER, -1605.5, 2042.3, -1616, 2032.6); c(G_DEC, -1691, 1961.5, -1680.5, 1975, -1660.8, 1990.8);
+  // Decathlon: Rua Andaraí
+  c(G_DEC, -1691, 1961.5, -1702, 1960.9, -1704.6, 1975.4, -1705, 1995.6, -1702.3, 2002.4, -1692.6, 2013.4); c(G_DEC, -1692.5, 2026, -1700.3, 2023, -1706.4, 2025.7, -1707.8, 2040.8, -1708.5, 2062.7, -1708.5, 2075, -1703.8, 2083); c(G_DEC, -1703.8, 2095.7, -1709.2, 2100.5, -1711.6, 2112.9, -1712.7, 2140.3, -1713.4, 2156.7, -1712.7, 2172, -1684, 2164, -1666, 2146, -1641, 2149.5);
+  folha(P, w, -1692.6, 2013.4, 0.95, 0.3, 4.6, 2.3, 0x2c2d31); folha(P, w, -1692.5, 2026, 0.95, 0.3, 4.6, 2.3, 0x2c2d31); for (let i = 0; i < 4; i++) folha(P, w, -1703.8, 2083 + i * 3.17, 0, 1, 3.1, 2.3, 0x2c2d31);
+  folha(P, w, -1684.5, 1955.5, 0.72, 0.69, 4, 2.3, VD); folha(P, w, -1691, 1961.5, 0.72, 0.69, 4, 2.3, VD);
+  { const g = F(-1706.5, 2011.8, -1, -0.05); g.b(0, 0.5, 0, 1.1, 3.9, 0.14, AZD); for (const a of [-0.45, 0.45]) g.b(a, 0, 0, 0.08, 0.6, 0.08, 0xd8dadb); g.arte(0, 0.52, 0.09, 1.05, 3.8, (x, W, H) => { fundo(x, W, H, css(AZD)); txt(x, 'DECATHLON', W / 2, H * 0.06, W * 0.14, '#f3f4f2', '900 $px Arial, sans-serif'); txt(x, 'ENTRADA', W / 2, H * 0.15, W * 0.15, '#f3f4f2', 'bold $px Arial, sans-serif'); txt(x, '→', W / 2, H * 0.24, W * 0.5, '#f3f4f2', 'bold $px Arial, sans-serif'); x.fillStyle = '#e8ebee'; x.fillRect(W * 0.12, H * 0.34, W * 0.76, H * 0.2); }); }
+  // Localiza | Tenda, e o muro branco de barrado azul da Rua Antares com a saída
+  c(G_TEN, -1450.6, 1964, -1503.2, 2018.2, -1532.5, 2047.5, -1552, 2067.6); const A = [-1397.6, 2013.2, -1414.6, 2031.2, -1464.5, 2084, -1484.4, 2107, -1498, 2120.3, -1504.3, 2126.6], B = [-1512, 2135.2, -1517, 2145, -1549, 2178, -1581, 2210];
+  for (const q of [A, B]) { c({ h: 2.35, hm: 2.1, grade: BR, mureta: BR, pe: 0x2450a0, vao: 99 }, ...q); for (let i = 0; i + 3 < q.length; i += 2) { const [a, b, x, z] = q.slice(i, i + 4), l = Math.hypot(x - a, z - b), n = Math.ceil(l / 4), u = [(x - a) / l, 0, (z - b) / l]; for (let j = 0; j < n; j++) { const X = a + (x - a) * (j + 0.5) / n, Z = b + (z - b) * (j + 0.5) / n; P.box([X, w.height(X, Z) - 0.3, Z], u, [-u[2], 0, u[0]], l / n / 2 + 0.02, 0.95, 0.15, 0x2450a0); } } }
+  { const g = F(-1519, 2137, 0.72, 0.69); g.b(0, 2.9, -1.4, 7.4, 0.5, 2.8, 0x2450a0); g.b(-3.4, 0, -1.4, 0.4, 2.9, 2.4, BR); g.b(3.4, 0, -1.4, 0.4, 2.9, 2.4, BR); const s = F(-1504.6, 2124.6, 0.72, 0.69); s.b(0, 0, 0, 0.14, 2.6, 0.14, 0x8b9094); s.b(0, 2.4, 0, 1, 3.6, 0.2, AZT); s.arte(0, 2.5, 0.12, 0.95, 3.4, (x, W, H) => { fundo(x, W, H, css(AZT)); txt(x, '↙', W / 2, H * 0.13, W * 0.7, '#f3f4f2'); x.fillStyle = '#e0383c'; x.fillRect(0, H * 0.82, W, H * 0.18); x.translate(W / 2, H * 0.5); x.rotate(-Math.PI / 2); txt(x, 'SAÍDA', 0, 0, W * 0.62, '#f3f4f2', 'bold $px Arial, sans-serif'); }); }
+}
+
 // ---------------------------------------------------------------- Leroy Merlin
 function leroy(P, S, w) {
   const F = kit(P, S, w), G = 0x353b3f, nome = (g, W, H) => { txt(g, 'LEROY MERLIN', W / 2, H * 0.53, H * 0.98, css(G), '900 $px Arial, sans-serif', W * 0.98); };
@@ -79,7 +119,7 @@ function leroy(P, S, w) {
 }
 
 // ---------------------------------------------------------------- Decathlon
-function decathlon(P, S, w) {
+function decathlon(P, S, w, palmas) {
   const F = kit(P, S, w), D = (g, W, H) => { fundo(g, W, H, css(AZD)); g.strokeStyle = '#e6eaee'; g.lineWidth = H * 0.05; g.strokeRect(H * 0.07, H * 0.07, W - H * 0.14, H * 0.86); txt(g, 'DECATHLON', W / 2, H * 0.53, H * 0.74, '#eef1f3', '900 $px Arial, sans-serif', W * 0.9); };
   const tira = (f, a, y0, b, y1, d) => f.poli([[a, y0], [a + 0.45, y0], [b + 0.45, y1], [b, y1]], d, LARJ);                                 // friso laranja inclinado
   const f = F(-1650.15, 2081.25, -0.7, -0.714), t = v => v - 35.5; f.rip(t(0.4), t(71), 6, 6.4, 0.02, 1.2, 0xcfd3d4); f.b(0, 12.3, 0.08, 71.2, 0.35, 0.4, 0xe4e7e7);
@@ -89,6 +129,16 @@ function decathlon(P, S, w) {
   f.poli([[t(0), 0], [t(11.5), 0], [t(10), 4.5], [t(0), 4.5]], 0.09, AZD); tira(f, t(11.5), 0, t(10), 4.5, 0.1); f.arte(t(4.6), 1.9, 0.12, 8, 2, (g, W, H) => { fundo(g, W, H, css(AZD)); txt(g, 'ESPORTE PARA TODOS', W / 2, H * 0.3, H * 0.3, '#f3f4f2', 'bold $px Arial, sans-serif', W * 0.95); txt(g, 'TUDO PARA ESPORTE', W / 2, H * 0.68, H * 0.3, '#f3f4f2', 'bold $px Arial, sans-serif', W * 0.95); });
   for (const [a, n] of [[16, 'ENTRADA'], [23.4, 'SAÍDA']]) { portas(f, t(a), 4.6, 2.9, 0.12); f.b(t(a), 2.9, 0.3, 5, 0.8, 0.3, 0x55595e); f.s(n, t(a), 1.5, 0.3, 2.2, 0.32, '#30363b', '#f3f4f2'); }
   for (let i = 0; i < 9; i++) f.c(t(1 + i * 4.8), 0, 7, 0.24, 1, 0xf3f4f2); for (let i = 0; i < 9; i++) f.b(t(1.5 + i * 0.55), 0.15, 1.1, 0.42, 0.85, 0.9, 0x9aa3ac);
+  // duas quadras encostadas na parede azul: piso verde-claro, mureta branca, alambrado azul alto, gols e cestas
+  { const A0 = t(46), A1 = t(68), M = (A0 + A1) / 2, W = A1 - A0, D0 = 0.5, D1 = 7.3, az = 0x2f62b4, H = 6, L = (a, d, w_, e) => f.b(a, 0.13, d, w_, 0.02, e, 0xf3f4f2);
+    f.b(M, -0.2, (D0 + D1) / 2, W + 0.6, 0.32, D1 - D0 + 0.6, 0xb9bdb8); f.b(M, 0.02, (D0 + D1) / 2, W, 0.1, D1 - D0, 0x7fb59c);
+    for (const s of [-1, 1]) { const c = M + s * W / 4, l = W / 2 - 0.8; for (const d of [D0 + 0.4, D1 - 0.4]) L(c, d, l, 0.08); for (const e of [-l / 2, 0, l / 2]) L(c + e, (D0 + D1) / 2, 0.08, D1 - D0 - 0.8);
+      for (const e of [-1, 1]) { const g = c + e * (l / 2 + 0.05), m = (D0 + D1) / 2; L(c + e * (l / 2 - 1.8), m, 0.08, 3.4); f.b(g, 0.1, m - 1.2, 0.09, 1.8, 0.09, 0xf3f4f2); f.b(g, 0.1, m + 1.2, 0.09, 1.8, 0.09, 0xf3f4f2); f.b(g, 1.85, m, 0.09, 0.09, 2.5, 0xf3f4f2);
+        f.b(g + e * 0.12, 0.1, m, 0.14, 2.9, 0.14, 0xf3f4f2); f.b(g - e * 0.25, 2.6, m, 0.8, 0.1, 0.1, 0xf3f4f2); f.b(g - e * 0.6, 2.4, m, 0.06, 1, 1.5, 0x23314a); f.b(g - e * 0.64, 2.5, m, 0.05, 0.8, 1.3, 0xf3f4f2); f.b(g - e * 0.85, 2.55, m, 0.45, 0.05, 0.45, 0xe0632c); } }
+    for (let i = 0; i <= 6; i++) for (const d of [D0, D1]) f.b(A0 + W * i / 6, 0, d, 0.1, H, 0.1, az); for (const y of [2.1, 4, H]) { for (const d of [D0, D1]) f.b(M, y, d, W, 0.07, 0.07, az); for (const a of [A0, A1]) f.b(a, y, (D0 + D1) / 2, 0.07, 0.07, D1 - D0, az); } f.b(A0 + W * 0.36, 0, D1, W * 0.72, 0.95, 0.16, 0xeceeed);
+for (let a = A0 + 0.7; a < A1; a += 0.72) f.b(a, 0, D1, 0.025, H, 0.025, az); for (let d = D0 + 0.7; d < D1; d += 0.72) for (const a of [A0, A1]) f.b(a, 0, d, 0.025, H, 0.025, az); for (let y = 1.4; y < H; y += 0.72) { f.b(M, y, D1, W, 0.025, 0.025, az); for (const a of [A0, A1]) f.b(a, y, (D0 + D1) / 2, 0.025, 0.025, D1 - D0, az); }     // tela
+    f.solido(A0, 0.2, D0, D1); f.solido(A1, 0.2, D0, D1); f.solido(A0 + W * 0.36, W * 0.72, D1 - 0.1, D1 + 0.1); f.solido(A1 - W * 0.08, W * 0.16, D1 - 0.1, D1 + 0.1); }
+  for (const [x, z] of [[-1682.5, 2012.5], [-1679.8, 2015], [-1677.1, 2017.5]]) P.cyl([x, w.height(x, z), z], 0.08, 12, 0xe4e7e7); for (const [x, z, h] of [[-1686.5, 2008.5, 7], [-1673.5, 2019.5, 7.5], [-1669, 2022.5, 5]]) palmas.push(x, w.height(x, z) + 0.1, z, h);     // mastros e palmeiras da portaria
   // lateral da Linha Verde e a do lado da Leroy
   const g = F(-1655.6, 2126.15, -0.71, 0.704); g.rip(-28, 28, 0.2, 12.1, 0.02, 1.2, 0xcfd3d4); g.b(0, 12.3, 0.08, 56.6, 0.35, 0.4, 0xe4e7e7); g.poli([[-28.2, 0], [-22.5, 0], [-24.6, 12.3], [-28.2, 12.3]], 0.09, AZD); tira(g, -22.5, 0, -24.6, 12.3, 0.1); g.poli([[16, 0], [28.2, 0], [28.2, 12.3], [13.5, 12.3]], 0.09, AZD); g.b(23, 0, 1.6, 10.4, 4.6, 3.2, AZD); g.b(23, 0, 3.24, 7, 3.4, 0.08, 0xd8dcde); g.solido(23, 10.4, 0, 3.2);
   const h = F(-1604.9, 2076.45, 0.71, -0.704); h.rip(-28, 28, 0.2, 12.1, 0.02, 1.2, 0xcfd3d4); h.b(0, 12.3, 0.08, 56.6, 0.35, 0.4, 0xe4e7e7); h.poli([[24, 0], [28.2, 0], [28.2, 12.3], [22, 12.3]], 0.09, AZD); tira(h, 23.6, 0, 21.6, 12.3, 0.1); for (let i = 0; i < 9; i++) h.b(-22 + i * 5.2, 9.2, 0.7, 2.2, 1.5, 1.4, 0xb4babd);
@@ -103,13 +153,24 @@ function decathlon(P, S, w) {
 function tenda(P, S, w) {
   const F = kit(P, S, w), AT = css(AZT), logo = (g, x, y, h) => { txt(g, 'tenda', x, y, h, '#f3f4f2', 'bold italic $px "Trebuchet MS", Arial, sans-serif'); g.fillStyle = '#e0383c'; g.fillRect(x - h * 0.95, y + h * 0.48, h * 1.9, h * 0.42); txt(g, 'atacado', x, y + h * 0.7, h * 0.34, '#f3f4f2', 'bold $px Arial, sans-serif'); };
   const faixa = (g, W, H) => { fundo(g, W, H, AT); area(g, '#eef0f0', [W * 0.08, 0], [W * 0.25, 0], [W * 0.27, H], [W * 0.12, H]); area(g, '#e0383c', [W * 0.2, 0], [W * 0.44, 0], [W * 0.47, H / 2], [W * 0.44, H], [W * 0.2, H], [W * 0.23, H / 2]); logo(g, W * 0.76, H * 0.36, H * 0.52); };
-  const f = F(-1486, 2035, 0.7185, -0.6955), L = 44.5; f.b(0, 6.8, -11, L, 4.2, 22, 0xe9ebeb); f.b(0, 10.9, -11, L + 0.3, 0.3, 22.3, 0xd2d6d6); f.b(0, 6.7, -11, L - 0.4, 0.12, 21.6, 0xb4babd); f.arte(0, 6.8, 0.06, L, 4.2, faixa);
+  // estacionamento coberto: 44,5 x 69 m, aberto dos lados, com a cumeeira escura no meio e faixas de telha clara
+  const f = F(-1486, 2035, 0.7185, -0.6955), L = 44.5, D = 69.2; f.b(0, 6.8, -D / 2, L, 4.2, D, 0xe9ebeb); f.b(0, 10.9, -D / 2, L + 0.3, 0.3, D + 0.3, 0xc6cac9); f.b(0, 6.7, -D / 2, L - 0.4, 0.12, D - 0.4, 0x8d9396); f.arte(0, 6.8, 0.06, L, 4.2, faixa); f.b(0, 11.2, -36, L, 0.35, 0.8, 0x4a4e50);
+  for (let i = 0; i < 6; i++) for (const d of [-18, -52]) f.b(-18.5 + i * 7.4, 11.2, d, 1, 0.08, 27, 0xf6f8f7);
   const l = F(-1478.4, 2059, 0.70, 0.714); l.arte(0, 6.8, 0.1, 22, 4.2, (g, W, H) => { fundo(g, W, H, AT); area(g, '#eef0f0', [0, 0], [W * 0.38, 0], [W * 0.44, H / 2], [W * 0.38, H], [0, H]); }); const r = F(-1509.3, 2026.6, -0.70, -0.714); r.b(0, 6.8, 0.05, 22, 4.2, 0.1, AZT);
-  for (let i = 0; i < 6; i++) for (const d of [-1, -11]) { const a = -21.5 + i * 8.6; f.b(a, 0, d, 0.5, 6.8, 0.5, 0xd8dadb); f.solido(a, 0.5, d - 0.25, d + 0.25); } for (let i = 0; i < 26; i++) f.b(-19 + (i % 13) * 3.1, 0.1, -16 - Math.floor(i / 13) * 3, 2.2, 1.2 + ri(i) * 1.6, 1.6, [0xd8c8a0, 0xc84a3c, 0x3a6ab0, 0xe8e4da][i % 4]); f.b(0, 0, -21.8, L, 6.8, 0.2, 0x3a4048); portas(f, 6, 9, 3.4, -21.6);
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 7; k++) { const a = -21.5 + i * 8.6, d = -1 - k * 11; f.b(a, 0, d, 0.5, 6.8, 0.5, 0xd8dadb); f.b(a, 0, d, 0.56, 1.1, 0.56, k ? 0xf0b429 : 0xd8dadb); f.solido(a, 0.5, d - 0.25, d + 0.25); }
+  for (let i = 0; i < 48; i++) { const a = -18 + (i % 12) * 3.1 + (i % 12 > 5 ? 1.6 : 0), d = [-17, -28.5, -39.5, -50.5][Math.floor(i / 12)]; if (ri(i * 11 + 5) < 0.3 || Math.abs(((a + 21.5 + 4.3) % 8.6) - 4.3) < 1.2) continue; const m = f.at(a, 0, d); carro(P, w, m[0], m[2], 0.7185, -0.6955, i + 200); }
+  // prédio branco do fundo (Tenda / Expo Vale Sul): entrada em arco sob a cobertura, painéis azul e vermelho, duas fileiras de janelas na Rua Antares
+  { const g = F(-1530.1, 2090.2, 0.699, -0.715); g.b(0, 0, 0.06, 37.6, 6.6, 0.12, 0xf1f2f1); g.b(3, 0, 0.1, 13, 6.4, 0.2, AZT); portas(g, 3, 9, 3.2, 0.24); g.arte(3, 3.7, 0.24, 9, 2.4, (x, W, H) => { fundo(x, W, H, AT); logo(x, W / 2, H * 0.36, H * 0.5); });
+    const n = F(-1527, 2113.9, 0.702, 0.712); n.arte(1.4, 6.6, 0.08, 26.4, 3.7, (x, W, H) => { fundo(x, W, H, '#f1f2f1'); area(x, AT, [W * 0.3, 0], [W * 0.95, 0], [W, H / 2], [W * 0.95, H], [W * 0.3, H]); area(x, '#e0383c', [0, 0], [W * 0.3, 0], [W * 0.34, H / 2], [W * 0.3, H], [0, H], [W * 0.04, H / 2]); }); n.b(9, 0, 0.08, 1.2, 2.3, 0.12, 0x8b9094); n.b(4, 3.2, 0.08, 1.5, 1.3, 0.12, 0x9aa0a4);
+    const m = F(-1529.7, 2132.6, 0.722, -0.692); m.b(0, 6.2, 0.08, 23, 4.9, 0.14, AZT); m.arte(1.5, 1, 0.18, 5, 7.6, (x, W, H) => { x.fillStyle = '#7d868c'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H * 0.45); x.quadraticCurveTo(W * 0.06, H * 0.12, W / 2, 0); x.quadraticCurveTo(W * 0.94, H * 0.12, W, H * 0.45); x.lineTo(W, H); x.fill(); x.strokeStyle = '#5c656b'; x.lineWidth = W * 0.02; for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(W * i / 5, H); x.lineTo(W * i / 5, H * 0.12); x.stroke(); } }, true);
+    const e = F(-1553.4, 2173.5, 0.716, 0.698); e.b(0, 5.9, 0.08, 90.6, 0.25, 0.2, 0xdcdedd); e.b(0, 0, 0.05, 90.6, 0.5, 0.1, 0xd8dadb); e.poli([[45.2, 6.2], [45.2, 11.1], [30, 11.1], [27.5, 8.6], [30, 6.2]], 0.12, AZT);
+    for (let i = 0; i < 14; i++) for (const y of [1.6, 4.3]) { const a = -42 + i * 6; if (a > 30 && y < 3) continue; e.b(a, y, 0.08, 3.9, 1.05, 0.12, 0xc9cdcc); e.b(a, y + 0.1, 0.15, 3.7, 0.85, 0.04, 0x39464c); for (const k of [-0.95, 0, 0.95]) e.b(a + k, y + 0.1, 0.18, 0.07, 0.85, 0.03, 0xc9cdcc); }
+    for (let i = 0; i < 12; i++) e.b(31.4 - i * 0.5, 0.3 + (11 - i) * 0.33, 0.9, 0.5, 0.08, 1.1, 0xe0b32a); e.b(33.6, 4.1, 0.9, 4, 0.12, 1.2, 0xe0b32a); for (const y of [4.7, 5.2]) e.b(33.6, y, 1.45, 4, 0.06, 0.06, 0xe0b32a); for (const a of [31.8, 35.4]) e.b(a, 0, 1.4, 0.1, 5.2, 0.1, 0xe0b32a); e.b(34, 4.2, 0.08, 1.1, 2, 0.1, 0x6a7278);     // escada amarela
+    for (let i = 0; i < 6; i++) e.b(-36 + i * 13.5, 10.5, -20, 1, 0.15, 26, 0xf6f8f7); }
   // totem de três faces e a placa ENTRADA
-  const T = [-1460, 1984]; { const q = F(...T, 0.95, -0.3); q.b(0, -0.5, 0, 6, 0.8, 6, 0xe8b83a); for (const [k, nx, nz] of [[0, 0.95, -0.3], [1, -0.21, 0.98], [2, -0.74, -0.68]]) { const t = F(T[0] + nx * 1.5, T[1] + nz * 1.5, nx, nz); t.b(0, 0, -0.5, 3.6, 7, 1, 0xb9bec2); t.b(0, 7, -0.5, 3.6, 19, 1, 0x2a62b8); t.b(0, 21, 0.04, 3.7, 0.2, 0.1, 0xf3f4f2); t.arte(0, 8, 0.03, 3.4, 12.6, (g, W, H) => { fundo(g, W, H, '#2a62b8'); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); logo(g, 0, -W * 0.14, W * 0.62); }); t.arte(0, 21.6, 0.03, 3.4, 3.6, (g, W, H) => { fundo(g, W, H, '#1a3a80'); logo(g, W / 2, H * 0.4, H * 0.32); }); } }
+  const T = [-1453.8, 1980.9]; { const q = F(...T, 0.95, -0.3); q.b(0, -0.5, 0, 6, 0.8, 6, 0xe8b83a); for (const [k, nx, nz] of [[0, 0.95, -0.3], [1, -0.21, 0.98], [2, -0.74, -0.68]]) { const t = F(T[0] + nx * 1.5, T[1] + nz * 1.5, nx, nz); t.b(0, 0, -0.5, 3.6, 7, 1, 0xb9bec2); t.b(0, 7, -0.5, 3.6, 19, 1, 0x2a62b8); t.b(0, 21, 0.04, 3.7, 0.2, 0.1, 0xf3f4f2); t.arte(0, 8, 0.03, 3.4, 12.6, (g, W, H) => { fundo(g, W, H, '#2a62b8'); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); logo(g, 0, -W * 0.14, W * 0.62); }); t.arte(0, 21.6, 0.03, 3.4, 3.6, (g, W, H) => { fundo(g, W, H, '#1a3a80'); logo(g, W / 2, H * 0.4, H * 0.32); }); } }
   { const [x, z] = T; for (let i = 0; i < 8; i++) { const a = i / 4 * Math.PI, b = (i + 1) / 4 * Math.PI; w.addStaticWall(x + 2 * Math.cos(a), z + 2 * Math.sin(a), x + 2 * Math.cos(b), z + 2 * Math.sin(b)); } }
-  const e = F(-1414.5, 2011, 0.9, -0.44); e.b(0, 0, 0, 0.2, 2.4, 0.2, 0x8b9094); e.b(0, 2.2, 0, 1.3, 6.6, 0.3, AZT); e.arte(0, 2.4, 0.17, 1.2, 6.2, (g, W, H) => { fundo(g, W, H, AT); g.translate(W / 2, H * 0.58); g.rotate(-Math.PI / 2); txt(g, 'ENTRADA', 0, 0, W * 0.7, '#f3f4f2', 'bold $px Arial, sans-serif'); });
+  const e = F(-1421, 2004.6, 0.95, 0.1); e.b(0, 0, 0, 0.2, 2.4, 0.2, 0x8b9094); e.b(0, 2.2, 0, 1.3, 6.6, 0.3, AZT); e.arte(0, 2.4, 0.17, 1.2, 6.2, (g, W, H) => { fundo(g, W, H, AT); g.translate(W / 2, H * 0.58); g.rotate(-Math.PI / 2); txt(g, 'ENTRADA', 0, 0, W * 0.7, '#f3f4f2', 'bold $px Arial, sans-serif'); });
   for (const [x, z] of [[-1450, 2002], [-1435, 2025], [-1470, 2010], [-1445, 2045]]) { poste(P, w, x, z); const y = w.height(x, z); P.box([x + 0.5, y + 4.4, z], [1, 0, 0], [0, 0, 1], 0.5, 1.2, 0.04, VMT); P.box([x + 0.5, y + 3.4, z], [1, 0, 0], [0, 0, 1], 0.5, 1, 0.04, AZT); }
 }
 
@@ -187,7 +248,7 @@ function igreja(P, S, w, palmas) {
   for (let i = 0; i < 46; i++) { const y = 2.4 + i * 0.6; t.b(-1.75, y, 1.1, 0.7, 0.05, 0.05, i % 6 < 3 ? 0xc8ccd0 : 0xc0504a); } for (const a of [-2.1, -1.4]) t.b(a, 2.2, 1.1, 0.06, 28, 0.06, 0xb9bdc0); for (let i = 0; i < 14; i++) t.b(-1.75, 4 + i * 2, 1.5, 0.8, 0.05, 0.7, 0xb9bdc0);
   for (const [a, d] of [[-5.5, 2], [5.5, 2], [-5, -2], [5, -2]]) { t.b(a, 0, d, 2.4, 0.5, 1.6, 0x4f8a3a); t.b(a, 0.45, d, 1.9, 0.5, 1.2, 0x62a045); }
   // cerca de pedra e tela: contorna a esquina e segue pela Cassiopeia, com portões de tela e o disco da paróquia
-  const cerca = (fecha, ...q) => { const p = []; for (let i = 0; i + 3 < q.length; i += 2) { const [a, b, c, d] = q.slice(i, i + 4), n = Math.ceil(Math.hypot(c - a, d - b) / 3); w.addStaticWall(a, b, c, d); for (let j = i ? 1 : 0; j <= n; j++) { const x = a + (c - a) * j / n, z = b + (d - b) * j / n; p.push([x, w.height(x, z) + 0.15, z]); } } cercaPilar(P, p, { h: 2.3, hm: fecha ? 0 : 0.75, grade: 0x8a8e92, mureta: 0xb8a07a, tela: 1, passo: fecha ? 99 : 5 }); };
+  const cerca = (fecha, ...q) => cercado(P, w, q, { h: 2.3, hm: fecha ? 0 : 0.75, grade: 0x8a8e92, mureta: 0xb8a07a, tela: 1, passo: fecha ? 99 : 5 });
   cerca(0, -484, 3303.4, -471.2, 3302.6, -470.6, 3289.5); cerca(1, -470.6, 3289.5, -470.2, 3282.8); cerca(0, -470.2, 3282.8, -470.6, 3267); cerca(1, -470.6, 3267, -478, 3254.2); cerca(0, -478, 3254.2, -505, 3251.9); cerca(1, -505, 3251.9, -510.5, 3251.4); cerca(0, -510.5, 3251.4, -522, 3250.4); cerca(1, -522, 3250.4, -528, 3249.9); cerca(0, -528, 3249.9, -534.5, 3249.4);
   for (const [x, z, a, b] of [[-507.75, 3251.65, -0.09, -1], [-525, 3250.15, -0.09, -1], [-474.3, 3260.6, 0.87, -0.5]]) F(x, z, a, b).arte(0, 0.7, 0.08, 1, 1, (g, W) => { g.fillStyle = '#f3f4f2'; g.beginPath(); g.arc(W / 2, W / 2, W / 2, 0, 7); g.fill(); txt(g, 'PES', W / 2, W / 2, W * 0.36, '#8e2430', 'bold $px Arial, sans-serif'); }, true);
   // santuário de adoração (norte do bloco anexo): três painéis ogivais com mosaicos
@@ -206,7 +267,7 @@ function igreja(P, S, w, palmas) {
 }
 
 export function addAndromeda(scene, world) {
-  for (const [fn, x, z] of [[leroy, -1560, 1930], [decathlon, -1645, 2080], [tenda, -1490, 2040], [autoshopping, -1125, 2215], [igreja, -500, 3280]]) {
+  for (const [fn, x, z] of [[divisas, -1600, 2000], [leroy, -1560, 1930], [decathlon, -1645, 2080], [tenda, -1490, 2040], [autoshopping, -1125, 2215], [igreja, -500, 3280]]) {
     const P = parts(), S = new THREE.Group(), palmas = []; fn(P, S, world, palmas); S.add(P.done()); if (palmas.length) S.add(buildPalms(palmas)); scene.add(perto(S, x, world.height(x, z), z, 1000));
   }
 }

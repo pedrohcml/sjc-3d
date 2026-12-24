@@ -84,7 +84,7 @@ def aplica(chunks, H, meta):
         return o
 
     for nome in VIAS:
-        V = importlib.import_module("vias." + nome); E = Eixo(V.EIXO); zona = E.L.buffer(75); viz = [k for k in chunks if zona.intersects(shapely.box(*(lambda i, j: (GX + i * CH, GZ + j * CH, GX + i * CH + CH, GZ + j * CH + CH))(*map(int, k.split("_")))))]
+        V = importlib.import_module("vias." + nome); E = Eixo(V.EIXO); zona = E.L.buffer(75); colhe = shapely.union_all([zona] + [shapely.Polygon(r) for _, r in getattr(V, "CHAO", [])]); viz = [k for k in chunks if zona.intersects(shapely.box(*(lambda i, j: (GX + i * CH, GZ + j * CH, GX + i * CH + CH, GZ + j * CH + CH))(*map(int, k.split("_")))))]
         # ---- o que existe: prédios, pistas, calçadas, pátios
         P = [(k, i, pol(b[5]), b) for k in viz for i, b in enumerate(chunks[k].get("b", [])) if b[0] < 8 and len(b[5]) > 5]; P = [p for p in P if p[2].intersects(zona)]; T = shapely.STRtree([p[2] for p in P])
         # pátio antigo suspenso (mais de 1,5 m acima do chão) onde entra lote novo: sai, e o piso da frente é refeito no chão
@@ -103,11 +103,11 @@ def aplica(chunks, H, meta):
                 if r[0] == 9 or r[2] & 1: continue
                 l = shapely.LineString(np.array(r[4], float).reshape(-1, 3)[:, [0, 2]])
                 if r[0] == 8 and any(l.distance(shapely.Point(E.xz(s, d, lado))) < 3 for lado, s, d in getattr(V, "SEM_RUA", [])): tira[k]["r"].add(i); continue     # viela do mapa que na foto não existe
-                if l.intersects(zona): (rua if r[0] <= 8 or r[0] == 15 else piso).append(l.buffer(r[1] / 2, cap_style="flat"))
+                if l.intersects(colhe): (rua if r[0] <= 8 or r[0] == 15 else piso).append(l.buffer(r[1] / 2, cap_style="flat"))
             for v, i, o in (("swv", "swi", calc), ("pv", "pi", piso)):
-                if c.get(i): q = np.array(c[v], float).reshape(-1, 3)[:, [0, 2]][np.array(c[i]).reshape(-1, 3)]; o += [p for p in shapely.polygons(q) if p.is_valid and p.intersects(zona)]
-            for f in c.get("ci", []): q = np.array(f[2], float).reshape(-1, 8); calc += [p for p in shapely.polygons(np.stack([q[:-1, [0, 2]], q[1:, [0, 2]], q[1:, [4, 6]], q[:-1, [4, 6]]], 1)) if p.is_valid and p.intersects(zona)]      # ciclovia
-            if c.get("vg"): piso += [p for p in shapely.polygons(np.array(c["vg"], float).reshape(-1, 4, 3)[:, :, [0, 2]]) if p.is_valid and p.intersects(zona)]
+                if c.get(i): q = np.array(c[v], float).reshape(-1, 3)[:, [0, 2]][np.array(c[i]).reshape(-1, 3)]; o += [p for p in shapely.polygons(q) if p.is_valid and p.intersects(colhe)]
+            for f in c.get("ci", []): q = np.array(f[2], float).reshape(-1, 8); calc += [p for p in shapely.polygons(np.stack([q[:-1, [0, 2]], q[1:, [0, 2]], q[1:, [4, 6]], q[:-1, [4, 6]]], 1)) if p.is_valid and p.intersects(colhe)]      # ciclovia
+            if c.get("vg"): piso += [p for p in shapely.polygons(np.array(c["vg"], float).reshape(-1, 4, 3)[:, :, [0, 2]]) if p.is_valid and p.intersects(colhe)]
         pista = shapely.union_all(rua).difference(shapely.union_all(calc)); shapely.prepare(pista); rua = shapely.union_all(rua + calc); duro = rua.union(shapely.union_all(piso)); rua3 = rua.buffer(.3); shapely.prepare(rua3); veda = rua.buffer(.2); shapely.prepare(veda)
         # ---- beira da calçada, lado a lado, sem os buracos das esquinas
         beira = {}
@@ -213,7 +213,7 @@ def aplica(chunks, H, meta):
             q = [recua(s, beira[lado](s) + off) for s in S] if d1 is None else [recua(s0, beira[lado](s0) + off), recua(s0, (beira[lado](s0) + d1) / 2), E.xz(s0, d1, lado)]
             solto = [pista.intersection(shapely.LineString(w)).length < 1.2 and (d1 is None or calcs.intersection(shapely.LineString(w)).length < .6) for w in zip(q, q[1:])]; ini = 0     # muro não atravessa pista: o vão que cruza sai
             for i in [i for i, v in enumerate(solto) if not v] + [len(solto)]:
-                if i > ini: p = np.array(q[ini:i + 1]); grupo((s0 + s1) / 2)["m"].append([tipo, h, cor, cor2, *R(np.c_[p[:, 0], chao(*p.T) + .1 + .68 * (tipo == "q") * shapely.contains_xy(pe, *p.T), p[:, 1]])])
+                if i > ini and not (tipo == "q" and d1 is None and np.hypot(*(np.array(q[i]) - q[ini])) < 1.2 < s1 - s0): p = np.array(q[ini:i + 1]); grupo((s0 + s1) / 2)["m"].append([tipo, h, cor, cor2, *R(np.c_[p[:, 0], chao(*p.T) + .1 + .68 * (tipo == "q") * shapely.contains_xy(pe, *p.T), p[:, 1]])])
                 ini = i + 1
             if not all(solto): n["muros cortados"] = n.get("muros cortados", []) + [(nome, lado, s0, s1, solto.count(False), len(solto))]
         # ---- piso da frente: calçada de concreto da guia até a fachada, menos onde é jardim
@@ -227,6 +227,7 @@ def aplica(chunks, H, meta):
                 if L.get("piso", 2) is not None and not any(q[1] > a - 9 and q[0] < a - .1 for q in Q): vao.append((l, max(a - 7, 0), a + .3, 2, d + 14))
         for lado, s0, s1, tipo, *d in V.PISO + vao + [(l, a, b, L.get("piso", 2), d + .4) for l, a, b, d, L in frentes if L.get("piso", 2) is not None]:
             S = np.linspace(s0, s1, max(2, int(abs(s1 - s0) / 3) + 1)); d1 = d[0] if d else None; r = [E.xz(s, d[1] if len(d) > 1 else max(beira[lado](s) - 1.2, 1), lado) for s in S] + [E.xz(s, d1 or beira[lado](s) + 6, lado) for s in S[::-1]]; A.setdefault(tipo, []).append(shapely.make_valid(shapely.Polygon(r)))
+        for tipo, r in getattr(V, "CHAO", []): A.setdefault(tipo, []).append(shapely.make_valid(shapely.Polygon(r)))     # pátio de contorno livre (x, z)
         for lado, s, d in getattr(V, "SEM_RUA", []): A.setdefault(2, []).append(shapely.Polygon(E.ret(lado, s - 6, s + 6, d, 1)))     # boca da viela tirada vira calçada
         furos = [q for g in partes(rua.buffer(.15)) for r in g.interiors if (q := shapely.Polygon(r).buffer(.17)).area < 4]; A.setdefault(2, []).extend(furos); n[nome + ' furos na calçada'] = len(furos)     # lasca de grama no meio da calçada
         feito = duro.union(fica).union(shapely.union_all([shapely.Polygon(E.ret(l, *r)) for l, *r in V.JARDIM])).buffer(.02); areas = {}
@@ -245,7 +246,7 @@ def aplica(chunks, H, meta):
             for (a, b), s in ar.items():
                 if s == 1 and chave((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) == k: e = np.array([a, b]); g, h = chao(*e.T), cota(*e.T); pe += np.round([a[0], h[0], a[1], g[0] - .3, b[0], h[1], b[1], g[1] - .3], 2).tolist()
         # ---- árvores: saem as que caíram em prédio novo ou na frente das lojas; entram as da foto
-        faixa = shapely.union_all([shapely.ops.substring(E.L, *f).buffer(getattr(V, "FAIXA", 13), cap_style="flat") for f in V.SEM_FILEIRA] + [shapely.Polygon(E.ret(*q)) for q in getattr(V, "SEM_ARVORE", [])] + [shapely.Polygon()])   # fileiras automáticas de rua: aqui só valem as árvores vistas na foto
+        faixa = shapely.union_all([shapely.ops.substring(E.L, *f).buffer(getattr(V, "FAIXA", 13), cap_style="flat") for f in V.SEM_FILEIRA] + [shapely.Polygon(E.ret(*q)) for q in getattr(V, "SEM_ARVORE", [])] + [shapely.Polygon()]).difference(E.L.buffer(getattr(V, "MEIO", 0)))   # MEIO: meia largura do canteiro central, que mantém as suas árvores; fileiras automáticas de rua: aqui só valem as árvores vistas na foto
         tapa = shapely.union_all([p.buffer(1) for p in novos] + [areas[t] for t in areas if t in (0, 3)] + [shapely.Polygon(E.ret(l, a, b, max(beira[l]((a + b) / 2) - .2, 1), max(d, beira[l]((a + b) / 2)))) for l, a, b, d, L in frentes if L.get("piso", 2) is not None and d > beira[l]((a + b) / 2)]); nt = 0
         nossos = shapely.union_all(novos).buffer(2.5); shapely.prepare(nossos)
         for k in viz:
