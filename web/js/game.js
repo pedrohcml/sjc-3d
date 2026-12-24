@@ -8,6 +8,7 @@ import { addTerrenos } from './terrenos.js';
 import { addComercios } from './comercios.js';
 import { addOriente } from './oriente.js';
 import { addLinhaVerde } from './linhaverde.js';
+import { addReplica } from './replica.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
 
@@ -318,7 +319,7 @@ function loop(now) {
   }
   stepCamera(dt);
   const t = driving ? C : P;
-  world.update(t.x, t.z);
+  world.update(t.x, t.z); replica(t.x, t.z);
   hud(dt);
   minimap();
   renderer.render(scene, camera);
@@ -328,7 +329,7 @@ function loop(now) {
 await world.load((s) => ui('loading').textContent = `Carregando ${s}…`);
 mapImg = world.groundTex.image;
 addLandmarks(scene, world.meta, world);
-addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world);
+addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world); const replica = await addReplica(scene, world);
 addWater(scene, world);
 const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);
