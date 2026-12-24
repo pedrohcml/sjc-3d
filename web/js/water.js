@@ -2,8 +2,9 @@
 // rib: [largura, x,y,z, ...] (eixo do córrego); pol: {o: [x,y,z,...], h: [[...]]} (Paraíba, lagos; y por vértice)
 import * as THREE from './three.js';
 import { upLit, toon } from './materials.js';
+import { materialAgua, registraAgua } from './fx.js';
 
-const MAT = new THREE.MeshPhongMaterial({ color: 0x5b6150, specular: 0x8a9aa0, shininess: 60, side: THREE.DoubleSide });
+const MAT = materialAgua(new THREE.MeshPhongMaterial({ color: 0x5b6150, specular: 0x8a9aa0, shininess: 60, side: THREE.DoubleSide }));
 
 const CAN = upLit(toon({ vertexColors: true, side: THREE.DoubleSide }));
 
@@ -53,7 +54,7 @@ function addCanals(scene, world, cans) {
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, CAN); m.receiveShadow = true; scene.add(m);
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(WP, 3)); wg.computeVertexNormals();
-  scene.add(new THREE.Mesh(wg, MAT));
+  const lamina = new THREE.Mesh(wg, MAT); scene.add(lamina); registraAgua(lamina);
   const U = world.cut;
   segs.forEach(([ax, az, bx, bz, w], k) => { U.cutSeg.value[k].set(ax, az, bx, bz); U.cutW.value[k] = w; });
   if (ends) { U.cutA.value.set(...ends.slice(0, 4)); U.cutB.value.set(...ends.slice(4)); }
@@ -84,5 +85,5 @@ export async function addWater(scene, world) {
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, MAT);
   m.receiveShadow = true;
-  scene.add(m);
+  scene.add(m); registraAgua(m);
 }

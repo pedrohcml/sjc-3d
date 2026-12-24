@@ -47,8 +47,8 @@ export class World {
     wk.onerror = e => console.error('worker', e.message, e.filename, e.lineno);
     wk.postMessage({ op: 'init', init: { meta: m, h: this.h, hasContent: this.hasContent } });
     this.W = (m.nx - 1) * m.cell; this.D = (m.nz - 1) * m.cell;
-    this.groundMat = share('groundMat', toon({ map: tex }));
-    this.midMat = toon({ map: tex }); this.midMat.customProgramCacheKey = () => 'longe';   // neblina própria: sem a chave o three reusa o programa do chão de perto
+    this.groundMat = share('groundMat', toon({ classe: 'chao', map: tex }));
+    this.midMat = toon({ classe: 'chao', map: tex }); this.midMat.customProgramCacheKey = () => 'longe';   // neblina própria: sem a chave o three reusa o programa do chão de perto
     // recorte do terreno dentro das valas desenhadas à parte (water.js, AGUA.can): segmentos xz + meia largura
     this.cut = { cutSeg: { value: Array.from({ length: 64 }, () => new THREE.Vector4()) }, cutA: { value: new THREE.Vector4() }, cutB: { value: new THREE.Vector4() },
                  cutN: { value: 0 }, cutW: { value: Array(64).fill(0) }, fosA: { value: new THREE.Vector4() }, fosB: { value: new THREE.Vector2() } };
@@ -340,7 +340,7 @@ export class World {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setIndex(gridIndex(n, n));
     g.computeVertexNormals();
-    const mat = toon({ vertexColors: true });
+    const mat = toon({ classe: 'chao', vertexColors: true });
     mat.onBeforeCompile = (s) => {   // neblina própria, bem mais longa: serras visíveis no horizonte
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', NEBLINA);
     };
@@ -416,7 +416,7 @@ const TREE_TYPES = [
 ].map(T => ({ ...T, hi: lumps(T.lumps, 2), lo: lumps(T.lumps.slice(0, 5), 1), far: lumps(T.lumps.slice(0, 3), 0) }));
 const treeType = (h, r) => h > 2.6 * r && h > 12 ? 3 : r < 2.5 ? 0 : r < 5 ? 1 : 2;
 const trunkMat = share('trunkMat', toon({ color: 0x94704f }));
-const crownMat = share('crownMat', toon({ vertexColors: true }));
+const crownMat = share('crownMat', toon({ classe: 'copa', vertexColors: true }));
 share('trunk', TRUNK); TREE_TYPES.forEach((t, k) => share('tree' + k, t.lo));
 const GREENS = [0x5fb03a, 0x74bd3f, 0x4fa03c, 0x8cc84a, 0x67b548, 0x9ccc4e, 0x3f9440].map(c => new THREE.Color(c));
 
@@ -448,7 +448,7 @@ function buildTrees(t) {
   return g;
 }
 
-const palmMat = toon({ color: 0x4f7a2e, side: THREE.DoubleSide });
+const palmMat = toon({ classe: 'copa', color: 0x4f7a2e, side: THREE.DoubleSide });
 const palmTrunkMat = toon({ color: 0x8a7d6a });
 export function buildPalms(t) {
   const n = t.length / 4, g = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();

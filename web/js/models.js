@@ -1,8 +1,9 @@
 // Personagem e carro em estilo de animação: formas arredondadas, cores chapadas e contorno escuro fino.
 import * as THREE from './three.js';
 import { toon } from './materials.js';
+import { emissivo } from './fx.js';
 
-const mat = new Map(), M = c => mat.get(c) || mat.set(c, toon({ color: c })).get(c);
+const mat = new Map(), M = c => mat.get(c) || mat.set(c, toon({ classe: 'movel', color: c })).get(c);
 const ink = new THREE.MeshBasicMaterial({ color: 0x1b1a24, side: THREE.BackSide });
 ink.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.014;').replace('#include <common>', '#include <common>\n'); };
 const add = (g, geo, c, x = 0, y = 0, z = 0, line = true) => {
@@ -49,7 +50,7 @@ export function makePerson() {
 
 export function makeCar() {
   const g = new THREE.Group(), PAINT = 0xe8432e, DARK = 0x23262d, CHROME = 0xdfe4e8;
-  const glass = toon({ color: 0x8fd0ea }), shape = P => { const s = new THREE.Shape(); P.forEach(([z, y], i) => i ? s.lineTo(-z, y) : s.moveTo(-z, y)); return s; };
+  const glass = toon({ classe: 'movel', color: 0x8fd0ea }), shape = P => { const s = new THREE.Shape(); P.forEach(([z, y], i) => i ? s.lineTo(-z, y) : s.moveTo(-z, y)); return s; };
   // perfil (z para a frente, y) extrudado na largura, com quina arredondada
   const slab = (P, w, b) => new THREE.ExtrudeGeometry(shape(P), { depth: w - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, -(w - 2 * b) / 2).rotateY(Math.PI / 2);
   const arch = (z, r = 0.4) => Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [z + Math.cos(a) * r, 0.33 + Math.sin(a) * r]; });
@@ -65,9 +66,9 @@ export function makeCar() {
     add(g, new THREE.BoxGeometry(0.02, 0.42, 0.018), 0xa82a1c, s * 0.865, 0.7, 0.55, false);
     add(g, new THREE.BoxGeometry(0.05, 0.1, 1.72), DARK, s * 0.85, 0.36, 0.01, false);
     add(g, ball(0.1, 1.1, 0.75, 0.6), PAINT, s * 0.93, 1.0, 0.62);
-    add(g, ball(0.17, 0.9, 0.72, 0.4), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), s * 0.6, 0.72, 1.94);
+    add(g, ball(0.17, 0.9, 0.72, 0.4), emissivo(0xfff3c4), s * 0.6, 0.72, 1.94);
     add(g, ball(0.06, 1, 1, 0.4), new THREE.MeshBasicMaterial({ color: 0xffa726 }), s * 0.8, 0.6, 1.95, false);
-    add(g, new THREE.BoxGeometry(0.2, 0.26, 0.06), new THREE.MeshBasicMaterial({ color: 0xd3202a }), s * 0.7, 0.76, -2.05);
+    add(g, new THREE.BoxGeometry(0.2, 0.26, 0.06), emissivo(0xd3202a), s * 0.7, 0.76, -2.05);
     add(g, new THREE.BoxGeometry(0.2, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: 0xffe2b0 }), s * 0.7, 0.76, -2.055, false);
   }
   for (const z of [2.0, -2.03]) add(g, new THREE.BoxGeometry(1.66, 0.17, 0.16, 1, 1, 1), DARK, 0, 0.43, z);   // para-choques

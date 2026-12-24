@@ -11,6 +11,7 @@ import { addLinhaVerde } from './linhaverde.js';
 import { addReplica } from './replica.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
+import { criaFx, ceuPasse, CEU_GLSL } from './fx.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -39,9 +40,9 @@ const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
 // céu: gradiente + nuvens fofas chapadas em dois tons
 const sky = new THREE.Mesh(new THREE.SphereGeometry(80000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x2f8fe0) }, bot: { value: new THREE.Color(HAZE) } },
+  uniforms: { top: { value: new THREE.Color(0x2f8fe0) }, bot: { value: new THREE.Color(HAZE) }, passe: ceuPasse },
   vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform vec3 top, bot; varying vec3 p; ${NOISE}
+  fragmentShader: `uniform vec3 top, bot; varying vec3 p; ${CEU_GLSL} ${NOISE}
     float puff(vec2 q){ return vnoise(q) * 0.55 + vnoise(q * 2.3 + 9.0) * 0.3 + vnoise(q * 5.1 + 3.0) * 0.15; }
     void main(){
       vec3 c = mix(bot, top, pow(max(p.y, 0.), 0.55));
@@ -50,7 +51,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(80000, 32, 16), new THREE.Sh
         float d = puff(q), e = puff(q + vec2(-0.16, 0.12)), m = smoothstep(0.56, 0.59, d) * smoothstep(0.02, 0.12, p.y);
         c = mix(c, mix(vec3(0.74, 0.86, 0.96), vec3(1.0), smoothstep(-0.02, 0.03, d - e + 0.02)), m * 0.94);
       }
-      gl_FragColor = vec4(c, 1.); }`,
+      gl_FragColor = vec4(paraPasse(c), 1.); }`,
 }));
 scene.add(sky);
 
@@ -67,6 +68,8 @@ let camYaw = 0, camPitch = 0.25, camLastMouse = 0, camExtra = 0;
 const keys = {};
 
 addEventListener('keydown', (e) => {
+  if (e.code === 'KeyP' && !e.repeat && !mapOpen) return efeitos.alterna();
+  if (efeitos.aberto) return;
   keys[e.code] = true;
   if (e.code === 'KeyE') toggleCar();
   if (e.code === 'KeyM') toggleMap();
@@ -74,7 +77,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && driving) { C.speed = 0; C.vy = 0; C.y = world.ground(C.x, C.z, C.y + 2) + 1; }
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
+renderer.domElement.addEventListener('click', () => efeitos.aberto || renderer.domElement.requestPointerLock());
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== renderer.domElement) return;
   camYaw -= e.movementX * 0.0025;
@@ -83,6 +86,7 @@ addEventListener('mousemove', (e) => {
 });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
+const efeitos = criaFx({ renderer, scene, camera, sun, pausar: () => { for (const k in keys) delete keys[k]; } });
 function toggleCar() {
   if (driving) {
     driving = false;
@@ -312,7 +316,7 @@ function minimap() {
 let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  if (!mapOpen) {
+  if (!mapOpen && !efeitos.aberto) {
     if (driving) stepCar(dt, true); else { stepPerson(dt); stepCar(dt, false); }
     person.visible = !driving;
     if (driving) { P.x = C.x; P.z = C.z; P.y = C.y; }
@@ -322,7 +326,7 @@ function loop(now) {
   world.update(t.x, t.z); replica(t.x, t.z);
   hud(dt);
   minimap();
-  renderer.render(scene, camera);
+  efeitos.desenha(now);
   requestAnimationFrame(loop);
 }
 
@@ -335,5 +339,5 @@ const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);
 P.x = sx + 3;
 ui('loading').style.display = 'none';
-window.__game = { world, P, C, teleport, camera, renderer, scene, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
+window.__game = { world, P, C, teleport, camera, renderer, scene, sun, efeitos, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
 requestAnimationFrame(loop);

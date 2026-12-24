@@ -336,7 +336,7 @@ function atlas() {                                                   // 4 figura
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
 }
 const paintMat = share('paint', (() => {
-  const m = toon({ side: THREE.DoubleSide }), map = atlas();
+  const m = toon({ classe: 'pista', side: THREE.DoubleSide }), map = atlas();
   m.onBeforeCompile = s => {
     s.uniforms.atl = { value: map };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fac; attribute float kind; varying vec2 vF; varying float vK;')

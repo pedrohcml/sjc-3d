@@ -4,7 +4,9 @@ import * as THREE from './three.js';
 // luz de desenho animado: a transição claro/sombra é curta, em dois degraus macios
 const RAMP = new THREE.DataTexture(Uint8Array.from({ length: 128 }, (_, i) => { const d = i / 63.5 - 1, e = (a, b) => { const t = Math.min(1, Math.max(0, (d - a) / (b - a))); return t * t * (3 - 2 * t); }; return 255 * (0.62 * e(0, 0.12) + 0.38 * e(0.38, 0.55)); }), 128, 1, THREE.RedFormat);
 RAMP.minFilter = RAMP.magFilter = THREE.LinearFilter; RAMP.needsUpdate = true;
-export const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: RAMP, ...o });
+// classe: que tipo de superfície é, para os efeitos opcionais (fx.js); materiais da mesma classe dividem o mesmo objeto de #defines
+const CLASSES = {}; export const classes = k => CLASSES[k] ||= k === 'agua' ? {} : { TOON: '' }, TOONS = new Set();
+export const toon = ({ classe = 'geral', ...o } = {}) => { const m = new THREE.MeshToonMaterial({ gradientMap: RAMP, ...o }); m.defines = classes(classe); TOONS.add(m); m.addEventListener('dispose', () => TOONS.delete(m)); return m; };
 
 // Qualidade por distância da câmera, em metros. near: tudo; near..mid: sem ruído nem miudezas; além de mid: cor chapada e janela
 // simples, menos polígonos nas árvores, e somem pintura, detalhes e placas (world.js usa os mesmos raios). PageUp/PageDown no jogo.
@@ -57,7 +59,7 @@ vec3 shopFront(vec3 c, vec2 q, float bw, float r, vec3 acc){                // v
   return c; }`;
 
 export function buildingMaterial() {
-  const m = inject(toon({ vertexColors: true }),
+  const m = inject(toon({ classe: 'parede', vertexColors: true }),
     `varying vec2 vFac; varying float vKind; varying vec2 vDim; ${HASH} ${FACADE}`,
     `vFac = fac; vKind = kind; vDim = dim;`,
     `{
@@ -182,7 +184,7 @@ export const pull = eps => `#include <project_vertex>
   if (normal.y > 0.3) { float zv = mvPosition.z * (1.0 - ${eps}); gl_Position.z = (projectionMatrix[2][2] * zv + projectionMatrix[3][2]) / -zv * gl_Position.w; }`;
 
 export function roadMaterial(eps = '0.0015') {
-  const m = inject(toon({ side: THREE.DoubleSide }),   // dupla face: talude/muro/aterro nunca ficam transparentes por trás
+  const m = inject(toon({ classe: 'pista', side: THREE.DoubleSide }),   // dupla face: talude/muro/aterro nunca ficam transparentes por trás
     `varying vec2 vFac; varying float vKind; varying float vW; ${HASH}`,
     `vFac = fac; vKind = kind; vW = width;`,
     `{
