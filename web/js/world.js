@@ -726,7 +726,7 @@ function buildRoads(list, bridges, surf, hgt = null, cut = () => false, ghosts =
       if (hgt && !isBridge && cls !== RAIL) for (const [E, sg, k] of [[L, 1, 0], [R, -1, 1]]) {
         if (done[k]) continue;
         const p = E[i], q = E[i + 1], hp = hgt(p[0], p[2]), hq = hgt(q[0], q[2]);
-        const gr = tal && tal.some((v, j) => j && (j - 1) % 4 === k * 2 && v > 0);   // lado com talude no resto do trecho: o degrau também é de grama, sem alternar com concreto
+        const gr = tal && [i - 1, i, i + 1, i + 2].some(j => tal[1 + j * 4 + k * 2] > 0);   // vizinho com talude: o degrau também é de grama, sem alternar com concreto
         if (p[1] - hp < 0.25 && q[1] - hq < 0.25) continue;
         const tx = q[0] - p[0], tz = q[2] - p[2], l = Math.hypot(tx, tz) || 1, o = [tz / l * sg, 0, -tx / l * sg], kd = flags & 32768 || onOther(MID(p, q), RI, 0.1) ? 25 : gr ? 24 : 22;   // borda dentro de outra pista: degrau de asfalto
         const pb = [p[0], Math.min(hp, p[1]) - 0.3, p[2]], qb = [q[0], Math.min(hq, q[1]) - 0.3, q[2]];

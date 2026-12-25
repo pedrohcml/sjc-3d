@@ -56,7 +56,7 @@ function muro(P, world, [tipo, h, cor, cor2, ...q], n0) {
     const [ax, ay, az] = pts[i - 1], [bx, by, bz] = pts[i], L = Math.hypot(bx - ax, bz - az); if (L < 0.1) continue;
     const u = [(bx - ax) / L, 0, (bz - az) / L], w = [-u[2], 0, u[0]], y = Math.max(ay, by), m = (t, k, o = 0) => [ax + (bx - ax) * t + w[0] * o, k, az + (bz - az) * t + w[2] * o], b = (t, k, c, e, g, hex, o) => P.box(m(t, k, o), u, w, c / 2, g, e / 2, hex);
     world.addStaticWall(ax, az, bx, bz);
-    const base = (alt, hex, e = 0.2) => b(0.5, y - 1.2, L + 0.02, e, 1.2 + alt, hex);
+    const base = (alt, hex, e = 0.2) => b(0.5, y - 3, L + 0.02, e, 3 + alt, hex);
     if (tipo === 'm') { base(h, cor); b(0.5, y + h, L + 0.04, 0.28, 0.08, cor2 ?? new THREE.Color(cor).multiplyScalar(0.86).getHex()); }
     else if (tipo === 'g') {                                   // grade sobre mureta, pilarete a cada lance
       const a0 = Math.min(0.5, h * 0.3); base(a0, cor2 ?? 0xd8d2c4, 0.24); const n = Math.round(L / 0.24); for (let k = 0; k < n; k++) b((k + 0.5) / n, y + a0, 0.05, 0.05, h - a0, cor); for (const e of [a0 + 0.12, h - 0.18]) b(0.5, y + e, L, 0.06, 0.06, cor); b(0, y, 0.24, 0.26, h + 0.05, cor2 ?? cor); }

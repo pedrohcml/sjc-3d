@@ -91,7 +91,7 @@ export function buildStreetscape(list, ground, bm = [], ghosts = [], lost = null
         }
       }
       // postes só do lado direito (side=1) em vias com fiação (não em rodovia nem trilha)
-      if ((side === 1 && cls >= 2 && cls <= 7 || side === 1 && cls === 15) && !(flags & 32)) {   // side 1 = normal (tz,-tx) = esquerda do registro; 32: sem calçada ali
+      if ((side === 1 && cls >= 2 && cls <= 7 || side === 1 && cls === 15) && !(flags & 131104)) {   // 131072: rua sem fiação; side 1 = normal (tz,-tx) = esquerda do registro; 32: sem calçada ali
         let next = POLE_EVERY * rnd(xyz[0], xyz[2], 4), prev = null;
         for (let i = 0; i < n; i++) {
           if (A[i] < next) continue;
@@ -237,7 +237,7 @@ export function buildSidewalks(sw, swe, swv, swb, piso = 21) {
     for (const j of o) put(sw[i + j], sw[i + j + 1], sw[i + j + 2], 0, 1, 0, sw[i + j], sw[i + j + 2], piso);
   }
   for (let i = 0; i < swe.length; i += 2) {
-    const u = swe[i], v = swe[i + 1];
+    const u = swe[i], v = swe[i + 1]; if (u === v) continue;
     const x0 = swv[u * 3], t0 = swv[u * 3 + 1], z0 = swv[u * 3 + 2], b0 = swb[u], x1 = swv[v * 3], t1 = swv[v * 3 + 1], z1 = swv[v * 3 + 2], b1 = swb[v];
     const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (z1 - z0) / l, nz = -(x1 - x0) / l;
     if (Math.abs(t1 - t0) > 1 && Math.abs(t1 - t0) > 0.8 * l || fora.size && fora.has(ar(x0, z0, x1, z1))) continue;
@@ -255,14 +255,14 @@ export function buildSidewalks(sw, swe, swv, swb, piso = 21) {
 }
 
 // ---------------------------------------------------------------- estacionamentos (tools/estac.py)
-// piso de asfalto (25; 13 = chão batido; 22 = calçada de concreto), vagas (30: x = 0 boca .. 1 fundo, y = 0 .. 1 de linha a linha) e borda até o chão
+// piso de asfalto (25; 13 = chão batido; 34 = terra laranja de obra; 22 = calçada de concreto), vagas (30: x = 0 boca .. 1 fundo, y = 0 .. 1 de linha a linha) e borda até o chão
 export function buildParking({ pv, pi = [], pk, pe = [], vg = [] }) {
   const P = [], N = [], F = [], K = [], W = [];
   const put = (x, y, z, nx, ny, nz, a, b, k) => { P.push(x, y, z); N.push(nx, ny, nz); F.push(a, b); K.push(k); W.push(1); };
   const cima = (v, k) => {                                              // v: 3 x [x, y, z, fa, fb], virado para cima
     const [a, b, c] = v, up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) >= 0;
     for (const q of up ? [a, b, c] : [a, c, b]) put(q[0], q[1], q[2], 0, 1, 0, q[3], q[4], k); };
-  for (let i = 0; i < pi.length; i += 3) cima([0, 1, 2].map(j => { const o = pi[i + j] * 3; return [pv[o], pv[o + 1], pv[o + 2], pv[o], pv[o + 2]]; }), [25, 13, 22, 33, 29][pk ? pk[pi[i]] : 0]);
+  for (let i = 0; i < pi.length; i += 3) cima([0, 1, 2].map(j => { const o = pi[i + j] * 3; return [pv[o], pv[o + 1], pv[o + 2], pv[o], pv[o + 2]]; }), [25, 13, 22, 33, 29, 34, 24][pk ? pk[pi[i]] : 0]);
   for (let i = 0; i < vg.length; i += 12) {
     const q = [[0, 0], [0, 1], [1, 1], [1, 0]].map((f, j) => [vg[i + j * 3], vg[i + j * 3 + 1], vg[i + j * 3 + 2], ...f]);
     cima([q[0], q[1], q[2]], 30); cima([q[0], q[2], q[3]], 30); }
@@ -462,7 +462,7 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
     // borda sem talude nem muro (encostada noutra via no build) com degrau de verdade ao lado: outra pista na mesma cota a até
     // 5 m -> piso até ela (canteiro do meio); só queda -> mureta até o chão
     const expose = (i0, sd, low = false) => {                        // low: muro previsto no build que não sai porque o eixo está rente ao chão
-      if (!tal || foot || cls === 16) return false;
+      if (!tal || foot || cls === 16 || Math.max(tal[2 + i0 * 4 + (sd > 0 ? 0 : 2)], tal[6 + i0 * 4 + (sd > 0 ? 0 : 2)]) === 9999) return false;   // 9999: lote replicado na beira
       const me = all.indexOf(rec), k = sd > 0 ? 0 : 1, no = j => { const r = tal[1 + j * 4 + k * 2]; if (r < 1.2) return r >= 0 || low; const p = at(j, sd, Math.max(0, tal[0] - hw) + r, 0); return r < 0.8 * (p[1] - hgt(p[0], p[2])); },   // talude mais em pé que 1:0,8 = fenda
         z0 = no(i0), z1 = no(i0 + 1), gone = lost.has(me + ',' + k + ',' + i0);
       if (!z0 && !z1 && !gone) return false;
@@ -574,7 +574,7 @@ export function buildBridges(list, bp, bm = [], hgt = () => -1e9, walls = [], al
           const gp = j => { const p = at(j, sd, 0.6, 0); return Math.max(0, p[1] - hgt(p[0], p[2])); };
           if (!back && expose(i, sd)) { /* já fechou */ }
           else if (back || !tal || tv(i, sd, 0) < 0 || tv(i + 1, sd, 0) < 0) { const a = gp(i), b = gp(i + 1); if (Math.max(a, b) > 0.25) wallSeg(i, sd, 0, a, b, 0, true); if (Math.min(a, b) > 1.5) Q[i] = 1; }
-          if (tal && C[i][1] - tv(i, sd, 1) > 1.5 && C[i + 1][1] - tv(i + 1, sd, 1) > 1.5 || fl & (sd > 0 ? 256 : 512)) Q[i] = 1;
+          if (tal && C[i][1] - tv(i, sd, 1) > 1.5 && C[i + 1][1] - tv(i + 1, sd, 1) > 1.5 || fl & (sd > 0 ? 256 : 512)) Q[i] = 1; if (tal && Math.max(tv(i, sd, 1), tv(i + 1, sd, 1)) === 9999) Q[i] = 0;
           if (back) Q[i] = 3;
           continue;
         }

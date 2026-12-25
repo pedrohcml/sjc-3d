@@ -169,11 +169,6 @@ function colinas(P, S, w) {
   F(-2912, 405, 0.715, -0.7).s('CINEMARK', 0, 8.4, 0.25, 11, 1.9, '#f1ece0', '#c8232c');
   P.box([-2872, 641.6, 571], [0.72, 0, 0.69], [-0.69, 0, 0.72], 11, 0.6, 11, 0x3d74b8); for (const [a, l, m] of [[-2.5, 0.5, 4], [2.5, 0.5, 4], [0, 2.5, 0.5]]) P.box([-2872 + 0.72 * a, 642.2, 571 + 0.69 * a], [0.72, 0, 0.69], [-0.69, 0, 0.72], l, 0.05, m, 0xffffff);   // heliponto da torre
 }
-function centro(P, S, w) {
-  const f = frente(P, S, w, -602.3, -1751.4, -0.203, -0.982);                                       // Rua Rubião Júnior: faixa vermelha e marquise branca
-  f.b(0, 5.2, 0.5, 31, 2.6, 0.9, RED); f.s('SHOPPING CENTRO', 0, 6.5, 0.98, 15, 1.7, '#c8232c', '#ffffff'); f.b(0, 4.3, 1.6, 30, 0.25, 3.2, 0xf4f3f0); for (let i = -7; i <= 7; i++) f.b(i * 2, 4.55, 1.6, 0.12, 0.45, 3.2, 0xdfe0e0);
-  for (const a of [-12, -6, 0, 6, 12]) f.b(a, 0, 0.3, 0.9, 4.3, 0.6, 0xcdb79a); portas(f, 0, 5, 3.4); portas(f, -9, 4.6, 3.2); f.b(9, 0, 0.2, 5, 3.4, 0.3, 0x8c1f22);
-}
 function faro(P, S, w) {
   const f = frente(P, S, w, -494.4, -2037.1, 0.965, -0.26);                                         // Rua Vilaça: pórtico grafite entre duas faixas de vidro
   f.b(0, 0, 0.5, 9, 7.8, 1, GRAF); f.s('FARO', 0, 6.4, 1.02, 3.8, 1.3, '#3a3b40', '#ffffff'); f.s('SHOPPING', 0, 5.4, 1.02, 5, 0.7, '#3a3b40', '#ffffff'); f.b(0, 3.7, 1.8, 8, 0.18, 2.4, 0x2d2e33); portas(f, 0, 5.5, 3.3, 1.1);
@@ -195,7 +190,7 @@ function madrid(P, S, w) {
 
 export function addShoppings(scene, world) {
   garagem(scene, world);
-  for (const [fn, x, y, z] of [[centervale, -80, 605, 20], [valesul, -1220, 606, 1880], [colinas, -2900, 590, 480], [centro, -602, 605, -1752], [faro, -495, 604, -2037], [esplanada, -1893, 604, -326], [madrid, -6203, 566, 446]]) {
+  for (const [fn, x, y, z] of [[centervale, -80, 605, 20], [valesul, -1220, 606, 1880], [colinas, -2900, 590, 480], [faro, -495, 604, -2037], [esplanada, -1893, 604, -326], [madrid, -6203, 566, 446]]) {
     const P = parts(), S = new THREE.Group(); fn(P, S, world); S.add(P.done()); scene.add(perto(S, x, y, z, 1300));
   }
 }

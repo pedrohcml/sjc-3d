@@ -229,6 +229,7 @@ export function roadMaterial(eps = '0.0015') {
         float t = max(1.0 - smoothstep(0.022, 0.022 + lw, l1), 1.0 - smoothstep(0.012, 0.012 + lf, l2));
         c = mix(c, vec3(0.88, 0.88, 0.85), t * min(1.0, 0.022 / fwidth(a) + 0.15) * 0.9);
       }
+      if (k == 34) c = vec3(0.74, 0.44, 0.27) * (0.86 + 0.24 * vnoise(ap * 0.12)) * (0.96 + 0.08 * vnoise(ap * 1.3));   // terra laranja nivelada (terrenão da Cassiano Ricardo)
       if (k == 33) c = vec3(0.56, 0.545, 0.5) * (0.95 + 0.1 * vnoise(ap * 0.3));   // placa de concreto da Linha Verde
       if (k == 22 || k == 27) c = vec3(0.74, 0.73, 0.7);                   // 27: tampa/cabeceira de aterro (dupla face)
       if (k == 28 && fract((vFac.x + vFac.y) / 2.4) < 0.42) c = vec3(0.92, 0.92, 0.89);   // bico entre pistas: zebrado

@@ -369,10 +369,6 @@ function oriente(P, S, w, palmas) {                                             
   tendas(P, w, -1625, 3795, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1625, 3822, 1, 0, 6, 1, 8.4, WHT); tendas(P, w, -1784, 3869, 1, 0, 2, 1, 5, 0x8f979c); tendas(P, w, -1770, 3865, 1, 0, 2, 1, 5, 0x8f979c);
   for (let z = 3872; z < 4080; z += 13) palmas.push(-1558.5, w.height(-1558.5, z) + 0.2, z, 5 + z % 3);
 }
-function faro(P, S, w) {
-  const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);
-  { const f = F(-620.8, -2043.1, -0.987, 0.158); f.b(0, 3.4, 0.4, 9, 2.6, 0.8, GRAF); f.s('FARO', 0, 5.2, 0.83, 4, 1, '#3a3b40', '#ffffff'); f.s('SHOPPING', 0, 4.2, 0.83, 5, 0.8, '#3a3b40', '#ffffff'); f.b(0, 0, 0.1, 8, 3.4, 0.2, 0x2b2c30); f.b(-4.7, 0, 0.5, 0.6, 6.4, 1, 0x9c2a34); f.b(0, 6.4, 1.6, 9.6, 0.2, 3.6, 0xcfd2cc); }   // entrada da Rua Sete de Setembro
-}
 function madrid(P, S, w) {
   const T = 0xc9713f;
   for (const [x, z, a, b, L] of [[-6272, 482.6, -0.412, -0.911, 66], [-6326, 480, 1, 0.016, 44]]) {                                                       // Madrid: galeria do bloco em L, tijolo e vidro sob testeira grafite
@@ -381,7 +377,7 @@ function madrid(P, S, w) {
 }
 
 export function addTerrenos(scene, world) {
-  for (const [k, fn, x, z] of [['VS', valesul, -1230, 1850], ['CV', centervale, -150, 0], ['COL', colinas, -2950, 450], ['JO', oriente, -1700, 4050], [null, faro, -620, -2043], [null, madrid, -6290, 480]]) {
+  for (const [k, fn, x, z] of [['VS', valesul, -1230, 1850], ['CV', centervale, -150, 0], ['COL', colinas, -2950, 450], ['JO', oriente, -1700, 4050], [null, madrid, -6290, 480]]) {
     const P = parts(), S = new THREE.Group(), palmas = [];
     if (k) { cercas(scene, world, P, k); for (const g of D[k].g) cancela(scene, P, S, world, k, g); }
     fn(P, S, world, palmas); S.add(P.done()); if (palmas.length) S.add(buildPalms(palmas));

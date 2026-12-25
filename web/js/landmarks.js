@@ -103,19 +103,7 @@ export const BUILDERS = {
     cyl(g, 0.95, 9, 0xc9c4ba, 0, 1, 0, 4, 0.55).rotation.y = Math.PI / 4;
     pyramid(g, 1.1, 1.2, 1.1, 0xc9c4ba, 0, 10, 0);
   },
-  camara(g) {
-    const Y = 0xf0dfa6, CR = 0xf7f3e6;
-    box(g, 36, 9, 32, Y);
-    box(g, 36.6, 1.5, 32.6, CR, 0, 9, 0);
-    hipRoof(g, 34, 3, 30, TERRA, 10.5);
-    for (let x = -15; x <= 15; x += 3.75) for (const dx of [-0.45, 0.45]) cyl(g, 0.28, 8.6, CR, x + dx, 0, 16.4, 10);
-    windows(g, 34, 9, 1, 9, 0x8e9aa0, 0, 0, 16.05, 1.6, 4);
-    gable(g, 12, 2.5, 1.2, CR, 0, 10.5, 15.8);
-    box(g, 4, 4, 4, CR, 0, 10.5, 13.5);
-    const ck = cyl(g, 1.3, 0.15, 0xffffff, 0, 12.5, 15.6, 20); ck.rotation.x = Math.PI / 2;
-    dome(g, 2, CR, 0, 14.5, 13.5);
-    cyl(g, 0.12, 2, 0x555555, 0, 16.3, 13.5, 6);
-  },
+  camara() {},   // o museu é desenhado lote a lote em tools/vias/rj.py; aqui fica só a clareira do marco
   paco(g) {
     box(g, 48, 35, 24, 0xf5e3b3);
     windows(g, 46, 32, 10, 16, GLASS, 0, 3, 12.05, 2.2, 1.9);

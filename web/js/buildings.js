@@ -15,7 +15,7 @@ const PAL = [
   [], [],
   [0xefe9dc], [0x2b2b2b],            // 8 muro, 9 grade (cor vem do Street View)
 ];
-const PARAPET = [0.45, 0.95, 0.8, 0.6, 0, 0.6], TILE = [0xd9663a, 0xcc5a33, 0xe27846, 0xbf5030];
+const PARAPET = [0.45, 0.95, 0.8, 0.6, 0, 0.6], TILE = [0xd9663a, 0xcc5a33, 0xe27846, 0xbf5030], telha = seed => seed >= 9e5 ? 0x5a5550 : TILE[seed % 4];     // semente 900000 em diante: telhado escuro das réplicas
 const col = new THREE.Color();
 
 function writer() {
@@ -100,7 +100,7 @@ export function buildBuildings(list, grid, addEdge) {
         const a = S.out[i], b = S.out[(i + 1) % 4], pa = S.p[i], pb = S.p[(i + 1) % 4], ra = S.near(S.p[i]), rb = S.near(S.p[(i + 1) % 4]);
         const A3 = [a[0], yb, a[1]], B3 = [b[0], yb, b[1]], ex = b[0] - a[0], ez = b[1] - a[1], el = Math.hypot(ex, ez) || 1;
         const f = q => { const t = ((q[0] - a[0]) * ex + (q[2] - a[1]) * ez) / el; return [t, Math.hypot(q[0] - (a[0] + ex * t / el), q[2] - (a[1] + ez * t / el))]; };
-        col.setHex(TILE[seed % 4]);
+        col.setHex(telha(seed));
         tri(A3, B3, S.R[rb], 7, f(A3), f(B3), f(S.R[rb]));
         if (ra !== rb) tri(A3, S.R[rb], S.R[ra], 7, f(A3), f(S.R[rb]), f(S.R[ra]));
         const mx = (a[0] + b[0]) / 2 - S.cx, mz = (a[1] + b[1]) / 2 - S.cz, s = (ez * mx - ex * mz) > 0 ? 1 : -1;
@@ -137,7 +137,7 @@ export function buildDetails(list) {
     if (kind > 5 || (seed / 100 | 0) >= 5) continue;                    // 5xx/6xx: shopping, sem caixa d'água
     const top = base + h, sd = seed % 100, tr = seed / 100 | 0, W = walls(ring), rn = i => { const s = Math.sin(ring[0] * 12.99 + ring[1] * 78.23 + i * 37.7) * 43758.55; return s - Math.floor(s); };
     if (isHip(kind, hip, ring)) {
-      const S = hipShape(ring, top, 0.45), yb = top - S.rh / (S.Ss / 2) * 0.45, hex = TILE[seed % 4];
+      const S = hipShape(ring, top, 0.45), yb = top - S.rh / (S.Ss / 2) * 0.45, hex = telha(seed);
       const rod = (a, b, t, c) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d); if (l < 0.3) return; const u = d.map(v => v / l), q = Math.hypot(u[0], u[2]) || 1, w = [-u[2] / q, 0, u[0] / q], up = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]].map(v => -v), s = up[1] < 0 ? -1 : 1;
         box([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.03, (a[2] + b[2]) / 2], u, w, l / 2, t, 0.13, c, up.map(v => v * s)); };
       rod(S.R[0], S.R[1], 0.13, new THREE.Color(hex).multiplyScalar(0.8).getHex());                    // cumeeira e espigões

@@ -12,7 +12,7 @@ const BR = 0xf3f4f2, VDL = 0x4fa86f, LARJ = 0xf08a32, AZD = 0x2a63b8, AZT = 0x1f
 const ri = i => { const v = Math.sin(i * 127.1) * 43758.55; return v - Math.floor(v); }, css = h => '#' + h.toString(16).padStart(6, '0');
 
 // ---------------------------------------------------------------- ferramentas de fachada
-function kit(P, S, world) {
+export function kit(P, S, world) {
   const F = (x, z, nx, nz) => {
     const f = frente(P, S, world, x, z, nx, nz);
     // quadro desenhado: centro a, base y, afastado d
@@ -33,20 +33,20 @@ const fundo = (g, W, H, c) => { g.fillStyle = c; g.fillRect(0, 0, W, H); };
 const area = (g, c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); };
 // carro parado: nariz para (ux, uz)
 const CARRO = [0xe9eaec, 0x2b2d31, 0x9aa0a6, 0x5b6168, 0xc9ccd0, 0x8a2428, 0x33507e, 0xf4f4f2, 0x1d1f22];
-function carro(P, world, x, z, ux, uz, i, y = world.height(x, z) + 0.17) {
+export function carro(P, world, x, z, ux, uz, i, y = world.height(x, z) + 0.17) {
   const c = CARRO[Math.floor(ri(i + 3) * CARRO.length)], suv = ri(i * 3 + 1) > 0.6 ? 0.18 : 0, U = [ux, 0, uz], W = [-uz, 0, ux], b = (a, k, w, l, h, hex) => P.box([x + ux * a, y + k, z + uz * a], U, W, l / 2, h, w / 2, hex);
   b(0, 0.28, 1.74, 4.1, 0.5 + suv, c); b(-0.3, 0.78 + suv, 1.5, 2.3, 0.5, 0x2c3a44); b(-0.35, 1.26 + suv, 1.46, 1.8, 0.09, c); b(0, 0.2, 1.6, 4.25, 0.2, 0x232529);
   for (const e of [-1.25, 1.3]) b(e, 0, 1.78, 0.62, 0.62, 0x1b1c1f); b(2.06, 0.5, 1.5, 0.06, 0.16, 0xfff6d8); b(-2.06, 0.55, 1.5, 0.06, 0.18, 0xb0262a);
 }
 const palete = (P, world, x, z, ux, uz, h, hex, l = 1.2) => P.box([x, world.height(x, z) + 0.2, z], [ux, 0, uz], [-uz, 0, ux], l / 2, h, 0.55, hex);
-const poste = (P, world, x, z, h = 9) => { const y = world.height(x, z); P.cyl([x, y, z], 0.1, h, 0x8b9094); P.box([x, y + h, z], [1, 0, 0], [0, 0, 1], 1.1, 0.16, 0.2, 0xd8dadb); };
+export const poste = (P, world, x, z, h = 9) => { const y = world.height(x, z); P.cyl([x, y, z], 0.1, h, 0x8b9094); P.box([x, y + h, z], [1, 0, 0], [0, 0, 1], 1.1, 0.16, 0.2, 0xd8dadb); };
 
 // cerca de pilares por pontos x,z; folha de portão com barras
 function cercado(P, w, q, o) {
   const p = []; for (let i = 0; i + 3 < q.length; i += 2) { const [a, b, c, d] = q.slice(i, i + 4), n = Math.ceil(Math.hypot(c - a, d - b) / 3); w.addStaticWall(a, b, c, d); for (let j = i ? 1 : 0; j <= n; j++) { const x = a + (c - a) * j / n, z = b + (d - b) * j / n; p.push([x, w.height(x, z) + 0.15, z]); } }
   cercaPilar(P, p, o);
 }
-function folha(P, w, x, z, ux, uz, l, h, hex, vao = 0.2) {
+export function folha(P, w, x, z, ux, uz, l, h, hex, vao = 0.2) {
   const n = Math.hypot(ux, uz), u = [ux / n, 0, uz / n], v = [-u[2], 0, u[0]], y = w.height(x, z) + 0.2, b = (a, k, c, e, g = 0.06) => P.box([x + u[0] * a, y + k, z + u[2] * a], u, v, c / 2, e, g / 2, hex);
   for (const k of [0.05, h * 0.45, h - 0.12]) b(l / 2, k, l, 0.09); for (const a of [0.05, l - 0.05]) b(a, 0, 0.1, h, 0.1); for (let a = vao; a < l - 0.1; a += vao) b(a, 0.1, 0.035, h - 0.15, 0.035); w.addStaticWall(x, z, x + u[0] * l, z + u[2] * l);
 }
