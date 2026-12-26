@@ -140,6 +140,17 @@ PALM_CROWN.userData.own = PALM_TRUNK.userData.own = false;
 // ---------------------------------------------------------------- ciclovias (tools/ciclo.py): [largura, metro inicial, estações de 8: borda esq. x y z base, borda dir. x y z base]
 // fita vermelha por cima do que houver embaixo; a lateral só aparece onde ela fica acima do chão (laje na grama)
 // assenta a fita no que o quarteirão desenha de fato (asfalto de estacionamento, bico de grama entre ruas, calçada, trilho): sobe o que ficou por baixo; mais de 0,65 m é mureta, não piso
+// R. Manoel Borba Gato (Street View de 2024/2025): ciclofaixa só de linhas no asfalto, no lado sul até a R. Antônio Dias Adamo, cruza de vermelho e segue no lado norte até a R. Brás Cubas, onde acaba
+const CRUA = [[-2268.5, -1447, 3], [-2276, -2268.5, 1], [-2341, -2276, 4], [-2354, -2341, 1], [-2362, -2354, -1], [-2368, -2362, 1]], naBorba = (x, z) => x > -2368 && x < -1447 && z > -855 && z < -825;   // [x0, x1, tipo do trecho; -1 = sem pintura, por baixo do zebrado]
+export const pistaUnica = (x, z) => x > -2408 && x < -1447 && z > -850 && z < (x < -2345 ? -812 : -826);                        // a mesma rua: uma faixa só, sem tracejado
+export function desviaCiclo(ci) {
+  for (const r of ci || []) { const q = r[2], c = [...q], media = i => { let t = 0, n = 0; for (let j = Math.max(1, i - 80); j <= Math.min(c.length - 1, i + 80); j += 4) if (j % 4 === 1) { t += c[j]; n++; } return t / n; }; let fim = 0;
+    for (let i = 0; i < q.length; i += 8) { const x = (q[i] + q[i + 4]) / 2, z = (q[i + 2] + q[i + 6]) / 2; if (x < -2368 && x > -2453 && z > -846 && z < -775) { fim = fim || i; continue; }
+      if (!naBorba(x, z)) continue; const t = Math.min(1, Math.max(0, (-2268.5 - x) / 7.5)), v = 5.8 * t * t * (3 - 2 * t) + 2.6 * Math.min(1, Math.max(0, (-2347 - x) / 18)), y = 0.3 * Math.min(1, v), nx = (q[i + 4] - q[i]) / r[0], nz = (q[i + 6] - q[i + 2]) / r[0];
+      for (const j of [0, 4]) { q[i + j] += nx * v; q[i + j + 2] += nz * v; if (v) { q[i + j + 1] += media(i + 1) - c[i + j + 1] - y; q[i + j + 3] = q[i + j + 1] - 0.05; } } }
+    if (fim) r[2] = q.slice(0, fim); }
+  return ci;                                                                                             // a cota baixa 30 cm no lado novo: pousaCiclo assenta a fita no asfalto de lá
+}
 export function pousaCiclo(ci, group) {
   const G = new Map(), k = (x, z) => Math.floor(x / 4) * 65536 + Math.floor(z / 4);
   const fora = (q, i, j) => { const x = q[i + j] - q[i + 4 - j], z = q[i + j + 2] - q[i + 6 - j], l = Math.hypot(x, z) || 1; return [q[i + j] + x / l * 0.7, q[i + j + 2] + z / l * 0.7]; };   // pé da rampinha, 0,7 m para fora da borda
@@ -158,16 +169,19 @@ export function pousaCiclo(ci, group) {
       const h = topo(P[v], P[v + 2], P[v + 1] - 2.5, P[v + 1] - 0.25, FT); if (h > -Infinity) P[v + 1] = h - 0.04; }
     const P = A.position.array, I = o.geometry.index?.array, n = I ? I.length : A.position.count;
     for (let i = 0; i < n; i += 3) poe([0, 1, 2].flatMap(j => { const v = (I ? I[i + j] : i + j) * 3; return [P[v], P[v + 1], P[v + 2]]; }), A.kind.array[I ? I[i] : i]); }
-  for (const r of ci) { const q = r[2], n = q.length / 8, s = new Float32Array(n);
-    for (let i = 0; i < n; i++) for (const m of i + 1 < n ? [0, 0.33, 0.67] : [0]) for (let f = 0; f <= 1; f += 0.125) {
+  for (const r of ci) { const q = r[2], n = q.length / 8, borda = [0, 4].map(l => { const s = new Float32Array(n);        // altura a subir em cada borda: iguais, menos onde a fita passa entre duas pistas de cota diferente (Borba Gato)
+    for (let i = 0; i < n; i++) for (const m of i + 1 < n ? [0, 0.33, 0.67] : [0]) for (let f = 0; f <= 1; f += 0.125) { if (naBorba(q[i * 8], q[i * 8 + 2]) && (l ? f < 0.5 : f > 0.5)) continue;
       const [x, y, z] = [0, 1, 2].map(j => { const e = h => q[h + j] + (q[h + 4 + j] - q[h + j]) * f; return e(i * 8) * (1 - m) + (m && e(i * 8 + 8) * m); });
       const h = topo(x, z, y - 0.025, y + 0.625) + 0.025 - y; if (h > 0) { s[i] = Math.max(s[i], h); if (m) s[i + 1] = Math.max(s[i + 1], h); } }     // mais de 0,65 m é mureta, não piso
+    const cru = s.slice();
     for (let i = 1; i < n; i++) s[i] = Math.max(s[i], s[i - 1] - 0.25);                                     // rampa de 25% até o trecho erguido
     for (let i = n - 2; i >= 0; i--) s[i] = Math.max(s[i], s[i + 1] - 0.25);
-    const mx = s.map((_, i) => Math.max(...s.subarray(Math.max(0, i - 2), i + 3))); for (let i = 0; i < n; i++) { const v = mx.subarray(Math.max(0, i - 2), i + 3); s[i] = v.reduce((a, b) => a + b) / v.length; }   // sem ondinhas
-    const o = r[2] = q.map((v, i) => i % 4 === 1 ? v + s[i >> 3] : v);
+    const mx = s.map((_, i) => Math.max(...s.subarray(Math.max(0, i - 2), i + 3))); for (let i = 0; i < n; i++) { const v = mx.subarray(Math.max(0, i - 2), i + 3); s[i] = v.reduce((a, b) => a + b) / v.length; } return s.map((v, i) => naBorba(q[i * 8], q[i * 8 + 2]) ? cru[i] : v); });   // sem ondinhas
+    const o = r[2] = q.map((v, i) => i % 4 === 1 ? v + borda[i % 8 >> 2][i >> 3] : v);
     for (let i = 0; i < o.length; i += 8) for (const j of [0, 4]) { const [x, z] = fora(o, i, j), h = topo(x, z, o[i + j + 3], o[i + j + 1] + 0.05); if (h > -Infinity) o[i + j + 3] = Math.min(h, o[i + j + 1]); }   // a lateral desce só até o asfalto ou a calçada ao lado
     r[3] = trechos(o, (x, y, z) => { if (topo(x, z, y - 0.8, y + 0.06) === -Infinity) return 0; const a = piso % 50; return a <= 8 || a === 15 || a === 25 ? 1 : a === 20 || a === 21 || a === 9 || a === 10 ? r[3] === 1 ? 0 : 2 : 0; });
+    const zona = CRUA.flatMap(([x0, x1, tp]) => { const I = []; for (let i = 0; i < n; i++) if (o[i * 8] > x0 && o[i * 8] <= x1 && naBorba(o[i * 8], o[i * 8 + 2])) I.push(i); return I.length > 1 ? [[tp, I[0], I[0], Math.min(n - 1, I.at(-1) + 1), Math.min(n - 1, I.at(-1) + 1)]] : []; });
+    if (zona.length) { const a = zona[0][1], b = zona.at(-1)[3]; r[3] = [...r[3].flatMap(([tp, l0, r0, l1, r1]) => [[tp, l0, r0, Math.min(l1, a), Math.min(r1, a)], [tp, Math.max(l0, b), Math.max(r0, b), l1, r1]].filter(t => t[3] - t[1] > 0.01 && t[4] - t[2] > 0.01)), ...zona]; }
     const p = i => [o[i], o[i + 1] - 0.04, o[i + 2]];
     for (let i = 0; i + 15 < o.length; i += 8) { poe([...p(i), ...p(i + 4), ...p(i + 8)]); poe([...p(i + 4), ...p(i + 12), ...p(i + 8)]); } }   // o ramal que vem depois chega na altura desta
 }
@@ -197,13 +211,14 @@ export function buildCycleways(ci) {
     const put = (v, k, n) => { for (const [p, u, l] of v) { P.push(p[0], p[1], p[2]); N.push(...n); F.push(...(k === 24 ? [p[0], p[2]] : [u, l])); K.push(k); W.push(w); } };
     const mix = (p, o, m) => m === 0 ? p : m === 1 ? o : p.map((v, j) => v + (o[j] - v) * m), corta = v => Math.max(0, Math.min(1, v - i / 8));
     for (const [tp, l0, r0, l1, r1] of tr || [[0, 0, 0, 1e9, 1e9]]) {
+      if (tp < 0) continue;
       const la = corta(l0), lb = corta(l1), ra = corta(r0), rb = corta(r1), e = i / 8; if (Math.max(l1, r1) <= e || Math.min(l0, r0) >= e + 1) continue;
       let g = [[0, 0], [1, 0], [1, 1], [0, 1]];                                                             // célula [través, ao longo] recortada pelas retas de começo e fim do trecho: borda oblíqua sem serrilhado
       for (const [x, y, sg] of [[l0 - e, r0 - e, 1], [l1 - e, r1 - e, -1]]) { const dist = v => (v[1] - x - (y - x) * v[0]) * sg;
         g = g.flatMap((v, j) => { const o = g[(j + 1) % g.length], dv = dist(v), dO = dist(o), r = dv >= 0 ? [v] : []; if (dv * dO < 0) { const m = dv / (dv - dO); r.push([v[0] + (o[0] - v[0]) * m, v[1] + (o[1] - v[1]) * m]); } return r; }); }
       if (g.length < 3) continue;
       const a = mix(A, C, la), c = mix(A, C, lb), b = mix(B, D, ra), d = mix(B, D, rb), G = g.map(([u, v]) => [mix(mix(A, C, v), mix(B, D, v), u), u, s + (t - s) * v]);
-      for (let j = 1; j + 1 < G.length; j++) put([G[0], G[j], G[j + 1]], [11, 31, 32][tp], [0, 1, 0]);
+      for (let j = 1; j + 1 < G.length; j++) put([G[0], G[j], G[j + 1]], [11, 31, 32, 35, 36][tp], [0, 1, 0]);
       for (const [p, o, g] of [[a, c, 1], [b, d, -1]]) {
         const h0 = p[3], h1 = o[3], l = Math.hypot(o[0] - p[0], o[2] - p[2]); if (l < 1e-3 || p[1] - h0 < 0.06 && o[1] - h1 < 0.06) continue;
         const nx = (o[2] - p[2]) / l * g, nz = -(o[0] - p[0]) / l * g, larga = tp !== 1 && Math.max(p[1] - h0, o[1] - h1) > 0.3, f = larga ? 0.7 : 0,   // desnível maior: rampinha de grama de 0,7 m (na travessia, face de asfalto em pé)

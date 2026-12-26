@@ -1,7 +1,7 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
 import * as THREE from './three.js';
 import { buildingMaterial, roadMaterial, toon, NOISE, LOD, useLod } from './materials.js';
-import { buildStreetscape, buildCycleways, pousaCiclo, eixoCiclo, sobreCiclo, buildSidewalks, buildParking, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
+import { buildStreetscape, buildCycleways, pousaCiclo, desviaCiclo, eixoCiclo, sobreCiclo, buildSidewalks, buildParking, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
 import { buildSigns } from './signs.js';
 import { buildBuildings, buildDetails } from './buildings.js';
 import { buildMarkings } from './markings.js';
@@ -251,6 +251,7 @@ export class World {
     try {
       if (this.hasContent.has(k)) data = await (await fetch(new URL(`../data/chunks/${k}.json`, import.meta.url))).json();
     } catch (e) { console.warn(k, e); }
+    desviaCiclo(data.ci);
     const group = new THREE.Group();
     group.add(this.terrainMesh(i, j));
     const grid = new Map(), hgrid = new Map(), bridges = [], surf = new Map();

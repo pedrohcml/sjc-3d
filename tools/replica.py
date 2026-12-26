@@ -6,7 +6,7 @@ import importlib, json, pathlib, sys, numpy as np, shapely, shapely.ops
 import terra
 
 SAIDA = pathlib.Path(__file__).parents[1] / "web/data/replica.json"
-VIAS = ["nove", "sj", "ab", "nd", "an", "cr", "ss", "qz", "jg", "rj", "fl", "hv", "bb", "ac", "cj", "gd"]
+VIAS = ["nove", "sj", "ab", "nd", "an", "cr", "ss", "qz", "jg", "rj", "fl", "hv", "bb", "ac", "cj", "gd", "bg"]
 SEED = 590                                                     # parede lisa, sem caixa d'água: a fachada é desenhada por cima
 TRECHO = 90                                                    # m de rua por grupo de desenho
 R = lambda q: np.round(np.asarray(q, float), 2).ravel().tolist()
@@ -157,7 +157,7 @@ def nivela(chunks, H, meta):
         for v, i in (("swv", "swi"), ("pv", "pi"), ("lv", "li"), ("mv", "mi")):
             if c.get(i): p, q = np.array(c[v], float).reshape(-1, 3)[:, [0, 2, 1]], np.array(c[i]).reshape(-1, 3); A += [p[q].mean(1), p[np.unique(q)]]
     A = np.concatenate([q for q in A if len(q)] + [np.array(c["vg"], float).reshape(-1, 3)[:, [0, 2, 1]] for c in chunks.values() if c.get("vg")]); z = np.zeros(len(h), bool); z[Z] = 1
-    x, z_ = ((g + o[:, None]).ravel() for g, o in zip((meta["gx0"] + K % meta["nx"] * C, meta["gz0"] + K // meta["nx"] * C), np.array([(a, b) for a in (-C / 3, 0, C / 3) for b in (-C / 3, 0, C / 3)]).T)); y, d = f(x, z_); m = (d < 14) & (y > -1e8); A = np.r_[A, np.c_[x, z_, y][m]]      # entre pistas em alturas diferentes a terra também não passa do piso
+    x, z_ = ((g + o[:, None]).ravel() for g, o in zip((meta["gx0"] + K % meta["nx"] * C, meta["gz0"] + K // meta["nx"] * C), np.array([(a, b) for a in (-C / 3, 0, C / 3) for b in (-C / 3, 0, C / 3)]).T)); y, d = f(x, z_); m = (d < 14) & (y > -1e8); e = [shapely.Polygon(V.E.ret(*r)) for v in VIAS for V in [importlib.import_module('vias.' + v)] for r in getattr(V, 'ENCOSTA', [])]; m &= ~shapely.contains_xy(shapely.union_all(e), x, z_); A = np.r_[A, np.c_[x, z_, y][m]]      # entre pistas em alturas diferentes a terra também não passa do piso
     terra.baixa(h, meta, A[z[terra.malha(None, meta, A)[0]].any(1)])
     return f
 
@@ -220,7 +220,7 @@ def aplica(chunks, H, meta):
             for i in np.nonzero(alto[t].any(1) & (t[:, 0] != t[:, 1]) & shapely.contains_xy(lotes, m[:, 0], m[:, 2]))[0]: i = int(i) * 3; x.append(["pi", i, c["pi"][i:i + 3]]); c["pi"][i:i + 3] = [0, 0, 0]
             e = np.array(c.get("pe", []), float).reshape(-1, 8)
             for i in np.nonzero((np.maximum(e[:, 1] - chao(e[:, 0], e[:, 2]), e[:, 5] - chao(e[:, 4], e[:, 6])) > 1.4) & shapely.contains_xy(lotes, (e[:, 0] + e[:, 4]) / 2, (e[:, 2] + e[:, 6]) / 2))[0] if len(e) else []: i = int(i) * 8; x.append(["pe", i, c["pe"][i:i + 8]]); c["pe"][i:i + 8] = [0] * 8
-        frente = shapely.union_all([shapely.Polygon(E.ret(l, a, b, 4, d[0] if d else 14)) for l, a, b, _, *d in V.PISO] + [shapely.Polygon(E.ret(L["lado"], *L["ret"][:2], 4, L["ret"][3])) for L in V.LOTES if "ret" in L]).buffer(2); shapely.prepare(frente)
+        frente = shapely.union_all([shapely.Polygon(E.ret(l, a, b, 4, d[0] if d else 14)) for l, a, b, _, *d in V.PISO] + [shapely.Polygon(E.ret(L["lado"], *L["ret"][:2], 4, L["ret"][3])) for L in V.LOTES if "ret" in L] + [shapely.Polygon(E.ret(l, a, b, 4, 14)) for l, a, b in getattr(V, "SEM_DEFENSA", [])]).buffer(2); shapely.prepare(frente)
         # ---- viela retirada (SEM_RUA): a calçada dela sai junto, para não sobrar guia em volta do lote
         some, fica_ = [], []
         for k in viz if getattr(V, "SEM_RUA", 0) else ():

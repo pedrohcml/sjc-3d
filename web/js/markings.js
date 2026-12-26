@@ -4,6 +4,7 @@
 import * as THREE from './three.js';
 import { share } from './pack.js';
 import { toon, pull } from './materials.js';
+import { pistaUnica } from './streetscape.js';
 
 const K = { white: 0, dash: 1, dashFast: 2, yellow: 3, zebra: 4, curb: 5, cont: 6, decal: 7, sobre: 8 };   // sobre: faixa de pedestre por cima da ciclofaixa
 const isCar = c => c <= 8 || c === 15;
@@ -211,7 +212,7 @@ export function buildMarkings(list, ghosts = [], med = [], ci = []) {
     const tw = one && cls <= 4 && !me.ramp ? twin(me, over, tan, len, med) : null;
     let eL = hw - (fast ? 0.5 : 0.45), eR = -hw + (fast ? shoulder : 0.45);
     if (tw) { const m = Math.sign(tw.d) * (Math.abs(tw.d) / 2 - (tw.wall ? 0.9 : 0)); tw.d > 0 ? eL = m : eR = m; }
-    const nl = Math.max(1, Math.round((eL - eR) / (fast ? cls === 0 ? 3.6 : 3.2 : 3.1)));   // linhas de bordo, nº de faixas
+    const nl = pistaUnica(...(p => [p.x, p.z])(pos(me, 0, 0))) ? 1 : Math.max(1, Math.round((eL - eR) / (fast ? cls === 0 ? 3.6 : 3.2 : 3.1)));   // linhas de bordo, nº de faixas
     // ---- cruzamentos: 3 = rua mais importante atravessa, 2 = só ruas menores, 1 = junção em ângulo raso (alça)
     const drives = cls !== 8 && cls !== 15;
     const X = drives && !me.ring ? runs(len, s => {

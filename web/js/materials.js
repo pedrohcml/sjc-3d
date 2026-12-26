@@ -253,6 +253,11 @@ export function roadMaterial(eps = '0.0015') {
         if (e > 0.5) c = vec3(0.62, 0.13, 0.12) * (0.94 + 0.08 * vnoise(ap * 1.5));
         else if (e < 0.42 && fract(a) < 0.5) c = vec3(0.92, 0.92, 0.89);
       }
+      if (k == 35 || k == 36) {                                                         // ciclofaixa só de linhas no asfalto: branca e vermelha do lado dos carros, tracejado laranja no meio (R. Manoel Borba Gato)
+        float e = k == 35 ? vW - wx : wx;                                    // 36: carros do outro lado, linha de fora amarela
+        if (e < 0.14) c = k == 35 ? vec3(0.9, 0.9, 0.87) : vec3(0.86, 0.6, 0.2); else if (e < 0.34) c = vec3(0.7, 0.16, 0.15);
+        else if (abs(wx - vW * 0.5) < 0.06 && fract(a / 5.0) < 0.36) c = vec3(0.86, 0.6, 0.2);
+      }
       if (k == 32) {                                                         // ciclovia na calçada: concreto entre dois filetes vermelhos (R. Ana Maria Nardo Silva, R. João Miacci)
         c = vec3(0.6, 0.58, 0.54) * (0.92 + 0.08 * h21(floor(vec2(wx, a) / 1.25)));
         if (fract(a / 1.25) < 0.025) c *= 0.84;
