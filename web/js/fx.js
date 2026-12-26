@@ -1,4 +1,4 @@
-// Melhorias gráficas opcionais (menu de pausa, tecla P). Tudo desligado = o jogo desenha direto na tela, como sempre.
+// Melhorias gráficas (menu de pausa, tecla P). Nuvens, sombras nítidas e raios de sol vêm ligados; sem efeito de tela o jogo desenha direto.
 // Efeito de material entra como #define nos materiais toon (nenhum custo desligado; ligar recompila os shaders).
 // Efeito de tela usa uma passada a mais: cena em HDR -> oclusão / neblina / brilho -> tom -> tela.
 import * as THREE from './three.js';
@@ -15,12 +15,15 @@ const LISTA = [
   ['reflexo', 'Reflexo na água', 'Planar reflection em rios e lagos próximos', 'pesado perto da água', '', 1],
   ['causticas', 'Cáusticas na água', 'Desenho de luz do sol na água rasa', 'leve', '', 0],
   ['contorno', 'Luz de contorno (Fresnel)', 'Filete de luz na borda de pessoas, carros e copas', 'leve', 'SJC_CONTORNO', 0],
-  ['neblina', 'Neblina volumétrica', 'Raios de sol cortando a névoa entre prédios e árvores', 'médio', '', 1],
+  ['nuvens', 'Nuvens volumétricas', 'Nuvens em 3D que andam com o vento e fazem sombra na cidade', 'leve', '', 0],
+  ['nitida', 'Sombras nítidas', 'Mapa de sombra com o dobro da resolução', 'médio', '', 0],
+  ['neblina', 'Raios de sol', 'Feixes de luz cortando o ar entre prédios e árvores', 'médio', '', 1],
   ['brilho', 'Bloom emissivo', 'Halo em faróis e em tudo que emite luz (pronto para o fogo da Revap)', 'leve', '', 1],
   ['aces', 'Tom de cinema (ACES)', 'ACES filmic: mais contraste e altas luzes suaves', 'leve', '', 1],
 ];
-export const fx = Object.fromEntries(LISTA.map(([id]) => [id, false]));
-try { for (const id of JSON.parse(localStorage.fx || '[]')) if (id in fx) fx[id] = true; } catch { /* preferência antiga ou corrompida: tudo desligado */ }
+const PADRAO = ['nuvens', 'nitida', 'neblina'];                            // já vêm ligados; quem desligar fica em localStorage.fxNao
+export const fx = Object.fromEntries(LISTA.map(([id]) => [id, PADRAO.includes(id)]));
+try { for (const id of JSON.parse(localStorage.fx || '[]')) if (id in fx) fx[id] = true; for (const id of JSON.parse(localStorage.fxNao || '[]')) if (id in fx) fx[id] = false; } catch { /* preferência antiga ou corrompida: tudo desligado */ }
 
 // ---------------------------------------------------------------- shaders dos materiais toon
 const C = THREE.ShaderChunk, tr = (k, a, b) => { if (!C[k].includes(a)) throw new Error('fx: trecho do three mudou em ' + k); C[k] = C[k].replace(a, b); };
@@ -129,7 +132,7 @@ tr('shadowmap_pars_fragment', 'float getShadow( sampler2D', `
     float zb = 0.0, nb = 0.0; vec2 t = 1.0 / tam;
     for (int i = 0; i < 10; i++) { float r = sqrt((float(i) + 0.5) / 10.0) * 11.0 * enc, a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * r * t; float z = unpackRGBAToDepth(textureLod(mapa, c.xy + o, 0.0)); if (z < c.z + dot(pl, o) - 0.0003) { zb += z; nb += 1.0; } }
     if (nb < 0.5) return 1.0;
-    float pen = clamp((c.z - zb / nb) * 799.0 * 0.14 / 240.0 * tam.x, 1.6, 11.0) * max(enc, 0.3), s = 0.0;
+    float pen = clamp((c.z - zb / nb) * 799.0 * 0.14 / 180.0 * tam.x, 1.6, 11.0) * max(enc, 0.3), s = 0.0;
     for (int i = 0; i < 28; i++) { float r = sqrt((float(i) + 0.5) / 28.0) * pen, a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * r * t; s += step(c.z + dot(pl, o) - 0.0001 * pen * 0.25, unpackRGBAToDepth(textureLod(mapa, c.xy + o, 0.0))); }
     return s / 28.0; }
   #endif
@@ -201,6 +204,18 @@ export function corDePasse(c) { const v = [c.r, c.g, c.b].map(q => lin(q) + 0.04
 export const CEU_GLSL = `uniform float passe; vec3 paraPasse(vec3 c){ if (passe < 0.5) return c; vec3 v = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); float m = max(v.r, max(v.g, v.b)); if (m > 0.76) v *= (0.0576 / (1.0 - min(m, 0.95)) + 0.52) / m; return v + 0.04; }`;
 export const ceuPasse = { value: 0 };
 
+// sombra das nuvens: mapa visto do sol (ceu.js) aplicado à luz direta de todo material iluminado. nuvA = deslocamento (km), 1/lado, liga; nuvB = sol.xz/sol.y
+export const nuvem = { alvo: new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false }), A: new THREE.Vector4(), B: new THREE.Vector2() };
+const NUV = { nuvS: { value: nuvem.alvo.texture }, nuvA: { value: nuvem.A }, nuvB: { value: nuvem.B } };
+for (const { value: v } of Object.values(NUV)) v.clone = () => v;             // o three clona os uniforms por material: aqui todos dividem o mesmo
+nuvem.alvo.texture.isRenderTargetTexture = false;                          // com a marca ele trocaria a textura por null ao clonar
+for (const k of ['toon', 'phong', 'lambert']) Object.assign(THREE.ShaderLib[k].uniforms, NUV);
+const NUV_GLSL = `uniform sampler2D nuvS; uniform vec4 nuvA; uniform vec2 nuvB;
+float sombraNuvem(vec3 w){ if (nuvA.w < 0.5) return 1.0; vec2 u = ((w.xz - nuvB * (w.y - 600.0)) * 0.001 + nuvA.xy) * nuvA.z, e = smoothstep(vec2(0.5), vec2(0.42), abs(u)); return mix(1.0, textureLod(nuvS, u + 0.5, 0.0).r, e.x * e.y); }
+`;
+C.lights_pars_begin += "\n" + NUV_GLSL;
+tr('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= sombraNuvem( cameraPosition - vViewPosition * mat3( viewMatrix ) );');
+
 export function criaFx({ renderer, scene, camera, sun, pausar }) {
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tam = new THREE.Vector2();
   quad.frustumCulled = false; qs.add(quad);
@@ -216,14 +231,15 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
         oc += max(0.0, dot(v, n) / max(l2, 1e-3) - 0.08 - (0.02 + 0.006 * d) / max(l2, 0.05)) * (1.0 - smoothstep(raio * 0.5, raio * 1.6, l2)); }
       gl_FragColor = vec4(clamp(1.0 - oc / 14.0 * 4.2 * (1.0 - smoothstep(90.0, 220.0, d)), 0.38, 1.0), d, 0.0, 1.0); }`, { prof: V(null), invP: V(null), P: V(null), px: V(new THREE.Vector2()) });
   const mBorra = passe(`uniform sampler2D t; uniform vec2 dir; void main(){ vec2 c = texture2D(t, uv0).rg; float s = c.r, w = 1.0; for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(t, uv0 + dir * float(i)).rg; float k = exp(-float(i * i) * 0.12) * step(abs(q.g - c.g), 0.06 * c.g + 0.1); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, { t: V(null), dir: V(new THREE.Vector2()) });
-  const mNeb = passe('#include <packing>\n' + PROF + IGN + `uniform mat4 camM, luzM; uniform sampler2D sombra; uniform vec3 sol, cor; uniform float chao, tempo;
+  const mNeb = passe('#include <packing>\n' + PROF + IGN + NUV_GLSL + `uniform mat4 camM, luzM; uniform sampler2D sombra; uniform vec3 sol, cor; uniform float chao, tempo;
     void main(){ vec3 p = pos(uv0, cru(uv0)); vec3 o = camM[3].xyz, r = mat3(camM) * p; float D = min(length(r), 170.0); r = normalize(r);
-      float g = 0.72, c = dot(r, sol), hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5) * 0.25, T = 1.0, st = D / 22.0; vec3 L = vec3(0.0);
+      float g = 0.62, c = dot(r, sol), hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5) * 0.25, T = 1.0, st = D / 22.0, nv = 0.15 + 0.85 * sombraNuvem(o + r * 40.0); vec3 L = vec3(0.0);
       for (int i = 0; i < 22; i++) { vec3 q = o + r * (float(i) + ign(gl_FragCoord.xy)) * st; vec4 s = luzM * vec4(q, 1.0); float lz = 1.0;
         if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) lz = step(s.z - 0.0008, unpackRGBAToDepth(textureLod(sombra, s.xy, 0.0)));
-        float den = 0.0034 * exp(-max(q.y - chao, 0.0) / 28.0) * (1.0 + 0.35 * sin(q.x * 0.07 + tempo * 0.3) * sin(q.z * 0.09 - tempo * 0.2)), a = exp(-den * st);
-        L += T * (1.0 - a) * (cor * 0.5 + vec3(1.0, 0.86, 0.6) * lz * (0.2 + 2.6 * hg)); T *= a; }
-      gl_FragColor = vec4(L, T); }`, { prof: V(null), invP: V(null), camM: V(null), luzM: V(null), sombra: V(null), sol: V(new THREE.Vector3()), cor: V(HAZE2), chao: V(0), tempo: agua.U.tempo });
+        float den = 0.003 * exp(-max(q.y - chao, 0.0) / 28.0) * (1.0 + 0.35 * sin(q.x * 0.07 + tempo * 0.3) * sin(q.z * 0.09 - tempo * 0.2)), a = exp(-den * st);
+        L += T * (1.0 - a) * (cor * 0.3 + vec3(1.0, 0.88, 0.66) * lz * nv * (0.12 + 3.4 * hg)); T *= a; }
+      if (cru(uv0) >= 1.0) { L *= 0.3; T = mix(1.0, T, 0.45); }          // o céu já traz o próprio clarão
+      gl_FragColor = vec4(L, T); }`, { prof: V(null), invP: V(null), camM: V(null), luzM: V(null), sombra: V(null), sol: V(new THREE.Vector3()), cor: V(HAZE2), chao: V(0), tempo: agua.U.tempo, ...NUV });
   const mBaixa = passe(`uniform sampler2D t; uniform vec2 px; uniform float corte; void main(){ vec3 s = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0; vec3 c = min(texture2D(t, uv0 + o * px).rgb, vec3(12.0)); if (corte > 0.0) { float m = max(c.r, max(c.g, c.b)); c *= smoothstep(corte, corte * 1.5, m); } s += c; } gl_FragColor = vec4(s * 0.25, 1.0); }`, { t: V(null), px: V(new THREE.Vector2()), corte: V(0) });
   const mSobe = passe(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = texture2D(t, uv0).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0; s += texture2D(t, uv0 + o * px).rgb * 1.0 + texture2D(t, uv0 + vec2(o.x * float(i < 2), o.x * float(i > 1)) * px).rgb * 2.0; } gl_FragColor = vec4(s / 16.0, 1.0); }`, { t: V(null), px: V(new THREE.Vector2()) }, );
   mSobe.blending = THREE.AdditiveBlending; mSobe.transparent = true;
@@ -295,7 +311,9 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
     ceuPasse.value = +tela; scene.fog.color.copy(tela ? HAZE2 : HAZE); if (!tela) solta();
     renderer.toneMapping = fx.aces ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping; renderer.toneMappingExposure = fx.aces ? 0.78 : 1;
     luzes.forEach(acende); for (const m of TOONS) m.needsUpdate = true; mFim.needsUpdate = true;
-    localStorage.fx = JSON.stringify(Object.keys(fx).filter(id => fx[id]));
+    const m = fx.nitida ? Math.min(4096, renderer.capabilities.maxTextureSize) : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    sun.shadow.bias = fx.sombra ? -0.0005 : m > 2048 ? -0.00012 : -0.00025; sun.shadow.normalBias = m > 2048 ? 0.05 : 0.09;      // folga em proporção ao texel: maior que isso a sombra descola do pé
+    localStorage.fx = JSON.stringify(Object.keys(fx).filter(id => fx[id])); localStorage.fxNao = JSON.stringify(PADRAO.filter(id => !fx[id]));
   }
 
   // ---- menu de pausa

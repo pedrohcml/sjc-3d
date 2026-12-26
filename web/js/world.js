@@ -114,9 +114,9 @@ export class World {
     return i >= 0 && j >= 0 && i < m.nx && j < m.nz && this.mask[j * m.nx + i] === 1;
   }
 
-  // chão sob (x,z): terreno + 0.3 (pista), ou tabuleiro de ponte se estiver em cima dele
+  // chão sob (x,z): o terreno desenhado, a pista ou o piso por cima dele, ou o tabuleiro de ponte se estiver em cima dele
   ground(x, z, yNow = Infinity) {
-    let g = this.height(x, z) + 0.3 - this.cutDepth(x, z);
+    let g = this.height(x, z) + 0.02 - this.cutDepth(x, z);
     // pista primeiro: dentro do leito de uma rua o chão é a própria rua (o terreno pode estar acima ou abaixo)
     const cell = `${Math.floor(x / SURF_CELL)}_${Math.floor(z / SURF_CELL)}`, seen = new Set();
     let piso = -Infinity, road = -Infinity, best = Infinity, deck = -Infinity, bestDeck = Infinity;
@@ -279,7 +279,7 @@ export class World {
     if (data.swv) { const sw = new THREE.Mesh(buildSidewalks(data.swi.flatMap(i => [data.swv[i * 3], data.swv[i * 3 + 1], data.swv[i * 3 + 2]]), data.swe || [], data.swv, data.swb || []), this.rMat); sw.receiveShadow = true; group.add(sw); }
     if (data.lv) { const v = data.lv, lt = new THREE.Mesh(buildSidewalks(data.li.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.le, v, data.lb, 29), this.rMat); lt.receiveShadow = true; group.add(lt); }   // piso dos comércios e postos
     if (data.mv) { const v = data.mv, me = new THREE.Mesh(buildSidewalks(data.mi.flatMap(i => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]]), data.me, v, data.mb), this.rMat); me.receiveShadow = true; group.add(me); }   // calçada junto às cercas dos shoppings
-    for (const [v, ix] of [[data.pv, data.pi], [data.mv, data.mi]]) for (let i = 0; ix && i < ix.length; i += 3) addPiso(surf, [0, 1, 2].flatMap(k => v.slice(ix[i + k] * 3, ix[i + k] * 3 + 3)));
+    for (const [v, ix] of [[data.pv, data.pi], [data.mv, data.mi], [data.swv, data.swi], [data.lv, data.li]]) for (let i = 0; ix && i < ix.length; i += 3) addPiso(surf, [0, 1, 2].flatMap(k => v.slice(ix[i + k] * 3, ix[i + k] * 3 + 3)));
     for (let i = 0, v = data.vg || []; i < v.length; i += 12) { addPiso(surf, v.slice(i, i + 9)); addPiso(surf, [...v.slice(i, i + 3), ...v.slice(i + 6, i + 12)]); }   // vagas
     if (data.pi || data.vg) { const pk = new THREE.Mesh(buildParking(data), this.rMat); pk.receiveShadow = true; group.add(pk); }   // estacionamentos
     if (data.ci) { pousaCiclo(data.ci, group); const cy = new THREE.Mesh(buildCycleways(data.ci), this.cMat); cy.receiveShadow = true; group.add(cy); }

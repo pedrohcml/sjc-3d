@@ -1,7 +1,7 @@
 // Jogador em 3ª pessoa (a pé e de carro), câmera, HUD, mapa com teleporte.
 import * as THREE from './three.js';
 import { World } from './world.js';
-import { NOISE, LOD } from './materials.js';
+import { LOD } from './materials.js';
 import { addLandmarks } from './landmarks.js';
 import { addShoppings } from './shoppings.js';
 import { addTerrenos } from './terrenos.js';
@@ -23,48 +23,35 @@ import { addCidadeJardim } from './cidadejardim.js';
 import { addGuadalupe } from './guadalupe.js';
 import { addWater } from './water.js';
 import { makePerson, makeCar } from './models.js';
-import { criaFx, ceuPasse, CEU_GLSL } from './fx.js';
+import { criaFx } from './fx.js';
+import { criaCeu } from './ceu.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;                       // PCF com raio (abaixo): borda macia, sem escadinha em encosta rasante
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;                   // interpola entre texels: borda definida e sem escadinha
 renderer.toneMapping = THREE.NeutralToneMapping;                    // cores vivas, sem o desbotado do ACES
 document.body.appendChild(renderer.domElement);
 
-const HAZE = 0xcfe6f2;
+const HAZE = 0xc4d9e8;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x7cc4ee);
 scene.fog = new THREE.Fog(HAZE, 900, 8000);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 90000);
-scene.add(new THREE.HemisphereLight(0xd6e8ff, 0xb8ac98, 2.1));
-const sun = new THREE.DirectionalLight(0xfff0cf, 2.2);
+scene.add(new THREE.HemisphereLight(0xc6dcff, 0xb8ac98, 1.5));
+const sun = new THREE.DirectionalLight(0xffefd2, 3.0);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -120, right: 120, top: 120, bottom: -120, near: 1, far: 800 });
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 800 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.04;
-sun.shadow.radius = 4; sun.shadow.blurSamples = 8;                                       // faces de uma folha só (talude, cone) sem acne
+                                                               // faces de uma folha só (talude, cone) sem acne
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
+const SOMBRA = { c: new THREE.Vector3(), qi: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(SUN_DIR, new THREE.Vector3(), new THREE.Vector3(0, 1, 0))) }; SOMBRA.q = SOMBRA.qi.clone().invert();
 
-// céu: gradiente + nuvens fofas chapadas em dois tons
-const sky = new THREE.Mesh(new THREE.SphereGeometry(80000, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x2f8fe0) }, bot: { value: new THREE.Color(HAZE) }, passe: ceuPasse },
-  vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: `uniform vec3 top, bot; varying vec3 p; ${CEU_GLSL} ${NOISE}
-    float puff(vec2 q){ return vnoise(q) * 0.55 + vnoise(q * 2.3 + 9.0) * 0.3 + vnoise(q * 5.1 + 3.0) * 0.15; }
-    void main(){
-      vec3 c = mix(bot, top, pow(max(p.y, 0.), 0.55));
-      if (p.y > 0.02) {
-        vec2 q = p.xz / (p.y + 0.22) * 2.1 + 4.0;
-        float d = puff(q), e = puff(q + vec2(-0.16, 0.12)), m = smoothstep(0.56, 0.59, d) * smoothstep(0.02, 0.12, p.y);
-        c = mix(c, mix(vec3(0.74, 0.86, 0.96), vec3(1.0), smoothstep(-0.02, 0.03, d - e + 0.02)), m * 0.94);
-      }
-      gl_FragColor = vec4(paraPasse(c), 1.); }`,
-}));
+const ceu = criaCeu(renderer, SUN_DIR, HAZE), sky = ceu.malha;
 scene.add(sky);
 
 const ui = (id) => document.getElementById(id);
@@ -93,7 +80,7 @@ renderer.domElement.addEventListener('click', () => efeitos.aberto || renderer.d
 addEventListener('mousemove', (e) => {
   if (document.pointerLockElement !== renderer.domElement) return;
   camYaw -= e.movementX * 0.0025;
-  camPitch = Math.min(1.5, Math.max(-0.35, camPitch + e.movementY * 0.0025));
+  camPitch = Math.min(1.5, Math.max(-1.25, camPitch + e.movementY * 0.0025));
   camLastMouse = performance.now();
 });
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
@@ -201,9 +188,12 @@ function stepCamera(dt) {
   camPos.lerp(want, Math.min(1, dt * 10));
   if (camPos.distanceTo(want) > 50) camPos.copy(want);
   camera.position.copy(camPos);
+  if (camPitch < -0.15) target.y += Math.tan(Math.min(1.1, -camPitch - 0.15)) * camPos.distanceTo(target);      // olhar para cima: a câmera não desce do chão, então o alvo sobe
   camera.lookAt(target);
-  sun.position.copy(target).addScaledVector(SUN_DIR, 400);
-  sun.target.position.copy(target);
+  // mapa de sombra um pouco à frente da câmera e preso à grade dos próprios texels: a borda não tremula quando se anda
+  const tx = 180 / sun.shadow.mapSize.x, c = SOMBRA.c.set(t.x + Math.sin(camYaw) * 45, t.y, t.z + Math.cos(camYaw) * 45).applyQuaternion(SOMBRA.q);
+  c.x = Math.round(c.x / tx) * tx; c.y = Math.round(c.y / tx) * tx; c.applyQuaternion(SOMBRA.qi);
+  sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUN_DIR, 400);
   sky.position.copy(camera.position);
 }
 
@@ -338,7 +328,7 @@ function loop(now) {
   world.update(t.x, t.z); replica(t.x, t.z);
   hud(dt);
   minimap();
-  efeitos.desenha(now);
+  ceu.passo(now, camera.position); efeitos.desenha(now);
   requestAnimationFrame(loop);
 }
 
@@ -351,5 +341,5 @@ const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);
 P.x = sx + 3;
 ui('loading').style.display = 'none';
-window.__game = { world, P, C, teleport, camera, renderer, scene, sun, efeitos, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
+window.__game = { world, P, C, teleport, camera, renderer, scene, sun, efeitos, ceu, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
 requestAnimationFrame(loop);

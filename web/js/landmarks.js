@@ -171,22 +171,23 @@ export const BUILDERS = {
     g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xe6e6e6 })));
   },
   mirante(g) {
-    // Mirante do Banhado (Av. Anchieta): deck de madeira em balanço sobre a encosta, guarda-corpo metálico escuro
-    // nos três lados abertos (+z = para o Banhado), banco e lixeira no canto (Street View)
-    const W = 20, D = 8, WOOD = 0x8d6c4c, DARK = 0x2c302d;
-    box(g, W, 0.3, D, WOOD, 0, -0.1, 0);                                           // tabuleiro (topo a 0,2 m)
-    for (let x = -W / 2 + 0.25; x < W / 2; x += 0.5) box(g, 0.05, 0.02, D, 0x6f533a, x, 0.2, 0);   // juntas das tábuas
-    for (let x = -W / 2 + 1; x <= W / 2 - 1; x += 3) for (const z of [-D / 2 + 1, 0, D / 2 - 0.5])
-      box(g, 0.3, 6, 0.3, 0x5e4a36, x, -5.9, z);                                   // pilaretes até a encosta
-    const rail = (x0, z0, x1, z1) => {                                              // guarda-corpo: montantes a cada ~1,8 m + 3 travessas
+    // Mirante do Banhado (Av. Anchieta): deck de madeira de 18 x 6 m no nível da calçada, em balanço sobre a encosta, com guarda-corpo
+    // metálico nos três lados abertos (+z = Banhado), bancos nas laterais (Street View ago/2025 e satélite). Topo do piso em y = 0
+    const W = 18, D = 6, WOOD = 0x8d6c4c, DARK = 0x2c302d;
+    box(g, W, 0.3, D, WOOD, 0, -0.3, 0);
+    for (let x = -W / 2 + 0.25; x < W / 2; x += 0.5) box(g, 0.05, 0.02, D, 0x6f533a, x, -0.01, 0);   // juntas das tábuas
+    for (let x = -W / 2 + 0.6; x <= W / 2; x += 2.8) for (const z of [-D / 2 + 1, 0, D / 2 - 0.4]) box(g, 0.3, 8, 0.3, 0x5e4a36, x, -8.3, z);   // pilaretes até a encosta
+    for (const z of [-D / 2 + 1, D / 2 - 0.4]) box(g, W, 0.3, 0.2, 0x5e4a36, 0, -0.6, z);             // vigas
+    const rail = (x0, z0, x1, z1) => {                                              // guarda-corpo: montantes a cada ~1,8 m + 4 travessas
       const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.8)), ang = Math.atan2(x1 - x0, z1 - z0);
-      for (let i = 0; i <= n; i++) box(g, 0.07, 1.1, 0.07, DARK, x0 + (x1 - x0) * i / n, 0.2, z0 + (z1 - z0) * i / n);
-      for (const y of [0.55, 0.95, 1.28]) { const o = box(g, 0.05, 0.05, L, DARK, (x0 + x1) / 2, y, (z0 + z1) / 2); o.rotation.y = ang; }
+      for (let i = 0; i <= n; i++) box(g, 0.07, 1.1, 0.07, DARK, x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n);
+      for (const y of [0.25, 0.5, 0.75, 1.06]) { const o = box(g, 0.05, 0.05, L, DARK, (x0 + x1) / 2, y, (z0 + z1) / 2); o.rotation.y = ang; }
     };
-    rail(-W / 2, D / 2, W / 2, D / 2); rail(-W / 2, -D / 2 + 1.5, -W / 2, D / 2); rail(W / 2, -D / 2 + 1.5, W / 2, D / 2);
-    box(g, 1.8, 0.08, 0.45, WOOD, -W / 2 + 1.6, 0.62, 1.2); box(g, 1.8, 0.4, 0.06, WOOD, -W / 2 + 1.6, 0.7, 1.45);   // banco
-    for (const dx of [-0.7, 0.7]) box(g, 0.06, 0.42, 0.4, DARK, -W / 2 + 1.6 + dx, 0.2, 1.2);
-    cyl(g, 0.3, 0.9, 0x2e6b3a, -W / 2 + 0.6, 0.2, -1.8, 10);                         // lixeira verde
+    const X = W / 2 - 0.08, Z = D / 2 - 0.08, L = [[-X, Z, X, Z], [-X, -D / 2, -X, Z], [X, -D / 2, X, Z]];
+    for (const r of L) rail(...r);
+    for (const s of [-1, 1]) { box(g, 0.45, 0.08, 3.4, WOOD, s * (X - 0.5), 0.42, 0.4); for (const z of [-1, 1.8]) box(g, 0.4, 0.42, 0.06, DARK, s * (X - 0.5), 0, z); }   // bancos
+    for (const z of [0, 0.7]) cyl(g, 0.24, 0.8, 0x2e6b3a, -W / 2 - 0.8, 0, -D / 2 - 0.7 - z, 10);   // lixeiras verdes na calçada
+    g.userData.piso = { w: W, d: D, muros: L };
   },
   cine(g) {
     box(g, 17, 11, 43, 0xecebe6);
@@ -263,13 +264,18 @@ export function addLandmarks(scene, meta, world) {
     if (!b) { console.warn('sem modelo:', lm.id); continue; }
     const g = new THREE.Group();
     b(g, H, lm);
-    g.position.set(lm.x, lm.y - 0.2, lm.z);
+    g.position.set(lm.x, lm.topo ?? lm.y - 0.2, lm.z);                 // topo: altura do piso, para marco encostado numa calçada
     g.rotation.y = lm.rotY;
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
     if (lm.modelo) { const l = new THREE.LOD(); l.position.copy(g.position); g.position.set(0, 0, 0); l.addLevel(g, 0); l.addLevel(new THREE.Object3D(), 450); scene.add(l); }   // peça pequena: some de longe
     else scene.add(g);
     const c = Math.cos(lm.rotY), s = Math.sin(lm.rotY);
     const T = (x, z) => [lm.x + x * c + z * s, lm.z - x * s + z * c];   // mesma rotação do three (rotation.y)
+    if (g.userData.piso) {                                               // deck: dá para andar em cima e o guarda-corpo segura
+      const { w, d, muros } = g.userData.piso, y = lm.topo;
+      world.decks.push({ dentro: (x, z) => Math.abs((x - lm.x) * c - (z - lm.z) * s) < w / 2 && Math.abs((x - lm.x) * s + (z - lm.z) * c) < d / 2 + 0.3, ys: () => [y], prende() {} });
+      for (const [x0, z0, x1, z1] of muros) world.addDeckWall(...T(x0, z0), ...T(x1, z1), y, y);
+    }
     for (const [x0, z0, x1, z1] of g.userData.solids || []) {
       const q = [T(x0, z0), T(x1, z0), T(x1, z1), T(x0, z1)];
       for (let i = 0; i < 4; i++) world.addStaticWall(...q[i], ...q[(i + 1) % 4]);

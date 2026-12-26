@@ -20,7 +20,7 @@ class Eixo:
         """ponto da rua; d positivo para o lado pedido"""
         a, b = (shapely.get_coordinates(e.L.interpolate(np.clip(s, 4, e.n - 4) + o))[0] for o in (-4, 4)); u = (b - a) / np.hypot(*(b - a)); c = shapely.get_coordinates(e.L.interpolate(np.clip(s, 0, e.n)))[0] + u * (min(s, 0) + max(s - e.n, 0))
         return c + np.array([-u[1], u[0]]) * d * (1 if lado == "L" else -1)
-    def ret(e, lado, s0, s1, d0, d1): return [e.xz(s0, d0, lado), e.xz(s1, d0, lado), e.xz(s1, d1, lado), e.xz(s0, d1, lado)]
+    def ret(e, lado, s0, s1, d0, d1): v = lambda d, s: d(s) if callable(d) else d; return [e.xz(s0, v(d0, s0), lado), e.xz(s1, v(d0, s1), lado), e.xz(s1, v(d1, s1), lado), e.xz(s0, v(d1, s0), lado)]     # d pode ser função de s: borda que acompanha a curva
 
 
 # posição de a (meio) e w (largura) em cada peça de fachada: lote aparado na esquina encolhe as peças junto com a parede
@@ -272,9 +272,9 @@ def aplica(chunks, H, meta):
         beira = {}
         if hasattr(V, "GUIA"): beira = dict.fromkeys("LO", lambda s, g=V.GUIA: g)     # rua de pedestre, sem guia
         for lado in "LO" if not beira else "":
-            S = np.arange(0, E.n + 1, 2.); v = np.full(len(S), np.nan); al = getattr(V, "ALCANCE", {}).get(lado, 15)     # ALCANCE: até onde procurar a beira quando a outra pista fica desse lado do eixo
+            S = np.arange(0, E.n + 1, 2.); v = np.full(len(S), np.nan); AL = getattr(V, "ALCANCE", {}).get(lado, 15); AL = AL if callable(AL) else lambda s, a=AL: a     # número ou função de s; ALCANCE: até onde procurar a beira quando a outra pista fica desse lado do eixo
             for i, s in enumerate(S):
-                g = [shapely.get_coordinates(p) for p in shapely.get_parts(shapely.LineString([E.xz(s, 0, lado), E.xz(s, al + 5, lado)]).intersection(rua3)) if p.length > .5]
+                al = AL(s); g = [shapely.get_coordinates(p) for p in shapely.get_parts(shapely.LineString([E.xz(s, 0, lado), E.xz(s, al + 5, lado)]).intersection(rua3)) if p.length > .5]
                 if g: f = max(np.hypot(*(q - E.xz(s, 0, lado)).T).max() for q in g) - .3; v[i] = f if f < al else np.nan
             b = np.isnan(v); v[b] = np.interp(S[b], S[~b], v[~b]); m = np.array([np.median(v[max(0, i - 4):i + 5]) for i in range(len(v))]); beira[lado] = lambda s, m=m, S=S: float(np.interp(s, S, m))
         V.beira = beira; G = {}
@@ -411,7 +411,7 @@ def aplica(chunks, H, meta):
                 elif not cobre and L.get("piso", 2) is not None: vao.append((l, b - .3, min(b + 7, prox[0] if prox else E.n), 2, d + 14))      # ponta de quadra: piso até a calçada da esquina
                 if L.get("piso", 2) is not None and not any(q[1] > a - 9 and q[0] < a - .1 for q in Q): vao.append((l, max(a - 7, 0), a + .3, 2, d + 14))
         for lado, s0, s1, tipo, *d in V.PISO + vao + [(l, a, b, L.get("piso", 2), d + .4) for l, a, b, d, L in frentes if L.get("piso", 2) is not None]:
-            S = np.linspace(s0, s1, max(2, int(abs(s1 - s0) / 3) + 1)); d1 = d[0] if d else None; r = [E.xz(s, d[1] if len(d) > 1 else max(beira[lado](s) - 1.2, 1), lado) for s in S] + [E.xz(s, d1 or beira[lado](s) + 6, lado) for s in S[::-1]]; A.setdefault(tipo, []).append(shapely.make_valid(shapely.Polygon(r)))
+            S = np.linspace(s0, s1, max(2, int(abs(s1 - s0) / 3) + 1)); d1 = d[0] if d else None; r = [E.xz(s, d[1] if len(d) > 1 else max(beira[lado](s) - 1.2, 1), lado) for s in S] + [E.xz(s, d1(s) if callable(d1) else d1 or beira[lado](s) + 6, lado) for s in S[::-1]]; A.setdefault(tipo, []).append(shapely.make_valid(shapely.Polygon(r)))
         for tipo, r in getattr(V, "CHAO", []): A.setdefault(tipo, []).append(shapely.make_valid(shapely.Polygon(r)))     # pátio de contorno livre (x, z)
         for lado, s, d in getattr(V, "SEM_RUA", []): A.setdefault(2, []).append(shapely.Polygon(E.ret(lado, s - 6, s + 6, d, 1)))     # boca da viela tirada vira calçada
         furos = [q for g in partes(rua.buffer(.15)) for r in g.interiors if (q := shapely.Polygon(r).buffer(.17)).area < 4]; A.setdefault(2, []).extend(furos); n[nome + ' furos na calçada'] = len(furos)     # lasca de grama no meio da calçada

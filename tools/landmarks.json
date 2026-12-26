@@ -13,7 +13,7 @@
   {"id": "cine", "nome": "Cine Santana", "lat": -23.16209, "lon": -45.89606, "facing": 59, "clear": [19, 45]},
   {"id": "estacao", "nome": "Estação Ferroviária", "lat": -23.17383, "lon": -45.88566, "facing": 176, "clear": [143, 14]},
   {"id": "dcta", "nome": "Portão do DCTA", "lat": -23.20619, "lon": -45.88185, "facing": 133, "clear": [33, 15]},
-  {"id": "mirante", "nome": "Mirante do Banhado", "lat": -23.19262, "lon": -45.90009, "facing": 0, "clear": [22, 10]},
+  {"id": "mirante", "nome": "Mirante do Banhado", "lat": -23.192639, "lon": -45.900055, "facing": 0, "clear": [20, 8], "topo": 591.82},
   {"id": "mab", "nome": "Memorial Aeroespacial Brasileiro", "lat": -23.22268, "lon": -45.85994, "facing": 180, "clear": [1, 1]},
   {"id": "pedagio", "nome": "Praça de pedágio da Carvalho Pinto", "lat": -23.283512, "lon": -45.860565, "facing": 230, "clear": [60, 20]},
   {"id": "ev_shell1", "nome": "posto Shell", "modelo": "posto", "lat": -23.2232274, "lon": -45.900837, "facing": 271, "clear": [0.1, 0.1], "dim": [18, 11], "cores": [16040474, 13770799, 13111342], "texto": "Shell"},

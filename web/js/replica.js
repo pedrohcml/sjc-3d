@@ -73,6 +73,14 @@ function muro(P, world, [tipo, h, cor, cor2, ...q], n0) {
     else if (tipo === 'p') { corpo(cor, 0.3); const n = Math.round(L * h * 2.6), c = [cor2 ?? 0xd9c9ab, 0xb9a88c, 0xe6dcc6, 0xa8987e]; for (let k = 0; k < n; k++) { const r = 0.13 + ri(k + i * 31) * 0.11, t = Math.min(0.97, Math.max(0.03, ri(k * 2 + i * 17 + n0))); b(t, ri(k * 5 + i * 11) * (em(t) - 0.42) + 0.03, r * 2.4, 0.42, r * 1.7, c[k % 4]); } }
     else if (tipo === 't') { corpo(cor, 0.08); const n = Math.round(h / 0.32); for (let k = 0; k < n; k++) T(0.5, (k + 0.4) * H / n - H, L, 0.16, H / n * 0.45, cor2 ?? new THREE.Color(cor).multiplyScalar(0.8).getHex()); }
     else if (tipo === 'c') { corpo(cor, 0.08); const n = Math.max(1, Math.round(L / 0.3)); for (let k = 0; k < n; k++) b((k + 0.5) / n, -0.2, 0.14, 0.16, em((k + 0.5) / n) + 0.2, cor2 ?? new THREE.Color(cor).multiplyScalar(0.8).getHex()); }     // chapa canelada em pé
+    else if (tipo === 'x') {                                   // alambrado de terreno: mourão de concreto com a ponta dobrada para a rua, tela em losango e concertina
+      const np = Math.max(1, Math.round(L / 2.7)), c = cor2 ?? 0x8d9590, chao = t => ay + (by - ay) * t;
+      const vara = (x0, k0, x1, k1, e, hex, o = 0) => { const l = Math.hypot(x1 - x0, k1 - k0), s = (x1 - x0) / l, q = (k1 - k0) / l, t = x0 / L; P.box(m(t, chao(t) + k0, o), [n[0] * q, -s, n[1] * q], w, e, l, e, hex, [n[0] * s, q, n[1] * s]); };
+      for (let k = 0; k < np + (i === P2.length - 1); k++) { const t = k / np; b(t, -0.4, 0.13, 0.13, H + 0.4, cor); P.box(m(t, chao(t) + H - 0.05), [n[0], 0, n[1]], [w[0] * 0.8, 0.6, w[2] * 0.8], 0.06, 0.5, 0.06, cor, [-w[0] * 0.6, 0.8, -w[2] * 0.6]); }
+      for (const k of [0.04, H / 2, H - 0.06]) b(0.5, k, L, 0.02, 0.02, c);
+      for (let x = 0.2 - H; x < L; x += 0.4) { const a = Math.max(x, 0), z = Math.min(x + H, L); if (z - a > 0.05) { vara(a, a - x, z, z - x, 0.008, c); vara(a, H - a + x, z, H - z + x, 0.008, c); } }
+      for (let k = 0, z = Math.max(1, Math.round(L / 0.55)); k < z; k++) for (const s of [0, 1]) vara((k + s) / z * L, H + 0.1 , (k + 1 - s) / z * L, H + 0.5, 0.008, 0x9aa0a4, -0.2);
+    }
     else if (tipo === 'a') { for (const e of [0, 0.5]) b(e, -0.3, 0.09, 0.09, em(e) + 0.3, cor); for (let k = 1; k <= 8; k++) T(0.5, H * (k / 8 - 1), L, 0.02, 0.025, cor); const n = Math.max(1, Math.round(L / 0.5)); for (let k = 0; k < n; k++) b((k + 0.5) / n, 0, 0.02, 0.02, em((k + 0.5) / n), cor); }
   }
 }
