@@ -210,7 +210,7 @@ def aplica(chunks, H, meta):
     for nome in VIAS:
         V = importlib.import_module("vias." + nome); E = Eixo(V.EIXO); zona = E.L.buffer(75); colhe = shapely.union_all([zona] + [shapely.Polygon(r) for _, r in getattr(V, "CHAO", [])]); viz = [k for k in chunks if zona.intersects(shapely.box(*(lambda i, j: (GX + i * CH, GZ + j * CH, GX + i * CH + CH, GZ + j * CH + CH))(*map(int, k.split("_")))))]
         # ---- o que existe: prédios, pistas, calçadas, pátios
-        P = [(k, i, pol(b[5]), b) for k in viz for i, b in enumerate(chunks[k].get("b", [])) if b[0] < 8 and len(b[5]) > 5]; P = [p for p in P if p[2].intersects(zona)]; T = shapely.STRtree([p[2] for p in P])
+        P = [(k, i, pol(b[5]), b) for k in viz for i, b in enumerate(chunks[k].get("b", [])) if b[0] < 8 and len(b[5]) > 5]; alvos = shapely.union_all([zona] + [shapely.Point(E.xz(*L["em"], L["lado"])) for L in V.LOTES if "em" in L]); P = [p for p in P if p[2].intersects(alvos)]; T = shapely.STRtree([p[2] for p in P])
         # pátio antigo suspenso (mais de 1,5 m acima do chão) onde entra lote novo: sai, e o piso da frente é refeito no chão
         lotes = shapely.union_all([shapely.Polygon(E.ret(L["lado"], *L["ret"])).buffer(12) for L in V.LOTES if "ret" in L]); shapely.prepare(lotes)
         for k in viz:
@@ -337,6 +337,7 @@ def aplica(chunks, H, meta):
             if L.get("some"): novo = None
             if novo and L.get("base"): m = L["base"]; poe[chave(*cen)]["b"].append([2, novo[1], m, 0, SEED, novo[5], L.get("cbase", novo[6])]); novo[1] = round(novo[1] + m, 2); novo[2] = h - m      # torre sobre embasamento cego: varanda não atravessa letreiro
             if novo: poe[chave(*cen)]["b"].append(novo); novos.append(shapely.Polygon(ring))
+            if novo and L.get("arco"): w_, e_ = L["arco"]; u_ = np.array([-fn[1], fn[0]]); P_ = np.array(ring); i_ = int(np.argmin(np.hypot(*((P_ + np.roll(P_, -1, 0)) / 2 - fx).T))); a_ = np.array([fx + u_ * w_ * t + fn * e_ * (1 - t * t) for t in np.linspace(-1, 1, 9)]); novo[5] = R(np.insert(P_, i_ + 1, a_ if (a_[0] - P_[i_]) @ (a_[0] - P_[i_]) < (a_[-1] - P_[i_]) @ (a_[-1] - P_[i_]) else a_[::-1], 0))     # pano de vidro curvo no meio da frente
             sm = E.L.project(shapely.Point(fx)); dm = shapely.Point(fx).distance(E.L); frentes.append((lado, sm - fw / 2, sm + fw / 2, dm, L))
             fundo = dm - beira[lado](sm) - .3
             if L.get("f"): L = {**L, "f": [[*q[:5], round(min(q[5], fundo), 2)] if q[0] == "vg" else q for q in L["f"] if q[0] != "vg" or min(q[5], fundo) - q[4] > 2.5]}      # vaga não passa por cima da calçada

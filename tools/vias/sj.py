@@ -244,7 +244,7 @@ LOTES += [
     # torres do pórtico bordô e da sacada verde
     O(em=(2649, 38), k=1, cega=False, seed=60, h=49, cor=0xe4dede, f=[*[b(a, 0, 1.2, 49, BO, .3, .6) for a in (-5, 5)], *ent(0, 7, BO)], piso=3),
     O(em=(2678, 36), k=1, cega=False, seed=60, h=49, cor=0xddd0b8, f=[["sac", 0, 3.6, 8.4, 1.4, 15, 2.9, 0xf4efe4, 0x3f8a6a], *ent(0, 7)], piso=None, sai=[(2696, 45)]),
-    O(em=(2762, 71), k=1, cega=False, seed=1, h=64, cor=0xf0f0ee, piso=None),
+    O(em=(2762, 71), k=2, cega=False, seed=423, h=64, cor=0xf0f0ee, f=[*[b(a, 0, 1.4, 9, 0xb8c0cc, .4, .8) for a in (-14.6, -7.3, 0, 7.3, 14.6)], s("NWT", 11, 4.6, 3, 1, 0xf0f0ee, PR, .5)], lat={"S": [v(0, 46, 13, 17, 7, 8, 0x3a4a5a, 0x3f6f9c), *[b(a, 0, 1.4, 9, 0xb8c0cc, .4, .8) for a in (-14, -4.7, 4.7, 14)]]}, piso=None),
 ]
 MUROS += [
     ("L", 1452, 1472, "m", .9, 0x6a665e), ("L", 1452, 1472, "g", 2.3, PR, 0x6a665e, .3), ("L", 1537, 1552, "s", .8, 0x4f8a3c, None, 1),

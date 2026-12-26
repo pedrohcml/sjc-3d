@@ -70,12 +70,15 @@ export function buildingMaterial() {
       float sdAll = floor(fract(vKind + 0.0001) * 1000.0 + 0.5), sd = mod(sdAll, 100.0);
       int tr = int(sdAll / 100.0);                                         // térreo/fachada (overrides.json)
       bool hi = vFogDepth < lodN;
+      vec3 esp = mix(base * 0.72, mix(base, vec3(0.72, 0.88, 1.0), 0.32), smoothstep(0.0, 1.0, m.y / max(H, 1.0)));   // espelhado (7xx): céu refletido, nuvens largas
+      if (tr == 7) esp = mix(esp, vec3(0.88, 0.94, 0.98), 0.22 * smoothstep(0.52, 0.72, vnoise(vec2(m.x * 0.05 + sd, m.y * 0.09 + m.x * 0.03))));
       if (k == 10) {
       } else if (vFogDepth > lodM && k != 9) {                             // longe: cor chapada + uma janela simples por vão
-        if (k < 6 && k != 4 && tr < 5 && m.y < H && m.y > 0.0) {
+        if (k < 6 && k != 4 && (tr < 5 || tr == 7) && m.y < H && m.y > 0.0) {
           float bw = L / max(1.0, floor(L / 3.6 + 0.5)), fh = H / max(1.0, floor(H / 3.1 + 0.5));
           vec2 q = vec2(mod(m.x, bw) - bw * 0.5, mod(m.y, fh));
           if (tr == 2) c = mix(c, vec3(0.42, 0.68, 0.84), 0.7);
+          else if (tr == 7) c = esp;
           else if (k != 3 && bw > 1.7) { c = mix(c, vec3(0.97), 0.8 * bx(q, vec2(0.0, 1.6), vec2(0.8, 0.68))); c = mix(c, vec3(0.38, 0.62, 0.78), bx(q, vec2(0.0, 1.6), vec2(0.7, 0.58))); }
         } else if (k == 7) c *= 0.9;
       } else if (k == 8) {                // muro de reboco: pilaretes, rufo e base escura
@@ -115,6 +118,11 @@ export function buildingMaterial() {
           vec3 vd = mix(vec3(0.13, 0.22, 0.32), glassC(vec2(m.x / L * 2.0 - 1.0, m.y / H * 2.4 - 1.4), 0.3), up < 0.0 ? 0.3 : 0.42) * mix(1.0, 0.82, (1.0 - smoothstep(0.03, 0.12, px)) * step(0.93, max(abs(v.x), abs(v.y))));
           bool fx = q.y < fh * 0.52 && fl > 1.5 && (up < 0.0 || (up < 5.0 && bd > 0.16 + 0.17 * up + 0.05 * step(0.5, r)));
           c = fx ? vec3(0.95) * (1.0 - 0.07 * (1.0 - smoothstep(0.03, 0.12, px)) * step(0.94, abs(v.x))) : vd;
+        } else if (tr == 7) {                                                // torre espelhada: panos lisos, caixilho fino e escuro, uma ou outra folha aberta
+          float ew = L / max(1.0, floor(L / 1.5 + 0.5)); vec2 g = vec2(fract(m.x / ew), fract(q.y / fh * 2.0)); float rp = h21(vec2(floor(m.x / ew) + sd, fl * 2.0 + floor(q.y / fh * 2.0)));
+          c = esp * (0.95 + 0.1 * rp); if (rp > 0.985) c *= 0.55;
+          float ln = 1.0 - bx(vec2((g.x - 0.5) * ew, (g.y - 0.5) * fh * 0.5), vec2(0.0), vec2(ew * 0.5 - 0.035, fh * 0.25 - 0.035));
+          c = mix(c, base * 0.42, 0.75 * ln * (1.0 - smoothstep(0.12, 0.5, px)));
         } else if (tr == 2) {                                                // pele de vidro
           float gx = mod(m.x, 1.5) - 0.75; vec2 g = vec2(gx / 0.75, q.y / fh * 2.0 - 1.0);
           c = mix(base, glassC(g, h21(vec2(floor(m.x / 1.5), fl))), 0.75);
