@@ -24,7 +24,7 @@ function tomas(k) {
   const y = k.alto(238, 9); for (const a of [237, 240.4, 243.8]) k.bc(a, 8.6, 0, 0.12, 0.9, 0.12, VM); k.viga([237, 8.6, y + 0.85], [243.8, 8.6, k.alto(243.8, 8.6) + 0.85], 0.08, VM, 0.08);
 }
 function galeria(k) {                                                                                  // totem com o quadro das lojas da galeria
-  const s = 307.6, d = 8.4, y = k.alto(s, d); for (const e of [-0.9, 0.9]) k.bc(s, d + e, 0, 0.16, 5.6, 0.16, MET); k.bc(s, d, 1.6, 0.16, 4, 2, BR);
+  const s = 307.6, d = 8.4, y = -0.18; for (const e of [-0.9, 0.9]) k.bc(s, d + e, 0, 0.16, 5.6, 0.16, MET); k.bc(s, d, 1.6, 0.16, 4, 2, BR);
   for (const r of ['N', 'S']) { const f = k.f(s, d, r); f.s('GALERIA', 0, y + 5.25, 0.1, 1.8, 0.5, '#f0b828', '#3a2a20'); [0xc8302a, 0x3a8ac8, 0x6ab83a, 0xe0dce4, 0x2a2624, 0xe8b0c0].forEach((c, i) => f.b(0, y + 1.7 + i * 0.54, 0.1, 1.8, 0.46, 0.03, c)); } k.bloco(s, d, 0.3, 2);
 }
 function ema(k) {
@@ -38,8 +38,8 @@ function sanja(k) {
   redondo(k, 768.4, 10, 1.7); for (let i = 0; i < 6; i++) k.c(768.4 + Math.cos(i) * 0.8, 10 + Math.sin(i) * 0.8, k.alto(768.4, 10) + 0.5, 0.35, 0.8, 0x4e8a3a);
 }
 function praca(k) {
-  for (const [s, d] of [[765.6, -8.4], [777, -8.6], [789, -8.6], [801, -8.6]]) redondo(k, s, d); for (const [s, d] of [[771, -14], [783, -14], [795, -14], [808, -10], [818, -8.6]]) banco(k, s, d);
-  for (const s of [774, 792, 812]) { k.c(s, -11.6, k.alto(s, -11.6), 0.06, 3.6, PR); k.c(s, -11.6, k.alto(s, -11.6) + 3.6, 0.28, 0.4, 0xf0ecd8); }
+  for (const [s, d] of [[765.6, -8.4], [777, -8.6], [789, -8.6], [801, -8.6]]) redondo(k, s, d); for (const [s, d] of [[771, -14], [783, -14], [777, -13], [788, -11.4], [795, -9]]) banco(k, s, d);
+  for (const s of [765, 774, 786]) { k.c(s, -11.6, k.alto(s, -11.6), 0.06, 3.6, PR); k.c(s, -11.6, k.alto(s, -11.6) + 3.6, 0.28, 0.4, 0xf0ecd8); }
   totem(k, 848.4, -9, 1.6, 6, PR, 'SãoPaulo'); totem(k, 855.4, 8.6, 1.1, 4, BR, 'MEDVALE', '#3a3c40');
 }
 function clinicas(k) { abrigo(k, 1048, 1054, 5.4); k.bc(1073, 8.6, 0, 1.3, 1.9, 0.9, 0xc8bca4); for (let i = 0; i < 3; i++) k.bc(1073, 8.6, 1.9 + i * 0.14, 1.8 - i * 0.5, 0.14, 1.3 - i * 0.36, 0xb8583a); k.bc(1073, 8.1, 0.8, 0.7, 0.8, 0.08, 0x8a8c8e); k.bloco(1073, 8.6, 1.3, 0.9); }
@@ -48,7 +48,7 @@ function santa(k) {
   totem(k, 1487.4, 7.4, 1.1, 3.8, AZ, '1940'); totem(k, 1599.4, -7, 1.3, 4.6, AZ, 'INTERNAÇÃO'); placa(k, 1489.6, -7.6, 2.3, 1.7, 1, AZ, ['SANTA CASA', 'ESTACIONAMENTO']);
   for (const e of [-1, 1]) { const s = 1498 + e * 6, y = k.alto(s, -14.6); k.c(s, -14.6, y, 0.1, 1, AM); k.viga([s, -14.6, y + 0.95], [s - e * 3.2, -14.6, y + 0.95], 0.1, VM, 0.08); }
   { const s = 1512, y = k.alto(s, 9), n = 14; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + Math.PI * i / n, b = a + Math.PI / n, p = t => [s + Math.sin(t) * 3, 9.4, y + 2.4 + Math.cos(t) * 0.9]; k.viga(p(a), p(b), 0.14, BR, 3); } for (const e of [-2.9, 2.9]) for (const d of [8.1, 10.7]) k.c(s + e, d, y, 0.08, 2.5, BR); }     // cobertura curva da portaria
-  { const f = k.f(1550.8, 7.6), y = k.alto(1550.8, 7.6); f.s('O VALE TEM VOZ!', 3.1, y + 2.3, 0.42, 5.4, 0.7, '#23252b', '#f4f4f1'); f.s('VALE RECORDS', 3.1, y + 1.4, 0.42, 4.6, 0.6, '#23252b', '#e8b030'); f.b(-3.6, y + 0.2, 0.42, 2, 2.3, 0.04, 0x6a6e78); f.b(-3.6, y + 1.5, 0.45, 1.1, 0.9, 0.04, 0xd8b090); f.b(-3.6, y + 1.5, 0.48, 1.2, 0.4, 0.04, 0x2a2c30); }     // mural do muro preto
+  { const f = k.f(1550.8, 7.6), y = -0.18; f.s('O VALE TEM VOZ!', 3.1, y + 2.3, 0.42, 5.4, 0.7, '#23252b', '#f4f4f1'); f.s('VALE RECORDS', 3.1, y + 1.4, 0.42, 4.6, 0.6, '#23252b', '#e8b030'); f.b(-3.6, y + 0.2, 0.42, 2, 2.3, 0.04, 0x6a6e78); f.b(-3.6, y + 1.5, 0.45, 1.1, 0.9, 0.04, 0xd8b090); f.b(-3.6, y + 1.5, 0.48, 1.2, 0.4, 0.04, 0x2a2c30); }     // mural do muro preto
 }
 function fim(k) { totem(k, 1684.6, -8.4, 1.7, 7, 0xe8602a, '', '#fff'); k.bc(1686, -7.4, 0, 3.4, 0.7, 1.4, 0xa8a090); k.bc(1686, -7.4, 0.7, 3, 0.35, 1.1, 0x4e8a3a); k.bloco(1686, -7.4, 3.4, 1.4); }
 

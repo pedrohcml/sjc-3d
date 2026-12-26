@@ -169,7 +169,7 @@ if "--rapido" in sys.argv:
     H = (np.fromfile(OUT / "height.bin", "<u2").astype(np.float32) * meta["hscale"] + meta["hmin"]).reshape(NZ, NX)
     BLD, RL = pickle.loads(CACHE.read_bytes())
     AREA_BUF = AREA.buffer(150); shapely.prepare(AREA_BUF)
-    import replica
+    import replica; replica.volta(H, meta)
     for f in (OUT / "chunks").glob("*.json"):
         v = json.loads(f.read_text(encoding="utf-8"))
         replica.desfaz({f.stem: v})                               # vias replicadas 1:1: volta ao original e reaplica no fim
@@ -182,7 +182,9 @@ if "--rapido" in sys.argv:
     np.round((H - meta["hmin"]) / meta["hscale"]).clip(0, 65535).astype("<u2").tofile(OUT / "height.bin")
     exec(open(ROOT / "tools/signs.py", encoding="utf-8").read())
     import livra; log("livra", livra.aplica(chunks)); log("shoppings", shopping.aplica(chunks)); import comercios; log("comércios", comercios.aplica(chunks)); import oriente; log("Jardim Oriente", oriente.aplica(chunks, H, meta)); import linhaverde; log("Linha Verde", linhaverde.aplica(chunks, H, meta)); linhaverde.SAIDA.write_text(json.dumps(linhaverde.aplica.J, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"); import ciclo; log("ciclovias", ciclo.aplica(chunks, H, meta)); log("torres fora das ciclovias", livra.torres(chunks, *livra._pistas(chunks)))
+    import muros; log("muros inclinados", muros.aplica(chunks))
     log("vias replicadas", replica.aplica(chunks, H, meta)); replica.SAIDA.write_text(json.dumps(replica.aplica.J, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    a, d = (np.round(q).astype("<u2") for q in replica.aplica.H); k = np.nonzero(a != d)[0]; d.tofile(OUT / "height.bin"); replica.RELEVO.write_text(json.dumps([k.tolist(), a[k].tolist(), d[k].tolist()], separators=(",", ":")))
     for k, v in chunks.items():
         (OUT / "chunks" / f"{k}.json").write_text(json.dumps(v, separators=(",", ":")), encoding="utf-8")
     meta["sty"] = STY                                          # cores dos letreiros: os índices mudam junto

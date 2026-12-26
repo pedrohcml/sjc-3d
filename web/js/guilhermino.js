@@ -18,11 +18,11 @@ export function abrigo(k, s0, s1, d, cor = VD) {                                
 }
 export const banco = (k, s, d) => { for (const e of [-0.8, 0.8]) k.bc(s + e, d, 0.1, 0.12, 0.46, 0.5, CON); for (let i = 0; i < 3; i++) k.bc(s, d - 0.16 + i * 0.16, 0.56, 2, 0.06, 0.13, MAD); k.bloco(s, d, 2, 0.5); };
 export function totem(k, s, d, w, h, hex, txt, fg = '#f4f4f1', deitado) {                                    // placa nas duas faces de quem vem pela avenida
-  k.bc(s, d, 0.1, 0.36, h, w, hex); k.bloco(s, d, 0.4, w); if (txt) for (const r of ['N', 'S']) { const f = k.f(s, d, r), y = k.alto(s, d) + 0.1; if (deitado) f.s(txt, 0, y + h * 0.72, 0.2, w * 0.9, w * 0.34, hx(hex), fg); else [...txt].forEach((q, i) => f.s(q, 0, y + h - 0.35 - (i + 0.5) * (h - 0.9) / txt.length, 0.2, w * 0.6, (h - 0.9) / txt.length * 0.9, hx(hex), fg)); }
+  k.bc(s, d, 0.1, 0.36, h, w, hex); k.bloco(s, d, 0.4, w); if (txt) for (const r of ['N', 'S']) { const f = k.f(s, d, r), y = -0.18 + 0.1; if (deitado) f.s(txt, 0, y + h * 0.72, 0.2, w * 0.9, w * 0.34, hx(hex), fg); else [...txt].forEach((q, i) => f.s(q, 0, y + h - 0.35 - (i + 0.5) * (h - 0.9) / txt.length, 0.2, w * 0.6, (h - 0.9) / txt.length * 0.9, hx(hex), fg)); }
 }
 function kennedy(k) {
   abrigo(k, 131, 150, 8.2); abrigo(k, 157, 176, 8.2); abrigo(k, 201, 213, 8.2);
-  for (let i = 0; i < 6; i++) { const s = 101.4 + i * 3.1; for (const e of [-1.2, 1.2]) k.bc(s + e, 9, 0.2, 0.07, 1.1, 0.07, MET); k.bc(s, 9, 1.24, 2.46, 0.07, 0.07, MET); for (let j = 1; j < 6; j++) k.bc(s - 1.2 + j * 0.4, 9, 0.4, 0.03, 0.8, 0.03, MET); }       // gradis da esquina
+  for (let i = 0; i < 2; i++) { const s = 101.4 + i * 3.1; for (const e of [-1.2, 1.2]) k.bc(s + e, 9, 0.2, 0.07, 1.1, 0.07, MET); k.bc(s, 9, 1.24, 2.46, 0.07, 0.07, MET); for (let j = 1; j < 6; j++) k.bc(s - 1.2 + j * 0.4, 9, 0.4, 0.03, 0.8, 0.03, MET); }       // gradis da esquina
   k.bc(100, 13.6, 0, 0.5, 16, 0.5, VM); k.bc(100, 13.6, 7, 0.7, 0.3, 0.7, 0xa01820); k.bloco(100, 13.6, 0.6, 0.6);
   for (const s of [181.5, 184.6]) { k.bc(s, 13.6, 0.1, 1.4, 0.75, 1.4, BR); k.bc(s, 13.6, 0.3, 1.44, 0.22, 1.44, 0x6ab04a); k.bc(s, 13.6, 0.85, 1.1, 0.35, 1.1, 0x5f9a3c); k.bloco(s, 13.6, 1.4, 1.4); }
   carrinho(k, 176.8, 11.6, VM); for (const [s, d] of [[128, 14], [138, 19], [147, 27], [160, 25], [170, 20]]) banco(k, s, d);

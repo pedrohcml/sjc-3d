@@ -14,7 +14,7 @@ export function addComercios(scene, world) {
   const P = parts(), S = new THREE.Group();
   const caixa = ([ax, az], [bx, bz], y0, y1, e, hex, solido = true) => { const L = Math.hypot(bx - ax, bz - az), u = [(bx - ax) / L, 0, (bz - az) / L]; P.box([(ax + bx) / 2, y0, (az + bz) / 2], u, [-u[2], 0, u[0]], L / 2, y1 - y0, e / 2, hex); if (solido) world.addStaticWall(ax, az, bx, bz); };
   const muro = (pts, h, hex) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)), at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    for (let k = 0; k < n; k++) { const p = at(k / n), q = at((k + 1) / n), y = Math.max(world.height(...p), world.height(...q)) + 0.3; caixa(p, q, y - 1.5, y + h, 0.2, hex); } } };
+    for (let k = 0; k < n; k++) { const p = at(k / n), q = at((k + 1) / n), y = world.height(...p) + 0.3, s = world.height(...q) + 0.3 - y, L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / L, s / L, (q[1] - p[1]) / L]; P.box([(p[0] + q[0]) / 2, y + s / 2 - 1.5, (p[1] + q[1]) / 2], u, [-u[2], 0, u[0]], L / 2, h + 1.5, 0.1, hex); world.addStaticWall(...p, ...q); } } };
   // ---- pátio vermelho com vagas amarelas, entre o sobrado e a calçada
   for (let s = 0.5; s < 31; s++) { const d0 = s > 20.8 ? -0.4 + (s - 20.8) * 0.4 : 0; caixa(em(s, d0), em(s, 5.2), piso(s, 3) - 0.3, piso(s, 3) + 0.07, 1.02, TIJ, false); if (s % 3 === 0.5 && s > 1) caixa(em(s, d0 + 0.3), em(s + 0.9, 5), piso(s, 3), piso(s, 3) + 0.1, 0.1, AM, false); }
   for (let s = 0; s < 31; s++) caixa(em(s, 5.2), em(s + 1, 5.2), piso(s, 5) - 0.3, piso(s, 5) + 0.09, 0.14, AM, false);

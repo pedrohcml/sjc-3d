@@ -14,18 +14,18 @@ function sul(k) {
   for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, r = 10.75, s = 39.5 + Math.cos(a) * r, d = 26.6 + Math.sin(a) * r, a2 = (i + 1) / 44 * Math.PI * 2, p = [39.5 + Math.cos(a2) * r, 26.6 + Math.sin(a2) * r], Y = k.alto(39.5, 26.6); k.viga([s, d, Y + 2], [...p, Y + 2], 1.4, i % 4 ? 0x5a6468 : 0xd8d8d4, 0.24); k.viga([s, d, Y + 5.4], [...p, Y + 5.4], 0.4, 0xb8302a, 0.4); }
   for (let i = 0; i < 9; i++) k.bc(53 + i * 2.2, 9.6, 0, 1.1, 0.03, 3.4, BR);                                                                                                                                          // faixa e zebra da entrada
   for (const s of [56, 68]) { k.bc(s, 17, 0, 0.3, 0.03, 4, 0xf0c020); for (const e of [-1, 1]) k.viga([s, 13.6, k.alto(s, 14) + 0.02], [s + e, 15, k.alto(s, 15) + 0.02], 0.03, 0xf0c020, 0.3); }
-  k.bc(82, 26, 0, 0.8, 7.4, 0.8, 0x3c3e42); k.bc(82, 26, 6.4, 0.6, 3.2, 5.2, VM); for (const r of ['N', 'S']) { const f = k.f(82, 26, r), Y = k.alto(82, 26); f.s('SODIMAC', 0, Y + 8.7, 0.34, 4.6, 0.9, '#c8302a', '#f4f4f1'); f.s('DICICO', 0, Y + 7.4, 0.34, 3.6, 0.8, '#c8302a', '#f4f4f1'); } k.bloco(82, 26, 0.9, 0.9);
+  k.bc(82, 26, 0, 0.8, 7.4, 0.8, 0x3c3e42); k.bc(82, 26, 6.4, 0.6, 3.2, 5.2, VM); for (const r of ['N', 'S']) { const f = k.f(82, 26, r), Y = -0.18; f.s('SODIMAC', 0, Y + 8.7, 0.34, 4.6, 0.9, '#c8302a', '#f4f4f1'); f.s('DICICO', 0, Y + 7.4, 0.34, 3.6, 0.8, '#c8302a', '#f4f4f1'); } k.bloco(82, 26, 0.9, 0.9);
 }
 function servidor(k) {
-  for (let s = 108; s < 172; s += 3) k.bc(s + 1.5, -6.9, 0, 3, 0.16, 0.18, 0xd87a3a);                                                                                                                                    // guia laranja do canteiro
+  for (let s = 108; s < 172; s += 3) k.fita(s, -6.9, s + 3, -6.9, 0, 0.16, 0.18, 0xd87a3a);                                                                                                                                    // guia laranja do canteiro
   for (const [s, d] of [[118, -12], [132, -11], [144, -11], [140, -26], [150, -26], [134, -24]]) banco(k, s, d);
   for (let i = 0; i < 5; i++) for (const d of [-26, -30]) { k.bc(136 + i * 3.2, d, 0, 0.2, 2.7, 0.2, VM); if (d === -26) k.bc(136 + i * 3.2, -28, 2.7, 0.14, 0.2, 5.2, VM); } for (const d of [-26, -30]) k.bc(142.4, d, 2.55, 13.6, 0.18, 0.16, VM);     // pérgola vermelha
-  for (const s of [155.6, 158.4]) k.bc(s, -8.6, 0, 0.12, 2.4, 0.12, MET); k.bc(157, -8.6, 2.3, 3.8, 0.12, 2.2, BR); k.bc(157, -7.5, 2.1, 3.8, 0.45, 0.08, BR); k.f(157, -7.4).s('PONTO JOSÉ LONGO 24HS', 0, k.alto(157, -7.4) + 2.32, 0.1, 3.5, 0.32, '#f3f4f2', '#2a4a8a'); k.bc(157, -9.2, 0.42, 2.6, 0.08, 0.4, 0x9a5c3a); k.bc(157, -9.2, 0, 0.2, 0.42, 0.3, CON); k.bloco(157, -9.2, 2.6, 0.4);     // ponto de táxi
+  for (const s of [155.6, 158.4]) k.bc(s, -8.6, 0, 0.12, 2.4, 0.12, MET); k.bc(157, -8.6, 2.3, 3.8, 0.12, 2.2, BR); k.bc(157, -7.5, 2.1, 3.8, 0.45, 0.08, BR); k.f(157, -7.4).s('PONTO JOSÉ LONGO 24HS', 0, -0.18 + 2.32, 0.1, 3.5, 0.32, '#f3f4f2', '#2a4a8a'); k.bc(157, -9.2, 0.42, 2.6, 0.08, 0.4, 0x9a5c3a); k.bc(157, -9.2, 0, 0.2, 0.42, 0.3, CON); k.bloco(157, -9.2, 2.6, 0.4);     // ponto de táxi
 }
 function banca(k, s, d, L, h, hex, txt, fg, toldo) {
   const f = k.f(s, d - Math.sign(d) * 1.1), y = k.alto(s, d); k.bc(s, d, 0, L, h, 2.2, hex); k.bc(s, d, h, L + 0.4, 0.12, 2.7, 0xd8d8d4); k.bloco(s, d, L, 2.2);
-  f.b(0, y + 0.5, 0.06, L * 0.8, h - 1, 0.08, 0x8a8c8e); for (let i = 0; i < 6; i++) f.b(0, y + 0.6 + i * (h - 1.2) / 6, 0.12, L * 0.8, 0.05, 0.05, 0x6a6c6e);
-  if (toldo) k.viga([s, d - Math.sign(d) * 1.1, y + h - 0.1], [s, d - Math.sign(d) * 2, y + h - 0.5], 0.07, toldo, L); if (txt) f.s(txt, 0, y + h + (toldo ? 0.35 : -0.24), 0.08, L * 0.92, 0.36, '#' + hex.toString(16).padStart(6, '0'), fg);
+  f.b(0, 0.32, 0.06, L * 0.8, h - 1, 0.08, 0x8a8c8e); for (let i = 0; i < 6; i++) f.b(0, 0.42 + i * (h - 1.2) / 6, 0.12, L * 0.8, 0.05, 0.05, 0x6a6c6e);
+  if (toldo) k.viga([s, d - Math.sign(d) * 1.1, y + h - 0.1], [s, d - Math.sign(d) * 2, y + h - 0.5], 0.07, toldo, L); if (txt) f.s(txt, 0, h - 0.18 + (toldo ? 0.35 : -0.24), 0.08, L * 0.92, 0.36, '#' + hex.toString(16).padStart(6, '0'), fg);
 }
 const guarda = (k, s, d, hex) => { k.bc(s, d, 0, 0.06, 2.3, 0.06, MET); for (let i = 0; i < 4; i++) k.bc(s, d, 2.05 + i * 0.12, 2.5 - i * 0.6, 0.12, 2.5 - i * 0.6, hex); k.bc(s, d + 0.5, 0.1, 1.2, 0.75, 0.6, 0x8a6a48); k.bloco(s, d + 0.3, 1.2, 1.2); };
 function trelica(k, s, d, H, L0, L1, hex, bracos = [], N = Math.round(H / 2.4)) {                     // torre treliçada de quatro pés
@@ -44,7 +44,7 @@ function ame(k) {
   totem(k, 702, 8.6, 1.5, 6.3, 0x2a5aa8, 'AME'); guarda(k, 718, 6, 0xe0e0dc);
 }
 function portal(k, s, d, L, h, hex, txt, fg, tela) {                                                 // pórtico de escola: duas colunas, viga com nome e portão
-  for (const e of [-1, 1]) { k.bc(s + e * (L / 2 - 0.25), d, 0, 0.5, h, 0.7, hex); k.bloco(s + e * (L / 2 - 0.25), d, 0.5, 0.7); } k.bc(s, d, h - 0.7, L + 0.3, 0.75, 0.9, hex); if (txt) k.f(s, d + 0.45).s(txt, 0, k.alto(s, d) + h - 0.32, 0.04, L * 0.94, 0.46, '#' + hex.toString(16).padStart(6, '0'), fg);
+  for (const e of [-1, 1]) { k.bc(s + e * (L / 2 - 0.25), d, 0, 0.5, h, 0.7, hex); k.bloco(s + e * (L / 2 - 0.25), d, 0.5, 0.7); } k.bc(s, d, h - 0.7, L + 0.3, 0.75, 0.9, hex); if (txt) k.f(s, d + 0.45).s(txt, 0, -0.18 + h - 0.32, 0.04, L * 0.94, 0.46, '#' + hex.toString(16).padStart(6, '0'), fg);
   const n = Math.round((L - 1) / 0.2); for (let i = 0; i < n; i++) k.bc(s - (L - 1) / 2 + (i + 0.5) * 0.2, d, 0.1, 0.05, h - 0.95, 0.05, tela); for (const y of [0.3, h - 1.1]) k.bc(s, d, y, L - 1, 0.07, 0.06, tela); k.parede(s - L / 2, d, s + L / 2, d);
 }
 function escolas(k) { portal(k, 809, -11.2, 4.6, 3, AZ, '', '#fff', 0x3a9ab8); portal(k, 877, -11.2, 6.4, 3.1, 0x8ac0e4, 'E.E. JOÃO CURSINO', '#24409a', 0x2a72d0); }
@@ -64,19 +64,19 @@ function cedin(k) {
 }
 function becker(k) {
   for (const [s, d] of [[1294, -10], [1297, -10], [1323, -11], [1350, -11], [1360, -12], [1308, -13], [1338, -13]]) banco(k, s, d);
-  for (const e of [-1.2, 1.2]) k.bc(1335 + e, -9, 0, 0.1, 2.8, 0.1, MET); k.bc(1335, -9, 1.7, 2.8, 1.1, 0.08, AZ); k.f(1335, -8.94).s('JUSTIÇA ELEITORAL', 0, k.alto(1335, -9) + 2.25, 0.05, 2.6, 0.5, '#2a62b8', '#f4f4f1');
+  for (const e of [-1.2, 1.2]) k.bc(1335 + e, -9, 0, 0.1, 2.8, 0.1, MET); k.bc(1335, -9, 1.7, 2.8, 1.1, 0.08, AZ); k.f(1335, -8.94).s('JUSTIÇA ELEITORAL', 0, -0.18 + 2.25, 0.05, 2.6, 0.5, '#2a62b8', '#f4f4f1');
   k.bc(1387.5, -13, 0, 4.6, 2.1, 1.7, 0xa0a4a2); k.bc(1387.5, -13, 2.1, 4.9, 0.12, 2, 0x8a8e8c); for (let i = 0; i < 4; i++) k.bc(1385.9 + i * 1.07, -12.1, 0.2, 0.9, 1.7, 0.06, 0x8e9290); k.bloco(1387.5, -13, 4.6, 1.7);
 }
 function hyundai(k) {
-  k.bc(1444.8, 15.4, 0, 0.6, 8, 2, 0xc8cccc); k.bc(1444.8, 15.4, 6.2, 0.7, 1.8, 2.2, 0x2448a8); for (const r of ['N', 'S']) k.f(1444.8, 15.4, r).s('HYUNDAI', 0, k.alto(1444.8, 15.4) + 7, 0.4, 1.9, 0.45, '#2448a8', '#f4f4f1'); k.bloco(1444.8, 15.4, 0.6, 2);
+  k.bc(1444.8, 15.4, 0, 0.6, 8, 2, 0xc8cccc); k.bc(1444.8, 15.4, 6.2, 0.7, 1.8, 2.2, 0x2448a8); for (const r of ['N', 'S']) k.f(1444.8, 15.4, r).s('HYUNDAI', 0, -0.18 + 7, 0.4, 1.9, 0.45, '#2448a8', '#f4f4f1'); k.bloco(1444.8, 15.4, 0.6, 2);
 }
 function norte(k) {
   banca(k, 1539, 6.4, 4, 2.6, 0x2a9a98, '', '', 0xe8803a); abrigo(k, 1559, 1565, 5.2);
-  for (const e of [-1.1, 1.1]) k.bc(1586 + e, 10, 0, 0.1, 2.7, 0.1, MET); k.bc(1586, 10, 1.6, 2.5, 1.1, 0.08, AZ); k.f(1586, 9.94).s('JUSTIÇA ELEITORAL', 0, k.alto(1586, 10) + 2.4, 0.05, 2.3, 0.36, '#2a62b8', '#f4f4f1'); k.f(1586, 9.94).s('CEJUSC', 0, k.alto(1586, 10) + 1.95, 0.05, 1.5, 0.36, '#2a62b8', '#f4f4f1');
+  for (const e of [-1.1, 1.1]) k.bc(1586 + e, 10, 0, 0.1, 2.7, 0.1, MET); k.bc(1586, 10, 1.6, 2.5, 1.1, 0.08, AZ); k.f(1586, 9.94).s('JUSTIÇA ELEITORAL', 0, -0.18 + 2.4, 0.05, 2.3, 0.36, '#2a62b8', '#f4f4f1'); k.f(1586, 9.94).s('CEJUSC', 0, -0.18 + 1.95, 0.05, 1.5, 0.36, '#2a62b8', '#f4f4f1');
 }
 
 export function addLongo(scene, world) {
-  for (const [fn, s, d, L] of [[sul, 45, 18, 420], [servidor, 142, -18, 320], [k => abrigo(k, 183.5, 187.6, 5), 185, 6, 260], [k => { abrigo(k, 430.6, 440, 5.6); banca(k, 420, 6, 5, 2.2, 0xe8e6e0, 'TRAILLER AVENIDA', '#2a7a3c', 0x2f8a4a); }, 430, 6, 300], [subestacao, 590, -34, 700], [k => { ame(k); abrigo(k, 691, 700, 5.4); }, 704, 7, 320], [escolas, 843, -11, 360], [unesp, 895, 10, 420], [brises, 915, 30, 420], [hotel, 1149, 11, 300], [cedin, 1114, -16, 480], [becker, 1338, -11, 300], [hyundai, 1444.8, 15.4, 360], [norte, 1562, 7, 300]]) {
+  for (const [fn, s, d, L] of [[sul, 45, 18, 420], [servidor, 142, -18, 320], [k => abrigo(k, 183.5, 187.6, 5), 185, 6, 260], [k => { abrigo(k, 430.6, 440, 5.8); banca(k, 420, 6.6, 5, 2.2, 0xe8e6e0, 'TRAILLER AVENIDA', '#2a7a3c', 0x2f8a4a); }, 430, 6, 300], [subestacao, 590, -34, 700], [k => { ame(k); abrigo(k, 691, 700, 5.4); }, 704, 7, 320], [escolas, 843, -11, 360], [unesp, 895, 10, 420], [brises, 915, 30, 420], [hotel, 1149, 11, 300], [cedin, 1114, -16, 480], [becker, 1338, -11, 300], [hyundai, 1444.8, 15.4, 360], [norte, 1562, 7, 300]]) {
     const P = parts(), S = new THREE.Group(), q = rua(s, d), k = local(P, S, world, s, d); k.alto = (a, b) => { const p = rua(a, b); return world.height(p.x, p.z) + 0.12 - k.y0; };
     fn(k); S.add(P.done()); scene.add(perto(S, q.x, world.height(q.x, q.z), q.z, L));
   }

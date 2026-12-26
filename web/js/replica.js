@@ -52,20 +52,28 @@ function muro(P, world, [tipo, h, cor, cor2, ...q], n0) {
     for (let i = 1; i < pts.length; i++) world.addStaticWall(pts[i - 1][0], pts[i - 1][2], pts[i][0], pts[i][2]);
     return cercaPilar(P, pts, { h, grade: cor, mureta: cor2, pilar: cor === 0xf4f4f1 ? cor : cor2 });     // Tenda: pilar branco sobre pé azul
   }
-  for (let i = 1; i < pts.length; i++) {
-    const [ax, ay, az] = pts[i - 1], [bx, by, bz] = pts[i], L = Math.hypot(bx - ax, bz - az); if (L < 0.1) continue;
-    const u = [(bx - ax) / L, 0, (bz - az) / L], w = [-u[2], 0, u[0]], y = Math.max(ay, by), m = (t, k, o = 0) => [ax + (bx - ax) * t + w[0] * o, k, az + (bz - az) * t + w[2] * o], b = (t, k, c, e, g, hex, o) => P.box(m(t, k, o), u, w, c / 2, g, e / 2, hex);
+  // o lance acompanha a ladeira: b segue o pé e T segue o topo, que pode subir em diagonal até o muro vizinho mais alto (h = [altura, sobe no começo, sobe no fim])
+  const [H, e0, e1] = Array.isArray(h) ? h : [h, 0, 0], D = [0], RAMPA = Math.max(3, e0, e1); for (let i = 1; i < pts.length; i++) D.push(D[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]));
+  const fim = D[D.length - 1], r = Math.min(RAMPA, fim / (e0 && e1 ? 2 : 1)), sobe = d => e0 && e1 && fim < 2 * RAMPA ? e0 + (e1 - e0) * d / fim : Math.max(e0 * (1 - d / r), e1 * (1 - (fim - d) / r), 0), P2 = [];
+  pts.forEach((p, i) => { if (i) for (const q of e0 && e1 && fim < 2 * RAMPA ? [] : [e0 && r, e1 && fim - r]) if (q > D[i - 1] + 0.05 && q < D[i] - 0.05) { const t = (q - D[i - 1]) / (D[i] - D[i - 1]); P2.push([...p.map((v, k) => pts[i - 1][k] + (v - pts[i - 1][k]) * t), sobe(q)]); } P2.push([...p, sobe(D[i])]); });
+  for (let i = 1; i < P2.length; i++) {
+    const [ax, ay, az, ha] = P2[i - 1], [bx, by, bz, hb] = P2[i], L = Math.hypot(bx - ax, bz - az); if (L < 0.1) continue;
+    const n = [(bx - ax) / L, (bz - az) / L], w = [-n[1], 0, n[0]], h = H + (ha + hb) / 2, m = (t, k, o = 0) => [ax + (bx - ax) * t + w[0] * o, k, az + (bz - az) * t + w[2] * o];
+    const faz = (a, z) => (t, k, c, e, g, hex, o) => P.box(m(t, a + (z - a) * t + k, o), [n[0], (z - a) / L, n[1]], w, c / 2, g, e / 2, hex);
+    const b = faz(ay, by), T = faz(ay + H + ha, by + H + hb), em = t => H + ha + (hb - ha) * t;      // em(t): altura do muro em t
     world.addStaticWall(ax, az, bx, bz);
-    const base = (alt, hex, e = 0.2) => b(0.5, y - 3, L + 0.02, e, 3 + alt, hex);
-    if (tipo === 'm') { base(h, cor); b(0.5, y + h, L + 0.04, 0.28, 0.08, cor2 ?? new THREE.Color(cor).multiplyScalar(0.86).getHex()); }
+    const base = (alt, hex, e = 0.2) => b(0.5, -3, L + 0.02, e, 3 + alt, hex), corpo = (hex, e = 0.2) => T(0.5, -3 - H, L + 0.02, e, 3 + H, hex);
+    if (tipo === 'm') { corpo(cor); T(0.5, 0, L + 0.04, 0.28, 0.08, cor2 ?? new THREE.Color(cor).multiplyScalar(0.86).getHex()); }
     else if (tipo === 'g') {                                   // grade sobre mureta, pilarete a cada lance
-      const a0 = Math.min(0.5, h * 0.3); base(a0, cor2 ?? 0xd8d2c4, 0.24); const n = Math.round(L / 0.24); for (let k = 0; k < n; k++) b((k + 0.5) / n, y + a0, 0.05, 0.05, h - a0, cor); for (const e of [a0 + 0.12, h - 0.18]) b(0.5, y + e, L, 0.06, 0.06, cor); b(0, y, 0.24, 0.26, h + 0.05, cor2 ?? cor); }
-    else if (tipo === 'v') { base(0.45, cor2 ?? 0xeae6da, 0.24); b(0.5, y + 0.45, L - 0.1, 0.05, h - 0.45, cor); for (const e of [0, 0.5]) b(e, y + 0.45, 0.08, 0.1, h - 0.42, PRE); b(0.5, y + h, L, 0.08, 0.06, PRE); }
-    else if (tipo === 's') { const n = Math.max(2, Math.round(L / 1.1)); for (let k = 0; k < n; k++) b((k + 0.5) / n, y - 0.3, L / n + 0.12, 0.85 + ri(k + n0 + i) * 0.25, h + 0.3 - ri(k * 3 + i + n0) * 0.25, [cor, 0x4c8238, 0x5c9446][Math.floor(ri(k + i * 5 + n0) * 3)]); }
-    else if (tipo === 'p') { base(h, cor, 0.3); const n = Math.round(L * h * 2.6), c = [cor2 ?? 0xd9c9ab, 0xb9a88c, 0xe6dcc6, 0xa8987e]; for (let k = 0; k < n; k++) { const r = 0.13 + ri(k + i * 31) * 0.11; b(ri(k * 2 + i * 17 + n0), y + ri(k * 5 + i * 11) * (h - 0.3) + 0.03, r * 2.4, 0.42, r * 1.7, c[k % 4]); } }
-    else if (tipo === 't') { base(h, cor, 0.08); const n = Math.round(h / 0.32); for (let k = 0; k < n; k++) b(0.5, y + (k + 0.4) * h / n, L, 0.16, h / n * 0.45, cor2 ?? new THREE.Color(cor).multiplyScalar(0.8).getHex()); }
-    else if (tipo === 'c') { base(h, cor, 0.08); const n = Math.round(L / 0.3); for (let k = 0; k < n; k++) b((k + 0.5) / n, y - 0.2, 0.14, 0.16, h + 0.2, cor2 ?? new THREE.Color(cor).multiplyScalar(0.8).getHex()); }     // chapa canelada em pé
-    else if (tipo === 'a') { for (const e of [0, 0.5]) b(e, y - 0.3, 0.09, 0.09, h + 0.3, cor); for (let k = 1; k <= 8; k++) b(0.5, y + h * k / 8, L, 0.02, 0.025, cor); const n = Math.round(L / 0.5); for (let k = 0; k < n; k++) b((k + 0.5) / n, y, 0.02, 0.02, h, cor); }
+      const a0 = Math.min(0.5, H * 0.3); base(a0, cor2 ?? 0xd8d2c4, 0.24); const n = Math.max(1, Math.round(L / 0.24)); for (let k = 0; k < n; k++) b((k + 0.5) / n, a0, 0.05, 0.05, em((k + 0.5) / n) - a0, cor); b(0.5, a0 + 0.12, L, 0.06, 0.06, cor); T(0.5, -0.18, L, 0.06, 0.06, cor); b(0, 0, 0.24, 0.26, em(0) + 0.05, cor2 ?? cor); if (i === P2.length - 1) b(1, 0, 0.24, 0.26, em(1) + 0.05, cor2 ?? cor); }
+    else if (tipo === 'b') {                                   // muro com balaústres em cima: cor = balaustrada, cor2 = parede
+      const m = Math.max(0.2, H - 0.75), n = Math.max(1, Math.round(L / 0.32)); T(0.5, m - H - m - 3, L + 0.02, 0.22, m + 3, cor2 ?? cor); T(0.5, m - H, L + 0.02, 0.28, 0.08, cor); for (let k = 0; k < n; k++) { T((k + 0.5) / n, m - H + 0.08, 0.1, 0.1, 0.55, cor); T((k + 0.5) / n, m - H + 0.2, 0.17, 0.17, 0.2, cor); } T(0.5, -0.12, L + 0.02, 0.26, 0.12, cor); T(0, m - H, 0.3, 0.3, 0.82, cor); }
+    else if (tipo === 'v') { base(0.45, cor2 ?? 0xeae6da, 0.24); b(0.5, 0.45, L - 0.1, 0.05, Math.min(em(0), em(1)) - 0.45, cor); if (ha !== hb) T(0.5, 0.45 - H, L - 0.1, 0.045, H - 0.45, cor); for (const e of [0, 0.5]) b(e, 0.45, 0.08, 0.1, em(e) - 0.42, PRE); T(0.5, 0, L, 0.08, 0.06, PRE); }
+    else if (tipo === 's') { const n = Math.max(2, Math.round(L / 1.1)); for (let k = 0; k < n; k++) b((k + 0.5) / n, -0.3, L / n + 0.12, 0.85 + ri(k + n0 + i) * 0.25, h + 0.3 - ri(k * 3 + i + n0) * 0.12, [cor, 0x4c8238, 0x5c9446][Math.floor(ri(k + i * 5 + n0) * 3)]); }
+    else if (tipo === 'p') { corpo(cor, 0.3); const n = Math.round(L * h * 2.6), c = [cor2 ?? 0xd9c9ab, 0xb9a88c, 0xe6dcc6, 0xa8987e]; for (let k = 0; k < n; k++) { const r = 0.13 + ri(k + i * 31) * 0.11, t = Math.min(0.97, Math.max(0.03, ri(k * 2 + i * 17 + n0))); b(t, ri(k * 5 + i * 11) * (em(t) - 0.42) + 0.03, r * 2.4, 0.42, r * 1.7, c[k % 4]); } }
+    else if (tipo === 't') { corpo(cor, 0.08); const n = Math.round(h / 0.32); for (let k = 0; k < n; k++) T(0.5, (k + 0.4) * H / n - H, L, 0.16, H / n * 0.45, cor2 ?? new THREE.Color(cor).multiplyScalar(0.8).getHex()); }
+    else if (tipo === 'c') { corpo(cor, 0.08); const n = Math.max(1, Math.round(L / 0.3)); for (let k = 0; k < n; k++) b((k + 0.5) / n, -0.2, 0.14, 0.16, em((k + 0.5) / n) + 0.2, cor2 ?? new THREE.Color(cor).multiplyScalar(0.8).getHex()); }     // chapa canelada em pé
+    else if (tipo === 'a') { for (const e of [0, 0.5]) b(e, -0.3, 0.09, 0.09, em(e) + 0.3, cor); for (let k = 1; k <= 8; k++) T(0.5, H * (k / 8 - 1), L, 0.02, 0.025, cor); const n = Math.max(1, Math.round(L / 0.5)); for (let k = 0; k < n; k++) b((k + 0.5) / n, 0, 0.02, 0.02, em((k + 0.5) / n), cor); }
   }
 }
 
@@ -75,6 +83,8 @@ export async function addReplica(scene, world) {
     const P = parts(), S = new THREE.Group();
     for (const [x, z, y, nx, nz, W, cmds] of t.g.l) {
       const f = frente(P, S, { height: () => y - 0.3, addStaticWall: (...q) => world.addStaticWall(...q) }, x, z, nx, nz), T0 = [nz, 0, -nx], N0 = [nx, 0, nz];
+      const { b, c } = f, pe = (y, d) => y > -0.05 && y < 0.06 && d > 0.6 ? 1.3 : 0;      // totem, bomba, pilar: o pé entra no chão, mesmo onde o pátio desce
+      f.b = (a, y, d, w, h, t, hex) => b(a, y - pe(y, d), d, w, h + pe(y, d), t, hex); f.c = (a, y, d, r, h, hex) => c(a, y - pe(y, d), d, r, h + pe(y, d), hex);
       f.gira = (a, k, d, w, h, t, ang, hex) => { const c = Math.cos(ang), s = Math.sin(ang); P.box(f.at(a + s * h / 2, k - c * h / 2, d), [T0[0] * c, s, T0[2] * c], N0, w / 2, h, t / 2, hex, [-T0[0] * s, c, -T0[2] * s]); };
       f.tilt = (a, k, d, w, prof, ang, hex) => { const c = Math.cos(ang), s = Math.sin(ang); P.box(f.at(a, k, d), [T0[0] * c, s, T0[2] * c], N0, w / 2, 0.16, prof / 2, hex, [-T0[0] * s, c, -T0[2] * s]); };
       f.chao = (a, d0, d1, w, hex) => { const n = Math.max(1, Math.round((d1 - d0) / 2)); for (let i = 0; i < n; i++) { const p = f.at(a, 0, d0 + (d1 - d0) * i / n), q = f.at(a, 0, d0 + (d1 - d0) * (i + 1) / n), h0 = world.height(p[0], p[2]), h1 = world.height(q[0], q[2]), l = Math.hypot((d1 - d0) / n, h1 - h0), v = [(q[0] - p[0]) / l, (h1 - h0) / l, (q[2] - p[2]) / l], r = [-v[1] * nx, Math.sqrt(1 - v[1] ** 2), -v[1] * nz]; P.box([(p[0] + q[0]) / 2, (h0 + h1) / 2 + 0.15, (p[2] + q[2]) / 2], T0, v, w / 2, 0.03, l / 2, hex, r); } };

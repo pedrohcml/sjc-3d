@@ -85,13 +85,14 @@ const isHip = (kind, hip, ring) => hip && ring.length === 8;
 
 export function buildBuildings(list, grid, addEdge) {
   const { quad, tri, done } = writer(), UP = [0, 1, 0], DN = [0, -1, 0];
-  for (const [kind, base, h, hip, seed, ring, wall, fund] of list) {
+  for (const [kind, base, h, hip, seed, ring, wall, fund, incl] of list) {
     const top = base + h, pal = PAL[kind], W = walls(ring), hp = isHip(kind, hip, ring), k = kind + seed * 0.001;
     const ph = kind < 6 && !hp ? PARAPET[kind] : 0, bb = kind >= 8 ? base : base - (fund ?? 3);   // fundação: parede desce abaixo do chão em terreno inclinado
     const body = wall ?? pal[(seed % 100) % pal.length];
+    const dy = (x, z, k) => { if (incl) for (let i = 0; i < 4; i++) if (ring[i * 2] === x && ring[i * 2 + 1] === z) return incl[i * 2 + k]; return 0; };   // muro em ladeira: base e topo de cada canto (tools/muros.py)
     col.setHex(body);
     for (const { ax, az, bx, bz, L, nx, nz } of W) {
-      quad([ax, bb, az], [bx, bb, bz], [bx, top + ph, bz], [ax, top + ph, az], [nx, 0, nz], k, [[0, bb - base], [L, bb - base], [L, h + ph], [0, h + ph]], h, L);
+      quad([ax, bb + dy(ax, az, 0), az], [bx, bb + dy(bx, bz, 0), bz], [bx, top + ph + dy(bx, bz, 1), bz], [ax, top + ph + dy(ax, az, 1), az], [nx, 0, nz], k, [[0, bb - base], [L, bb - base], [L, h + ph], [0, h + ph]], h, L);
       if (kind !== 10) addEdge(grid, ax, az, bx, bz);                   // 10: cobertura, faixa e poste de loja, sem colisão
     }
     if (hp) {
@@ -111,7 +112,7 @@ export function buildBuildings(list, grid, addEdge) {
       continue;
     }
     if (kind >= 8) {                                                    // topo do muro
-      if (kind !== 9) for (const [a, b, c] of cap(ring)) { tri([a[0], top, a[1]], [b[0], top, b[1]], [c[0], top, c[1]], 10, [0, 0], [0, 0], [0, 0]); if (kind === 10) quad([a[0], base, a[1]], [b[0], base, b[1]], [c[0], base, c[1]], [c[0], base, c[1]], DN, 10); }
+      if (kind !== 9) for (const [a, b, c] of cap(ring)) { tri(...[a, b, c].map(q => [q[0], top + dy(q[0], q[1], 1), q[1]]), 10, [0, 0], [0, 0], [0, 0]); if (kind === 10) quad([a[0], base, a[1]], [b[0], base, b[1]], [c[0], base, c[1]], [c[0], base, c[1]], DN, 10); }
       continue;
     }
     if (ph && W.length > 2) {                                            // platibanda: rufo claro em cima e face interna

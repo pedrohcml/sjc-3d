@@ -19,10 +19,10 @@ function cercas(scene, world, P, k) {
   const E = EST[k], B = [], no = () => {}, M = world.meta.muro?.[k] || [];
   const g = (x, z) => { let d = 9, y = world.height(x, z) + 0.3; for (let i = 0; i < M.length; i += 3) { const e = Math.abs(M[i] - x) + Math.abs(M[i + 1] - z); if (e < d) { d = e; y = M[i + 2]; } } return y - 0.15; };   // pé da cerca no piso mais alto dos dois lados (tools/estac.py)
   const pano = (ax, az, bx, bz, grade, tij) => {                                       // mureta e grade: anel fino
-    const L = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / L * 0.1, (bx - ax) / L * 0.1], a = g(ax, az), b = g(bx, bz), t = Math.max(a, b) + E.hm + (E.alto ? E.alto(ax, az) : 0) + (tij ? 0.75 : 0), f = Math.min(a, b) - 2.6;
+    const L = Math.hypot(bx - ax, bz - az), n = [-(bz - az) / L * 0.1, (bx - ax) / L * 0.1], a = g(ax, az), b = g(bx, bz), al = (x, z) => E.alto ? E.alto(x, z) : 0, t = a + E.hm + al(ax, az) + (tij ? 0.75 : 0), f = a - 2.6, s = b - a + al(bx, bz) - al(ax, az), I = [undefined, [0, 0, s, s, s, s, 0, 0]];     // o lance acompanha a ladeira
     const anel = e => [ax - n[0] * e, az - n[1] * e, bx - n[0] * e, bz - n[1] * e, bx + n[0] * e, bz + n[1] * e, ax + n[0] * e, az + n[1] * e];
-    if (!grade) B.push([8, f, t - f, 0, 0, anel(1), tij ? 0xa8705c : E.muro]); if (tij) B.push([8, t - 0.02, 0.09, 0, 0, anel(1.4), E.muro]);
-    B.push([9, grade ? t - E.hm : t - 0.45, grade ? E.hm + E.hg - 0.2 : (tij ? 1 : E.hg) + 0.45, 0, 0, anel(0.35), E.grade]); return t;
+    if (!grade) B.push([8, f, t - f, 0, 0, anel(1), tij ? 0xa8705c : E.muro, ...I]); if (tij) B.push([8, t - 0.02, 0.09, 0, 0, anel(1.4), E.muro, ...I]);
+    B.push([9, grade ? t - E.hm : t - 0.45, grade ? E.hm + E.hg - 0.2 : (tij ? 1 : E.hg) + 0.45, 0, 0, anel(0.35), E.grade, ...I]);
   };
   for (const c of D[k].c) for (let i = 0; i + 3 < c.length; i += 2) {
     const [ax, az, bx, bz] = c.slice(i, i + 4), L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 4));
@@ -247,7 +247,7 @@ function valesul(P, S, w, palmas) {
   { const f = F(-938, 1912, 0.7, -0.7); f.b(2, 0, -6, 9.6, 4.6, 13, 0xe9dfc8); f.b(2, 4.6, -6, 10.6, 0.5, 14, 0x55504a); for (const a of [-0.3, 4.3]) f.b(a, 0.7, 0.55, 3.8, 2.6, 0.15, 0x38505e); f.solido(2, 9.6, -12.5, 0.5); }   // prédio de canto sobre o jardim
   { const x = -905, z = 1904, y = w.height(x, z), n = [[0.72, -0.7], [0.7, 0.72]]; P.cyl([x, y, z], 1.15, 17, WHT); P.box([x, y + 17, z], [0.7, 0, 0.7], [-0.7, 0, 0.7], 1.7, 2.6, 1.7, RED); w.addStaticWall(x - 1, z, x + 1, z); w.addStaticWall(x, z - 1, x, z + 1);   // pilone da esquina
     for (const [a, b] of n) { const f = F(x, z, a, b); f.s('VALE SUL SHOPPING', 0, 9.5, 1.2, 12, 1.5, '#f6f5f1', '#26262a').rotation.z = Math.PI / 2; for (const [i, j] of [[0, 1.75], [-0.6, 1.15], [0.6, 1.15], [0, 0.55]]) f.b(i, 17.1 + j - 0.3, 1.72, 0.55, 0.55, 0.06, 0xffffff); } }
-  totem(P, S, w, -1100, 1694, 0.7, -0.7, 'G5'); totem(P, S, w, -1279, 2069, -0.7, 0.7, 'G2'); totem(P, S, w, -1202, 2144, -0.7, 0.7);
+  totem(P, S, w, -1104.2, 1698.4, 0.7, -0.7, 'G5'); totem(P, S, w, -1279, 2069, -0.7, 0.7, 'G2'); totem(P, S, w, -1202, 2144, -0.7, 0.7);
   // as outras entradas do prédio
   pracaVS(P, S, w);
   { const f = F(-1062, 1998.1, 0.7, 0.716); f.b(0, 0, 0.2, 10, 3.4, 0.3, 0x1f2023); f.b(0, 3.4, 0.6, 11.4, 0.7, 1.2, WHT); for (const a of [-5.4, 0, 5.4]) f.b(a, 0, 0.7, 0.6, 3.4, 1.2, a ? WHT : 0xf5c518); for (let i = -5; i <= 5; i++) f.b(i, 3.55, 1.25, 0.5, 0.4, 0.05, i % 2 ? 0x2b2c30 : 0xf5c518); }   // rampa do estacionamento subterrâneo
@@ -263,7 +263,7 @@ function valesul(P, S, w, palmas) {
   F(-1487.2, 1810, -1, 0).s('ESPAÇO COWORKING', 0, 5.8, 0.3, 11, 1, '#e9e2d2', '#3a3a3e');
   { const f = F(-1093.7, 2091.3, -0.709, -0.705); f.b(-10, 4.1, 0.6, 84, 0.8, 1.2, WHT); for (let i = -5; i <= 3; i++) f.b(i * 9.4 + 2, 3.6, 0.9, 3.2, 0.45, 1.8, RED); f.s('CAPITAL VEÍCULOS', 8, 4.5, 1.22, 9, 0.7, '#f6f5f1', '#c8232c'); }
   // abrigos de ônibus verdes
-  for (const [x, z, a, b] of [[-1020, 1773, 0.7, -0.72], [-1246, 2116, -0.7, 0.71]]) { const f = F(x, z, a, b); f.b(0, 2.5, 0, 6, 0.14, 2.2, 0x1f5c46); f.b(0, 0.3, -0.9, 6, 2.2, 0.08, 0x7fa9a0); for (const e of [-2.8, 2.8]) f.b(e, 0, -0.9, 0.14, 2.5, 0.14, 0x1f5c46); f.b(0, 0.35, -0.4, 4, 0.12, 0.5, 0x1f5c46); }
+  for (const [x, z, a, b] of [[-1020.8, 1773.8, 0.7, -0.72], [-1246, 2116, -0.7, 0.71]]) { const f = F(x, z, a, b); f.b(0, 2.5, 0, 6, 0.14, 2.2, 0x1f5c46); f.b(0, 0.3, -0.9, 6, 2.2, 0.08, 0x7fa9a0); for (const e of [-2.8, 2.8]) f.b(e, 0, -0.9, 0.14, 2.5, 0.14, 0x1f5c46); f.b(0, 0.35, -0.4, 4, 0.12, 0.5, 0x1f5c46); }
 }
 function centervale(P, S, w, palmas) {
   const F = (x, z, a, b) => frente(P, S, w, x, z, a, b);

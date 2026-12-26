@@ -388,7 +388,7 @@ function signTexture() {
 }
 
 // árvores: tronco + copa instanciados; copa achatada/variada por hash
-// árvores reais (mapa de copa 1 m): [x, y, z, altura, raio da copa]; o formato sai do tamanho da copa
+// árvores reais (mapa de copa 1 m): [x, y, z, altura, raio da copa (negativo: copa erguida sobre a pista)]; o formato sai do tamanho da copa
 const TRUNK = new THREE.CylinderGeometry(0.12, 0.22, 1, 8, 1, true).translate(0, 0.5, 0);
 const sph = (det) => new THREE.IcosahedronGeometry(1, det).toNonIndexed().attributes.position.array;
 function lumps(parts, det) {        // junta bolas (cx, cy, cz, rx, ry, rz) numa copa de raio ~1, base em y=0, topo em y=1; normal lisa de elipsoide
@@ -423,17 +423,17 @@ const GREENS = [0x5fb03a, 0x74bd3f, 0x4fa03c, 0x8cc84a, 0x67b548, 0x9ccc4e, 0x3f
 function buildTrees(t) {
   const n = t.length / 5, g = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const by = TREE_TYPES.map(() => []);
-  for (let i = 0; i < n; i++) by[treeType(t[i * 5 + 3], t[i * 5 + 4])].push(i);
+  for (let i = 0; i < n; i++) by[treeType(t[i * 5 + 3], Math.abs(t[i * 5 + 4]))].push(i);
   const trunks = new THREE.InstancedMesh(TRUNK, trunkMat, n);
   let ti = 0;
   by.forEach((ids, k) => {
     if (!ids.length) return;
     const T = TREE_TYPES[k], crowns = new THREE.InstancedMesh(T.lo, crownMat, ids.length);
     ids.forEach((i, j) => {
-      const x = t[i * 5], y = t[i * 5 + 1], z = t[i * 5 + 2], r = t[i * 5 + 4];
+      const x = t[i * 5], y = t[i * 5 + 1], z = t[i * 5 + 2], r = Math.abs(t[i * 5 + 4]);
       const rn = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
       // tronco mínimo por modelo (copa não fecha a rua); a árvore cresce junto para a copa não achatar
-      const tr = Math.max(t[i * 5 + 3] * (T.from + 0.08 * (rn - 0.5)), T.minTr + 0.6 * rn), h = Math.max(t[i * 5 + 3], tr + Math.max(1.5, 0.5 * r)), th = T.trunkW * (0.7 + r / 8);
+      const tr = Math.max(t[i * 5 + 3] * (T.from + 0.08 * (rn - 0.5)), T.minTr + 0.6 * rn, t[i * 5 + 4] < 0 ? 4.7 : 0), h = Math.max(t[i * 5 + 3], tr + Math.max(1.5, 0.5 * r)), th = T.trunkW * (0.7 + r / 8);
       trunks.setMatrixAt(ti++, m4.compose(p.set(x, y - 0.3, z), q.identity(), s.set(th, tr + 0.6, th)));
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rn * 6.28);
       crowns.setMatrixAt(j, m4.compose(p.set(x, y + tr - 0.4, z), q, s.set(r, h - tr + 0.4, r * (0.88 + 0.24 * rn))));

@@ -13,7 +13,7 @@ function sombra(k, s, d, hex, mesa = 0x8a6a48) { const y = k.alto(s, d); k.c(s, 
 function cadeira(k, s, d, hex) { k.bc(s, d, 0, 0.42, 0.45, 0.42, hex); k.bc(s, d + 0.2, 0.45, 0.42, 0.45, 0.06, hex); }
 function mesa(k, s, d, hex, cad = MAD) { sombra(k, s, d, hex, cad); for (const e of [-0.9, 0.9]) cadeira(k, s + e, d, cad); }
 function marco(k, s, d, w, h, hex, linhas, fg = '#f4f4f1', y0 = 0) {                                            // totem com linhas de texto nas duas faces
-  k.bc(s, d, y0, 0.3, h, w, hex); if (y0) k.bc(s, d, 0, 0.2, y0, 0.2, MET); k.bloco(s, d, 0.3, w); const y = k.alto(s, d) + y0;
+  k.bc(s, d, y0, 0.3, h, w, hex); if (y0) k.bc(s, d, 0, 0.2, y0, 0.2, MET); k.bloco(s, d, 0.3, w); const y = y0 - 0.18;   // o quadro k.f já nasce no chão do ponto (+0,3)
   for (const r of ['N', 'S']) linhas.forEach((t, i) => k.f(s, d, r).s(t, 0, y + h - 0.25 - (i + 0.5) * Math.min(0.7, (h - 0.4) / linhas.length), 0.17, w * 0.92, Math.min(0.5, (h - 0.4) / linhas.length * 0.8), hx(hex), fg));
 }
 function parada(k, s, d) { k.bc(s, d, 0, 0.12, 2.9, 0.34, 0x1f5a4a); k.bc(s, d, 2.1, 0.14, 0.6, 0.36, 0xe8ece8); }                          // poste verde do ponto de ônibus
@@ -24,8 +24,8 @@ function guarda(k, a, z, d, hex = 0x5a5e62) { const n = Math.round((z - a) / 2);
 function praca(k) {                                                                                             // praça de árvores inclinadas e a banca
   for (const s of [48, 92, 128, 166]) { banco(k, s, 7.4); }
   for (const [a, b, c, d] of [[24, 6, 34, 13], [70, 6, 82, 14], [112, 6, 124, 14], [146, 6, 156, 13]]) for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8; k.bc(a + (c - a) * t, b + (d - b) * t, 0, 1.7, 0.05, 1.3, 0xb08a6a); }                  // trilhas de tijolo
-  const s = 207, d = 11.6; k.bc(s, d, 0, 7.6, 0.7, 4.4, CON); k.bc(s, d, 0.7, 6, 2.7, 3, 0x4a9ac8); k.bc(s, d, 3.4, 6.6, 0.25, 3.6, 0x24507a); k.bloco(s, d, 7.6, 4.4);
-  const y = k.alto(s, d), f = k.f(s, d - 1.5); f.b(-1.5, y + 0.8, 0.05, 2.5, 2.3, 0.1, 0xf0d838); f.s('VALE CAP', -1.5, y + 2.75, 0.12, 2.1, 0.4, '#4ab0d8', '#ffffff'); f.s('BANCA', -1.5, y + 2.2, 0.12, 1.6, 0.4, '#f0d838', '#24507a'); f.s('ESPLANADA', -1.5, y + 1.75, 0.12, 2.3, 0.4, '#f0d838', '#24507a'); f.s('AQUI TEM', -1.5, y + 1.15, 0.12, 1.6, 0.36, '#f0d838', '#3a8a4a');
+  const s = 204, d = 10.4; k.bc(s, d, 0, 7.6, 0.7, 4.4, CON); k.bc(s, d, 0.7, 6, 2.7, 3, 0x4a9ac8); k.bc(s, d, 3.4, 6.6, 0.25, 3.6, 0x24507a); k.bloco(s, d, 7.6, 4.4);
+  const y = -0.18, f = k.f(s, d - 1.5); f.b(-1.5, y + 0.8, 0.05, 2.5, 2.3, 0.1, 0xf0d838); f.s('VALE CAP', -1.5, y + 2.75, 0.12, 2.1, 0.4, '#4ab0d8', '#ffffff'); f.s('BANCA', -1.5, y + 2.2, 0.12, 1.6, 0.4, '#f0d838', '#24507a'); f.s('ESPLANADA', -1.5, y + 1.75, 0.12, 2.3, 0.4, '#f0d838', '#24507a'); f.s('AQUI TEM', -1.5, y + 1.15, 0.12, 1.6, 0.36, '#f0d838', '#3a8a4a');
   for (const a of [0.7, 2]) { f.b(a, y + 1.3, 0.05, 1.1, 1.8, 0.08, 0x3a7aa8); for (let i = 0; i < 7; i++) f.b(a, y + 1.4 + i * 0.24, 0.1, 1, 0.05, 0.05, 0x6ab0d8); }
   for (let i = 0; i < 4; i++) k.bc(s + 4.2 + i * 0.35, d - 0.6, 0, 0.36, 0.7 - i * 0.17, 1.8, 0x9a988e);
 }
@@ -33,14 +33,14 @@ function oeste(k) {
   parada(k, 76, -8); florada(k, 85, -9.6, 5, 1.8);
   for (const s of [1.6, 4, 6]) sombra(k, s, -8.6, 0x2a2c2e); marco(k, 57.2, -9.4, 0.9, 3, 0xe8e6e0, ['Da Mata'], '#3a3432');
   { const s = 173, d = -8.6; k.bc(s, d, 0, 0.1, 2.6, 0.1, MET); }
-  { const s = 181.4, d = -12.6; k.bc(s, d, 1, 0.12, 1, 2.6, BR); for (const r of ['N', 'S']) { k.f(s, d, r).s('ESTACIONAMENTO', 0, k.alto(s, d) + 1.7, 0.08, 2.4, 0.3, '#f3f4f2', '#26282b'); k.f(s, d, r).s('ESPLANADA', 0, k.alto(s, d) + 1.3, 0.08, 2, 0.3, '#f3f4f2', '#26282b'); } }
-  { const s = 239, d = -8.1; k.f(s, d + 0.35).s('(12) 3921.3000', 0, k.alto(s, d) + 1.2, 0.04, 2.4, 0.5, '#f3f4f2', '#2a4a8a'); }
+  { const s = 181.4, d = -12.6; k.bc(s, d, 1, 0.12, 1, 2.6, BR); for (const r of ['N', 'S']) { k.f(s, d, r).s('ESTACIONAMENTO', 0, -0.18 + 1.7, 0.08, 2.4, 0.3, '#f3f4f2', '#26282b'); k.f(s, d, r).s('ESPLANADA', 0, -0.18 + 1.3, 0.08, 2, 0.3, '#f3f4f2', '#26282b'); } }
+  { const s = 239, d = -8.1; k.f(s, d + 0.35).s('(12) 3921.3000', 0, -0.18 + 1.2, 0.04, 2.4, 0.5, '#f3f4f2', '#2a4a8a'); }
   florada(k, 260, 11.2, 5, 2.6); florada(k, 261, 12.4, 4, 3.2);
 }
 function centro(k) {
   marco(k, 344.6, 11.2, 1.5, 3.4, 0xe8ecee, ['bellsub', 'CURSOS DE', 'MERGULHO'], '#24508a'); parada(k, 321, 9.4);
   marco(k, 334.2, -10.4, 1.1, 4.4, 0x26302e, ['S. Freitas', 'ADVOGADOS']);
-  { const s = 404, d = -8.6, y = k.alto(s, d); k.bc(s, d, 0, 0.12, 4.2, 0.12, MET); k.c(s, d, y + 4.4, 0.9, 0.3, VM); k.bc(s, d, 2.4, 0.3, 2, 0.6, VM); k.bc(s, d, 4, 0.3, 1.5, 1.5, VM); for (const r of ['N', 'S']) k.f(s, d, r).s('CHAVEIRO', 0, y + 4.75, 0.17, 1.4, 0.4, '#c8302a', '#f4f4f1'); }     // placa em forma de chave
+  { const s = 404, d = -8.6, y = -0.18; k.bc(s, d, 0, 0.12, 4.2, 0.12, MET); k.c(s, d, y + 4.4, 0.9, 0.3, VM); k.bc(s, d, 2.4, 0.3, 2, 0.6, VM); k.bc(s, d, 4, 0.3, 1.5, 1.5, VM); for (const r of ['N', 'S']) k.f(s, d, r).s('CHAVEIRO', 0, y + 4.75, 0.17, 1.4, 0.4, '#c8302a', '#f4f4f1'); }     // placa em forma de chave
   marco(k, 431.6, 13.6, 1.1, 3.8, 0x8a8e92, ['rca']); marco(k, 452.8, -9.4, 0.8, 3, 0x4a2e26, ['BOU', 'DOIR'], '#e8dcc8');
   for (const d of [-12, -16]) mesa(k, 465.2, d, 0xf0ece0); parada(k, 480, -8.2); parada(k, 500, 9);
   marco(k, 505.6, -9.4, 1.5, 3, 0x2a7a90, ['Spazio', 'pediátricas'], '#e8c890', 1.6);
@@ -73,8 +73,8 @@ function freitas(k) {
   marco(k, 1280.6, 10.8, 2, 4.6, 0x8a2436, ['Pizza1'], '#f0c838', 1); 
 }
 function mabecor(k) {
-  { const d = 11.5, s = 1330; k.bc(s, d, 1, 15.6, 1.3, 0.06, PR); k.f(s, d - 0.03).s('a arte que abraça o sentir', 0, k.alto(s, d) + 1.65, 0.03, 13, 0.8, '#26282b', '#f4f4f1'); }
-  { const d = 11.5, s = 1317, y = k.alto(s, d); k.bc(s, d, 1.1, 4.6, 1.2, 0.2, 0x4a4442); k.f(s, d - 0.1).s('Casa', 0, y + 2, 0.03, 1.6, 0.36, '#4a4442', '#f4f4f1'); k.f(s, d - 0.1).s('MABECOR', 0, y + 1.55, 0.03, 3.4, 0.5, '#4a4442', '#f4f4f1'); }
+  { const d = 11.5, s = 1330; k.bc(s, d, 1, 15.6, 1.3, 0.06, PR); k.f(s, d - 0.03).s('a arte que abraça o sentir', 0, -0.18 + 1.65, 0.03, 13, 0.8, '#26282b', '#f4f4f1'); }
+  { const d = 11.5, s = 1317, y = -0.18; k.bc(s, d, 1.1, 4.6, 1.2, 0.2, 0x4a4442); k.f(s, d - 0.1).s('Casa', 0, y + 2, 0.03, 1.6, 0.36, '#4a4442', '#f4f4f1'); k.f(s, d - 0.1).s('MABECOR', 0, y + 1.55, 0.03, 3.4, 0.5, '#4a4442', '#f4f4f1'); }
   marco(k, 1311.4, 10.2, 1.8, 2.6, PR, []);
   piso(k, 1345, 1361, -7.4, -14.6, 0x2f6ab0); piso(k, 1348, 1358, -9.6, -12.6, 0xe0b83a); guarda(k, 1345, 1361, -14.8);                                       // academia ao ar livre
   for (const [s, d, h] of [[1347, -9, 1.4], [1350, -12.8, 1.7], [1353.4, -9, 1.3], [1356.6, -12.8, 1.7], [1359.4, -9.4, 1.4]]) { const y = k.alto(s, d); k.bc(s, d, 0, 1.4, 0.12, 0.5, AZ); for (const e of [-0.5, 0.5]) k.c(s + e, d, y, 0.06, h, AZ); k.viga([s - 0.5, d, y + h], [s + 0.5, d, y + h], 0.08, 0xf0c838, 0.08); k.bc(s, d + 0.2, 0.5, 0.5, 0.08, 0.4, 0xf0c838); k.bloco(s, d, 1.4, 0.6); }

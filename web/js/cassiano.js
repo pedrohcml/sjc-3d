@@ -4,6 +4,7 @@
 import * as THREE from './three.js';
 import { parts } from './buildings.js';
 import { perto } from './shoppings.js';
+import { toon } from './materials.js';
 import { kit, carro, folha, poste } from './andromeda.js';
 
 const EIXO = [[-3035.9,1351.7],[-3033.1,1366.4],[-3031.4,1406.2],[-3037.4,1445.7],[-3044.2,1485.1],[-3050.6,1524.6],[-3051.4,1564.6],[-3049.2,1604.5],[-3049.9,1644.3],[-3055.3,1684.0],[-3065.3,1722.2],[-3080.6,1759.2],[-3089.1,1798.2],[-3095.8,1837.6],[-3102.6,1877.1],[-3109.3,1916.5],[-3115.8,1956.0],[-3118.1,1995.8],[-3114.8,2035.7],[-3121.9,2075.0],[-3130.0,2114.1],[-3144.9,2151.0],[-3157.2,2189.0],[-3165.8,2228.0],[-3172.8,2267.4],[-3179.6,2306.8],[-3186.5,2346.2],[-3193.3,2385.6],[-3200.1,2425.0],[-3207.0,2464.5],[-3213.8,2503.9],[-3220.7,2543.3],[-3226.5,2582.8],[-3231.8,2622.5],[-3238.7,2661.9],[-3248.1,2700.7],[-3255.2,2740.1],[-3262.0,2779.5],[-3268.7,2818.9],[-3275.5,2858.4],[-3282.3,2897.8],[-3289.0,2937.2],[-3295.8,2976.6],[-3302.6,3016.0],[-3309.3,3055.5],[-3316.1,3094.9],[-3322.5,3134.4],[-3328.8,3173.9],[-3335.1,3213.4],[-3341.4,3252.9],[-3347.7,3292.4],[-3353.5,3332.0],[-3359.4,3371.5],[-3361.8,3411.0],[-3365.3,3450.0],[-3385.2,3483.9],[-3412.5,3513.2],[-3416.4,3517.4]];
@@ -22,6 +23,8 @@ function local(P, S, w, s0, d0) {
     b: (s, d, y, ls, h, ld, hex, up, base) => { const q = rua(s, d); P.box([q.x, (base ?? y0) + y, q.z], [q.u[0], 0, q.u[1]], [q.v[0], 0, q.v[1]], ls / 2, h, ld / 2, hex, up); },
     c: (s, d, y, r, h, hex) => P.cyl(k.at(s, d, y), r, h, hex),
     bc: (s, d, y, ls, h, ld, hex) => { const q = rua(s, d); k.b(s, d, y, ls, h, ld, hex, undefined, w.height(q.x, q.z) + 0.12); },
+    // faixa de muro de (s0, d0) a (s1, d1) que acompanha a ladeira: emendada na vizinha não faz degrau
+    fita: (s0, d0, s1, d1, y, h, e, hex) => { const p = rua(s0, d0), q = rua(s1, d1), a = w.height(p.x, p.z) + 0.12, b = w.height(q.x, q.z) + 0.12, L = Math.hypot(q.x - p.x, q.z - p.z), u = [(q.x - p.x) / L, (b - a) / L, (q.z - p.z) / L]; P.box([(p.x + q.x) / 2, (a + b) / 2 + y, (p.z + q.z) / 2], u, [-u[2], 0, u[0]], L / 2 + 0.01, h, e / 2, hex); },
     // viga entre dois pontos (s, d, y)
     viga: (a, b, e, hex, larg = e) => { const p = k.at(...a), q = k.at(...b), v = p.map((m, i) => q[i] - m), l = Math.hypot(...v), u = v.map(m => m / l), h = Math.hypot(u[0], u[2]) || 1, n = [-u[2] / h, 0, u[0] / h]; P.box(p.map((m, i) => (m + q[i]) / 2), u, n, l / 2, e, larg / 2, hex, [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]].map(m => m * -1)); },
     f: (s, d, rumo) => { const q = rua(s, d), e = Math.sign(d) || 1, n = rumo === 'N' ? [-q.u[0], -q.u[1]] : rumo === 'S' ? q.u : rumo ? rumo : [-q.v[0] * e, -q.v[1] * e]; return F(q.x, q.z, ...n); },
@@ -45,21 +48,29 @@ function alambrado(k, s0, d0, s1, d1, h, hex) { const l = Math.hypot(s1 - s0, d1
 const bola = (k, s, d, r, hex = 0x4a8238) => { k.bc(s, d, 0, r * 1.5, r * 0.5, r * 1.5, hex); k.bc(s, d, r * 0.4, r * 2, r * 0.9, r * 1.5, hex); k.bc(s, d, r * 0.4, r * 1.5, r * 0.9, r * 2, hex); k.bc(s, d, r * 1.2, r * 1.4, r * 0.45, r * 1.4, hex); };
 
 // ---------------------------------------------------------------- Sunset Park: torii do Monumento Colônia Japonesa, mureta curva e jardim de arbustos podados
+// medidas da prefeitura: 17 m de altura e 21 m de largura; pés, rumo e mureta em anel pelas fotos e pelo satélite
 function torii(P, S, w) {
-  const k = local(P, S, w, 79, 30), LJ = 0xe0662a, LE = 0xb84a1c, A = [76.4, 20], B = [82, 42], m = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], ns = 0.97, nd = -0.25, lado = (t, e) => { const [s, d] = m(t); return [s + ns * e, d + nd * e]; };
-  for (const [t, i] of [[0.12, 1], [0.88, -1]]) {
-    const [s, d] = m(t); for (let j = 0; j < 6; j++) k.b(s, d, j * 0.36 - 0.3, 4.4 - j * 0.46, 0.37, 4.4 - j * 0.46, j % 2 ? 0xa8a6a0 : 0xb2b0aa); k.bloco(s, d, 3.8, 3.8);
-    for (const e of [-0.42, 0.42]) { const p = lado(t, e), q = lado(t + i * 0.1, e); k.viga([p[0], p[1], 1.6], [q[0], q[1], 9.2], 0.62, LJ, 0.62); }
+  const k = local(P, S, w, 79, 30), LJ = 0xd84a28, LE = 0xb03a1c, CZ = 0x8e9294, C = [-3065.2, 1425.2], X = [-0.971, 0.24], Y0 = w.height(...C) + 0.1;
+  const at = (u, v, y) => [C[0] + X[0] * u - X[1] * v, Y0 + y, C[1] + X[1] * u + X[0] * v];                      // u ao longo do portal, v para as frentes
+  const viga = (a, b, h, larg, hex) => { const v = a.map((m, i) => b[i] - m), l = Math.hypot(...v), u = v.map(m => m / l), q = Math.hypot(u[0], u[2]), n = q > 0.01 ? [-u[2] / q, 0, u[0] / q] : [1, 0, 0], up = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]], s = up[1] < 0 ? -1 : 1; P.box(a.map((m, i) => (m + b[i]) / 2 - up[i] * s * h / 2), u, n, l / 2, h, larg / 2, hex, up.map(m => m * s)); };
+  for (const e of [-1, 1]) {
+    const g = new THREE.CylinderGeometry(1.5, 3, 3.1, 4).rotateY(Math.PI / 4).toNonIndexed(); g.computeVertexNormals(); const m = new THREE.Mesh(g, toon({ color: CZ })); m.position.set(...at(6.65 * e, 0, 0.95)); m.rotation.y = Math.atan2(-X[1], X[0]); m.castShadow = m.receiveShadow = true; S.add(m);
+    const pe = f => at(e * (6.65 - 2.45 * f), 0, 2.4 + 11.8 * f); for (let i = 0; i < 9; i++) { const l = 1.55 - i * 0.045; viga(pe(i / 9), pe((i + 1) / 9), l, l, LJ); viga(pe((i + 0.98) / 9), pe((i + 1) / 9), l + 0.03, l + 0.03, LE); }      // coluna em gomos, afinando
   }
-  { const p = m(0.1), q = m(0.9); k.viga([p[0], p[1], 6.4], [q[0], q[1], 6.4], 0.6, LJ, 0.5); }                                              // viga baixa
-  { const p = m(0.5); k.b(p[0], p[1], 6.6, 0.5, 2.3, 0.9, LE); }
-  // telhado: grade preta curva, pontas erguidas
-  const yt = t => 9.1 + 6.4 * (t - 0.5) ** 2, N = 12; for (const e of [-2.6, -1.3, 0, 1.3, 2.6]) for (let i = 0; i < N; i++) { const a = -0.06 + 1.12 * i / N, b = -0.06 + 1.12 * (i + 1) / N; k.viga([...lado(a, e), yt(a)], [...lado(b, e), yt(b)], e ? 0.26 : 0.5, e ? PR : LJ, e ? 0.2 : 0.6); }
-  for (let i = 0; i <= 30; i++) { const t = -0.06 + 1.12 * i / 30; k.viga([...lado(t, -2.7), yt(t) + 0.25], [...lado(t, 2.7), yt(t) + 0.25], 0.14, PR, 0.14); }
-  // mureta branca curva com o nome da praça
-  for (let i = 0; i < 14; i++) { const g = (200 + i * 10) * Math.PI / 180; k.bc(66 + 7 * Math.cos(g), 30 + 7 * Math.sin(g), 0, 1.35, 0.75, 0.4, BR); }
+  k.bloco(76.1, 24.5, 4, 4); k.bloco(81.2, 36.7, 4, 4);
+  for (const [y, l] of [[9.95, 6.7], [10.45, 7], [10.95, 7.3]]) viga(at(-l, 0, y), at(l, 0, y), 0.51, 0.95, LJ); for (let u = -6; u <= 6; u += 1.5) for (const v of [-0.5, 0.5]) viga(at(u, v, 9.7), at(u, v, 11.2), 0.1, 0.08, LE);                                // viga baixa, pontas em bisel
+  // cumeeira e beirais sobem para as pontas; o beiral é mais curto, mais baixo e cinturado no meio
+  const cume = t => at(10.5 * t, 0, 15.2 + 1.8 * t * t), beira = (t, e) => at(8.3 * t, e * (2.3 + 1.6 * t * t), 14.2 - 1.8 * t * t), mix = (a, b, f) => a.map((m, i) => m + (b[i] - m) * f), N = 16, T = i => -1 + 2 * i / N;
+  for (let i = 0; i < N; i++) {
+    const a = T(i), b = T(i + 1), alto = t => at(9 * t, 0, 14.4 + 0.9 * t * t); viga(alto(a), alto(b), 1.35, 1.1, LJ); viga(cume(a), cume(b), 0.34, 0.4, LJ);
+    for (const e of [-1, 1]) for (const f of [0.33, 0.66, 1]) viga(mix(cume(a), beira(a, e), f), mix(cume(b), beira(b, e), f), 0.14, 0.16, PR);
+  }
+  for (let i = 0; i <= 66; i++) { const t = -1 + i / 33; for (const e of [-1, 1]) viga(cume(t), beira(t, e), 0.07, 0.21, CZ); }          // ripas do telhado: fechado de longe, vazado de perto
+  { const x = -3063.4, z = 1410, y = w.height(x, z); P.cyl([x, y, z], 0.08, 9.5, 0xa8acae); P.box([x, y + 9.4, z], [X[0], 0, X[1]], [-X[1], 0, X[0]], 0.45, 0.14, 0.15, 0x5a5e62); }      // poste fino do jardim
+  // mureta em anel em volta do portal, aberta onde o caminho passa por baixo dele
+  for (let i = 0; i < 60; i++) { const [a, b] = [i, i + 1].map(j => { const g = j * Math.PI / 30, q = at(11.7 * Math.cos(g), 7.8 * Math.sin(g), 0); q[1] = w.height(q[0], q[2]) + 0.35; return q; }); if (Math.abs(11.7 * Math.cos((i + 0.5) * Math.PI / 30)) < 2.4) continue; viga(a, b, 1.3, 0.35, 0xe2e0da); w.addStaticWall(a[0], a[2], b[0], b[2]); }
   // jardim japonês: bolas podadas, pedras e o riacho
-  for (const [s, d, r] of [[34, 47, .6], [38, 45, .5], [48, 50, .7], [57, 38, .6], [61, 35, .7], [63, 41, .5], [68, 43, .6], [70, 36, .5], [56, 48, .7], [14, 43, .6], [10, 46, .5], [24, 40, .6], [30, 41, .5], [36, 39, .7], [42, 40, .5], [84, 24, .5], [88, 25, .5], [92, 26, .5], [96, 25, .5], [100, 24, .6], [98, 38, .7]]) bola(k, s, d, r);
+  for (const [s, d, r] of [[34, 47, .6], [38, 45, .5], [48, 50, .7], [57, 38, .6], [61, 35, .7], [63, 41, .5], [68, 43, .6], [70, 36, .5], [56, 48, .7], [14, 43, .6], [10, 46, .5], [24, 40, .6], [30, 41, .5], [36, 39, .7], [42, 40, .5], [86, 22, .5], [88, 25, .5], [92, 26, .5], [96, 25, .5], [100, 24, .6], [98, 38, .7]]) bola(k, s, d, r);
   for (const [s, d, r] of [[66, 39, 1], [67.6, 41, .7], [64.6, 42, .8], [44, 53, .6], [50, 54.5, .7], [31, 49, .6]]) k.bc(s, d, -0.1, r * 1.5, r * 0.8, r, 0x8a8880);
   for (const [a, b] of [[[28, 47], [38, 51]], [[38, 51], [46, 50]], [[46, 50], [54, 54]], [[54, 54], [66, 55]]]) { for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6; k.bc(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.01, 2.1, 0.05, 1.3, 0x4a8aa0); } }
   for (const [s, d] of [[118, 37], [104, 50], [135, 50], [120, 63], [222, 31], [238, 45]]) { k.bc(s, d, 0, 1.6, 0.42, 0.45, 0xc8c4b8); }                                                     // bancos de concreto
@@ -128,7 +139,7 @@ function golden(P, S, w) {
   const gu = s => s < 800 ? 27 - (s - 780) * 0.4 : s < 820 ? 19 - (s - 800) * 0.3 : 13 - (s - 820) * 0.15;
   for (let i = 0; i < 9; i++) { const s = 786 + i * 4.4, d = gu(s) + 3.2; k.bc(s, -d, 0, 0.22, 1.5, 0.22, 0x6a4a34); k.bc(s, -d, 1.4, 1.7, 1.7, 1.7, 0x3a7030); k.bc(s, -d, 1.5, 1.76, 0.5, 1.76, 0x437c38); k.bc(s + 2.2, -d + 0.6, 0, 0.16, 0.8, 0.16, AM); if (s > 792 && s < 820 && ri(i * 9) > 0.35) k.carro(s + 2.2, -(d + 3), 'd', i + 400); }
   // Time Center: totens da entrada
-  k.bc(829, -13.6, 0, 1.3, 7.4, 0.5, 0xc4c8cc); { const f = k.f(829, -13.3); f.s('TIME CENTER', 0, 6.4, 0.06, 1.2, 0.5, '#c4c8cc', '#3a4a5a'); f.b(0, 2, 0.02, 1, 3.6, 0.06, 0x8a98a6); } k.bloco(829, -13.6, 1.4, 0.6);
+  k.bc(825, -13.6, 0, 1.3, 7.4, 0.5, 0xc4c8cc); { const f = k.f(825, -13.3); f.s('TIME CENTER', 0, 6.4, 0.06, 1.2, 0.5, '#c4c8cc', '#3a4a5a'); f.b(0, 2, 0.02, 1, 3.6, 0.06, 0x8a98a6); } k.bloco(825, -13.6, 1.4, 0.6);
   k.bc(836, -13.4, 0, 1.6, 3.6, 0.35, BR); { const f = k.f(836, -13.2); f.s('MINISTÉRIO PÚBLICO', 0, 3, 0.06, 1.5, 0.3, '#f3f4f2', '#7a1c24'); f.s('DO TRABALHO', 0, 2.6, 0.06, 1.5, 0.3, '#f3f4f2', '#7a1c24'); }
   // geradores: três contêineres verdes atrás do alambrado
   for (const [i, s] of [902, 906.4, 910.8].entries()) { k.bc(s, -13.8, 0.2, 3.8, 2.5, 2.4, 0x3f7a4a); for (let j = 0; j < 6; j++) k.bc(s - 1.5 + j * 0.6, -12.55, 0.5, 0.36, 1.8, 0.08, 0x2f5f3a); k.bloco(s, -13.8, 3.8, 2.4); }
@@ -148,7 +159,7 @@ function parque(P, S, w) {
   k.bc(1155, -33, 0.02, 9, 0.08, 9, 0x6a9a4a); bola(k, 1155, -33, 0.8);
   // pavilhão térreo de vidro da RDC, com o tapume roxo
   { const f = k.f(1236, -47); f.b(0, 0, -5, 56, 3.4, 10, 0xe8e8e4); f.b(0, 0.2, 0.05, 52, 2.7, 0.1, 0x6a94a8); for (let i = 0; i <= 18; i++) f.b(-26 + i * 2.9, 0, 0.14, 0.14, 3.2, 0.12, BR); f.b(0, 3.2, 0.4, 57, 0.6, 1.2, BR); f.solido(0, 56, -10, 0); }
-  for (let i = 0; i < 10; i++) { k.bc(1178 + i * 2.6, -54, 0, 2.55, 2.4, 0.1, i % 3 ? 0x4a3a8a : 0x5a4a9a); } k.parede(1177, -54, 1203, -54);
+  for (let i = 0; i < 10; i++) { k.fita(1177 + i * 2.6, -54, 1179.6 + i * 2.6, -54, 0, 2.4, 0.1, i % 3 ? 0x4a3a8a : 0x5a4a9a); } k.parede(1177, -54, 1203, -54);
   for (const [s, d] of [[1160, 24], [1150, 24], [1192, 14], [1226, 20], [1254, 28]]) k.bc(s, -d, 0, 1.6, 0.42, 0.45, 0xc8c4b8);
   for (const s of [1112, 1150, 1190, 1232]) { const q = rua(s, -16); poste(P, w, q.x, q.z, 7); }
 }
@@ -205,7 +216,7 @@ function edp(P, S, w) {
 
 // ---------------------------------------------------------------- canteiro central estreito de concreto onde as duas pistas do mapa se encostam (leito 0,45 m acima do terreno) e placa do terrenão
 function canteiros(P, S, w) {
-  const k = local(P, S, w, 1000, 0); for (const [a, b] of [[424, 516], [523, 640], [856, 1036], [1045, 1240]]) for (let s = a; s < b; s += 4) { const l = Math.min(4, b - s), q = rua(s + l / 2, 0); k.b(s + l / 2, 0, 0.1, l + 0.03, 0.54, 0.7, 0xc4c0b4, undefined, w.height(q.x, q.z)); }
+  const k = local(P, S, w, 1000, 0); for (const [a, b] of [[424, 516], [523, 640], [856, 1036], [1045, 1240]]) for (let s = a; s < b; s += 4) { const l = Math.min(4, b - s); k.fita(s, 0, s + l, 0, -0.02, 0.54, 0.7, 0xc4c0b4); }
 }
 function terreno(P, S, w) {
   const k = local(P, S, w, 1042, 16), f = k.f(1042, 15.6); f.b(0, 0.4, 0, 8, 3.4, 0.12, AZ); f.b(0, 0.5, 0.07, 7.8, 1.4, 0.04, BR); f.s('RIBEIRO AQUINO', 0, 3, 0.12, 7, 1, '#2a62b8', '#f3f4f2'); f.s('IDEALIZA', 0, 1.2, 0.12, 5, 0.9, '#f3f4f2', '#24489a'); for (const a of [-3.6, 3.6]) f.b(a, 0, -0.15, 0.16, 3.8, 0.16, MAD);
