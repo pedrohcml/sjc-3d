@@ -20,6 +20,7 @@ import { addVillaLobos } from './villalobos.js';
 import { addBarao } from './barao.js';
 import { addAnchieta } from './anchieta.js';
 import { addBorbaGato } from './borbagato.js';
+import { addJuscelino } from './juscelino.js';
 import { addCidadeJardim } from './cidadejardim.js';
 import { addGuadalupe } from './guadalupe.js';
 import { addWater } from './water.js';
@@ -339,7 +340,7 @@ function loop(now) {
 await world.load((s) => ui('loading').textContent = `Carregando ${s}…`);
 mapImg = world.groundTex.image;
 addLandmarks(scene, world.meta, world);
-addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world); addAndromeda(scene, world); addCassiano(scene, world); addSete(scene, world); addQuinze(scene, world); addGuilhermino(scene, world); addRubiao(scene, world); addLongo(scene, world); addVillaLobos(scene, world); addBarao(scene, world); addAnchieta(scene, world); addBorbaGato(scene, world); addCidadeJardim(scene, world); addGuadalupe(scene, world); const replica = await addReplica(scene, world);
+addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world); addAndromeda(scene, world); addCassiano(scene, world); addSete(scene, world); addQuinze(scene, world); addGuilhermino(scene, world); addRubiao(scene, world); addLongo(scene, world); addVillaLobos(scene, world); addBarao(scene, world); addAnchieta(scene, world); addBorbaGato(scene, world); addJuscelino(scene, world); addCidadeJardim(scene, world); addGuadalupe(scene, world); const replica = await addReplica(scene, world);
 addWater(scene, world);
 const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);

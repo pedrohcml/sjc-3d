@@ -6,7 +6,7 @@ import importlib, json, pathlib, sys, numpy as np, shapely, shapely.ops
 import terra
 
 SAIDA = pathlib.Path(__file__).parents[1] / "web/data/replica.json"
-VIAS = ["nove", "sj", "ab", "nd", "an", "cr", "ss", "qz", "jg", "rj", "fl", "hv", "bb", "ac", "cj", "gd", "bg"]
+VIAS = ["nove", "sj", "ab", "nd", "an", "cr", "ss", "qz", "jg", "rj", "fl", "hv", "bb", "ac", "cj", "gd", "bg", "jk"]
 SEED = 590                                                     # parede lisa, sem caixa d'água: a fachada é desenhada por cima
 TRECHO = 90                                                    # m de rua por grupo de desenho
 R = lambda q: np.round(np.asarray(q, float), 2).ravel().tolist()
