@@ -61,7 +61,7 @@ const world = new World(scene);
 // ---------------------------------------------------------------- estado
 const person = makePerson(), car = makeCar();
 scene.add(person, car);
-const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, walk: 0 };           // pedestre
+const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, walk: 0, vx: 0, vz: 0 };           // pedestre
 const C = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, speed: 0, steer: 0 }; // carro
 let driving = false;
 let camYaw = 0, camPitch = 0.25, camLastMouse = 0, camExtra = 0;
@@ -91,7 +91,7 @@ function toggleCar() {
   if (driving) {
     driving = false;
     P.x = C.x + Math.cos(C.yaw) * 2.2; P.z = C.z - Math.sin(C.yaw) * 2.2;   // desce pela esquerda
-    P.y = world.ground(P.x, P.z, C.y + 1); P.yaw = C.yaw;
+    P.y = world.ground(P.x, P.z, C.y + 1); P.yaw = C.yaw; P.vx = P.vz = 0;
     C.speed = 0;
   } else if (Math.hypot(P.x - C.x, P.z - C.z) < 4.5) {
     driving = true;
@@ -108,20 +108,21 @@ function stepPerson(dt) {
     const a = camYaw;
     mx = Math.sin(a) * fwd - Math.cos(a) * side; mz = Math.cos(a) * fwd + Math.sin(a) * side;
     const l = Math.hypot(mx, mz); mx /= l; mz /= l;
-    P.yaw = Math.atan2(mx, mz);
   }
-  const nx = P.x + mx * sp * dt, nz = P.z + mz * sp * dt;
+  const seg = q => 1 - Math.exp(-dt * q), ox = P.x, oz = P.z, y0 = P.yaw;                                        // ganha e perde velocidade aos poucos e vira o corpo sem estalo
+  P.vx += (mx * sp - P.vx) * seg(mx || mz ? 9 : 12); P.vz += (mz * sp - P.vz) * seg(mx || mz ? 9 : 12);
+  if (mx || mz) { const d = Math.atan2(mx, mz) - P.yaw; P.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * seg(11); }
+  const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
   if (world.inside(nx, nz)) { P.x = nx; P.z = nz; }
   world.collide(P, 0.4, P.y);
   const g = world.ground(P.x, P.z, P.y);
   if (keys.Space && P.y <= g + 0.05) P.vy = 5;
   P.vy -= 18 * dt; P.y += P.vy * dt;
   if (P.y < g) { P.y = g; P.vy = 0; }
-  P.walk += (fwd || side) ? dt * sp * 2.2 : 0;
+  const anda = Math.hypot(P.x - ox, P.z - oz), v = dt ? Math.min(anda / dt, 8) : 0; P.walk = (P.walk + Math.min(anda, 0.5) / person.userData.ciclo(v)) % 1;     // distância andada de fato: encostado na parede, para
   person.position.set(P.x, P.y, P.z);
   person.rotation.y = P.yaw;
-  const s = (fwd || side) ? Math.sin(P.walk) * 0.6 : 0, { legs, arms } = person.userData;
-  legs[0].rotation.x = s; legs[1].rotation.x = -s; arms[0].rotation.x = -s; arms[1].rotation.x = s;
+  person.userData.anima(P.walk, v < 0.05 ? 0 : v, dt, P.y > g + 0.12, dt ? (P.yaw - y0) / dt : 0);
 }
 
 function stepCar(dt, input) {
@@ -162,7 +163,7 @@ function stepCar(dt, input) {
   car.rotation.set(0, 0, 0);
   car.rotateY(C.yaw); car.rotateX(-pitch); car.rotateZ(roll);
   for (const w of car.userData.wheels) w.rotation.x += C.speed * dt / 0.33;
-  car.userData.wheels[0].rotation.y = car.userData.wheels[1].rotation.y = C.steer;
+  car.userData.wheels[0].rotation.y = car.userData.wheels[1].rotation.y = C.steer; car.userData.volante.rotation.z = -C.steer * 3;
 }
 
 // ---------------------------------------------------------------- câmera
@@ -321,7 +322,8 @@ function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   if (!mapOpen && !efeitos.aberto) {
     if (driving) stepCar(dt, true); else { stepPerson(dt); stepCar(dt, false); }
-    person.visible = !driving;
+    if (person.parent !== (driving ? car : scene)) (driving ? car : scene).add(person);                       // ao volante, o boneco vai sentado no carro
+    if (driving) { person.position.fromArray(car.userData.banco); person.rotation.y = 0; person.userData.dirige(C.steer); }
     if (driving) { P.x = C.x; P.z = C.z; P.y = C.y; }
   }
   stepCamera(dt);
@@ -342,5 +344,5 @@ const [sx, , sz] = world.meta.spawn;
 teleport(sx, sz);
 P.x = sx + 3;
 ui('loading').style.display = 'none';
-window.__game = { world, P, C, teleport, camera, renderer, scene, sun, efeitos, ceu, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
+window.__game = { world, P, C, person, car, teleport, camera, renderer, scene, sun, efeitos, ceu, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
 requestAnimationFrame(loop);
