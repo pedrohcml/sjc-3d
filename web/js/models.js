@@ -246,6 +246,13 @@ export function makeCar() {
     for (let i = 0; i < 5; i++) r.poe(new THREE.CylinderGeometry(0.0055, 0.0055, 0.008, 6).rotateZ(Math.PI / 2), 0x4a4e54, [s * 0.088, 0.032 * Math.cos(i * 1.2566), 0.032 * Math.sin(i * 1.2566)], liso);
     r.em(w);
   }
-  g.userData = { wheels, volante, banco: [0.36, 0.5 - QUADRIL, -0.12] };
+  // sombra de contato: o vão sob o assoalho não vê o céu, e o mapa de sombra do sol não escurece isso; mais forte junto aos pneus
+  const nx = 64, nz = 128, D = new Uint8Array(nx * nz * 4), cx = (x, z, a, b, r) => Math.hypot(Math.max(Math.abs(x) - a + r, 0), Math.max(Math.abs(z) - b + r, 0)) - r;      // distância a um retângulo de canto redondo
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = ((i + 0.5) / nx - 0.5) * 2.7, z = ((j + 0.5) / nz - 0.5) * 5.2, pneu = Math.min(...EIXOS.map(c => cx(Math.abs(x) - 0.765, z - c, 0.1, 0.15, 0.05)));
+    D[(j * nx + i) * 4 + 3] = 255 * Math.max(0.8 * (1 - suave(-0.3, 0.42, cx(x, z, 0.85, 2.05, 0.35))), 0.92 * (1 - suave(0, 0.2, pneu))); }
+  const tx = new THREE.DataTexture(D, nx, nz); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.needsUpdate = true;
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.2).rotateX(-Math.PI / 2).scale(1, 1, -1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
+  sombra.renderOrder = 2; g.add(sombra);                                      // depois da pintura da rua (1)
+  g.userData = { sombra, wheels, volante, banco: [0.36, 0.5 - QUADRIL, -0.12] };
   return g;
 }

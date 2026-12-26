@@ -1,4 +1,4 @@
-// Melhorias gráficas (menu de pausa, tecla P). Nuvens, sombras nítidas e raios de sol vêm ligados; sem efeito de tela o jogo desenha direto.
+// Melhorias gráficas (menu de pausa, tecla P). O que está em PADRAO vem ligado; sem efeito de tela o jogo desenha direto.
 // Efeito de material entra como #define nos materiais toon (nenhum custo desligado; ligar recompila os shaders).
 // Efeito de tela usa uma passada a mais: cena em HDR -> oclusão / neblina / brilho -> tom -> tela.
 import * as THREE from './three.js';
@@ -18,10 +18,12 @@ const LISTA = [
   ['nuvens', 'Nuvens volumétricas', 'Nuvens em 3D que andam com o vento e fazem sombra na cidade', 'leve', '', 0],
   ['nitida', 'Sombras nítidas', 'Mapa de sombra com o dobro da resolução', 'médio', '', 0],
   ['neblina', 'Raios de sol', 'Feixes de luz cortando o ar entre prédios e árvores', 'médio', '', 1],
+  ['volume', 'Luzes volumétricas', 'O sol acende o ar até o horizonte: feixes descem pelas clareiras das nuvens', 'médio', '', 1],
   ['brilho', 'Bloom emissivo', 'Halo em faróis e em tudo que emite luz (pronto para o fogo da Revap)', 'leve', '', 1],
   ['aces', 'Tom de cinema (ACES)', 'ACES filmic: mais contraste e altas luzes suaves', 'leve', '', 1],
+  ['grade', 'Color grading', 'Sombras azuladas, luzes douradas, mais contraste e cor, bordas da tela um pouco mais escuras', 'leve', '', 1],
 ];
-const PADRAO = ['nuvens', 'nitida', 'neblina'];                            // já vêm ligados; quem desligar fica em localStorage.fxNao
+const PADRAO = ['nuvens', 'nitida', 'neblina', 'volume', 'grade'];                            // já vêm ligados; quem desligar fica em localStorage.fxNao
 export const fx = Object.fromEntries(LISTA.map(([id]) => [id, PADRAO.includes(id)]));
 try { for (const id of JSON.parse(localStorage.fx || '[]')) if (id in fx) fx[id] = true; for (const id of JSON.parse(localStorage.fxNao || '[]')) if (id in fx) fx[id] = false; } catch { /* preferência antiga ou corrompida: tudo desligado */ }
 
@@ -231,26 +233,36 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
         oc += max(0.0, dot(v, n) / max(l2, 1e-3) - 0.08 - (0.02 + 0.006 * d) / max(l2, 0.05)) * (1.0 - smoothstep(raio * 0.5, raio * 1.6, l2)); }
       gl_FragColor = vec4(clamp(1.0 - oc / 14.0 * 4.2 * (1.0 - smoothstep(90.0, 220.0, d)), 0.38, 1.0), d, 0.0, 1.0); }`, { prof: V(null), invP: V(null), P: V(null), px: V(new THREE.Vector2()) });
   const mBorra = passe(`uniform sampler2D t; uniform vec2 dir; void main(){ vec2 c = texture2D(t, uv0).rg; float s = c.r, w = 1.0; for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(t, uv0 + dir * float(i)).rg; float k = exp(-float(i * i) * 0.12) * step(abs(q.g - c.g), 0.06 * c.g + 0.1); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, { t: V(null), dir: V(new THREE.Vector2()) });
-  const mNeb = passe('#include <packing>\n' + PROF + IGN + NUV_GLSL + `uniform mat4 camM, luzM; uniform sampler2D sombra; uniform vec3 sol, cor; uniform float chao, tempo;
-    void main(){ vec3 p = pos(uv0, cru(uv0)); vec3 o = camM[3].xyz, r = mat3(camM) * p; float D = min(length(r), 170.0); r = normalize(r);
+  const mNeb = passe('#include <packing>\n' + PROF + IGN + NUV_GLSL + `uniform mat4 camM, luzM; uniform sampler2D sombra; uniform vec3 sol, cor; uniform float chao, tempo; uniform vec2 usa;                       // usa: raios de perto, luz volumétrica de longe
+    void main(){ float z0 = cru(uv0); vec3 p = pos(uv0, z0); vec3 o = camM[3].xyz, r = mat3(camM) * p; float fim = length(r), D = min(fim, 170.0); r = normalize(r);
       float g = 0.62, c = dot(r, sol), hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5) * 0.25, T = 1.0, st = D / 22.0, nv = 0.15 + 0.85 * sombraNuvem(o + r * 40.0); vec3 L = vec3(0.0);
-      for (int i = 0; i < 22; i++) { vec3 q = o + r * (float(i) + ign(gl_FragCoord.xy)) * st; vec4 s = luzM * vec4(q, 1.0); float lz = 1.0;
+      if (usa.x > 0.5) for (int i = 0; i < 22; i++) { vec3 q = o + r * (float(i) + ign(gl_FragCoord.xy)) * st; vec4 s = luzM * vec4(q, 1.0); float lz = 1.0;
         if (s.x > 0.0 && s.x < 1.0 && s.y > 0.0 && s.y < 1.0 && s.z < 1.0) lz = step(s.z - 0.0008, unpackRGBAToDepth(textureLod(sombra, s.xy, 0.0)));
         float den = 0.003 * exp(-max(q.y - chao, 0.0) / 28.0) * (1.0 + 0.35 * sin(q.x * 0.07 + tempo * 0.3) * sin(q.z * 0.09 - tempo * 0.2)), a = exp(-den * st);
         L += T * (1.0 - a) * (cor * 0.3 + vec3(1.0, 0.88, 0.66) * lz * nv * (0.12 + 3.4 * hg)); T *= a; }
-      if (cru(uv0) >= 1.0) { L *= 0.3; T = mix(1.0, T, 0.45); }          // o céu já traz o próprio clarão
-      gl_FragColor = vec4(L, T); }`, { prof: V(null), invP: V(null), camM: V(null), luzM: V(null), sombra: V(null), sol: V(new THREE.Vector3()), cor: V(HAZE2), chao: V(0), tempo: agua.U.tempo, ...NUV });
+      if (z0 >= 1.0) { L *= 0.3; T = mix(1.0, T, 0.45); }                 // o céu já traz o próprio clarão
+      if (usa.y > 0.5 && nuvA.w > 0.5) {                                 // de 60 m a 6 km: o mapa de sombra das nuvens diz onde o ar está aceso; acaba na base delas
+        float z1 = min(z0 >= 1.0 ? 6000.0 : fim, 6000.0); if (r.y > 0.0) z1 = min(z1, max(1850.0 - o.y, 0.0) / r.y); float j = ign(gl_FragCoord.xy), a0 = 60.0, k = pow(max(z1 / 60.0, 1.0), 1.0 / 20.0);
+        if (z1 > 60.0) for (int i = 0; i < 20; i++) { float a1 = a0 * k; vec3 q = o + r * mix(a0, a1, j); float a = 1.0 - exp(-0.0001 * exp(-max(q.y - chao, 0.0) / 900.0) * (a1 - a0)); a0 = a1;
+          L += T * a * vec3(1.0, 0.87, 0.64) * smoothstep(0.25, 0.95, sombraNuvem(q)) * (0.3 + 2.6 * hg); T *= 1.0 - 0.8 * a; } }
+      gl_FragColor = vec4(L, T); }`, { prof: V(null), invP: V(null), camM: V(null), luzM: V(null), sombra: V(null), sol: V(new THREE.Vector3()), cor: V(HAZE2), chao: V(0), usa: V(new THREE.Vector2()), tempo: agua.U.tempo, ...NUV });
   const mBaixa = passe(`uniform sampler2D t; uniform vec2 px; uniform float corte; void main(){ vec3 s = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0; vec3 c = min(texture2D(t, uv0 + o * px).rgb, vec3(12.0)); if (corte > 0.0) { float m = max(c.r, max(c.g, c.b)); c *= smoothstep(corte, corte * 1.5, m); } s += c; } gl_FragColor = vec4(s * 0.25, 1.0); }`, { t: V(null), px: V(new THREE.Vector2()), corte: V(0) });
   const mSobe = passe(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = texture2D(t, uv0).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0; s += texture2D(t, uv0 + o * px).rgb * 1.0 + texture2D(t, uv0 + vec2(o.x * float(i < 2), o.x * float(i > 1)) * px).rgb * 2.0; } gl_FragColor = vec4(s / 16.0, 1.0); }`, { t: V(null), px: V(new THREE.Vector2()) }, );
   mSobe.blending = THREE.AdditiveBlending; mSobe.transparent = true;
-  const mFim = passe(IGN + `uniform sampler2D cena, ao, neb, bri; uniform vec3 usa; uniform vec2 npx;
+  const mFim = passe(IGN + `uniform sampler2D cena, ao, neb, bri; uniform vec4 usa; uniform vec2 npx;
+    vec3 grade(vec3 c){                                                  // em cor de tela, 0 a 1
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);                                            // curva em S
+      c += vec3(-0.02, 0.002, 0.03) * (1.0 - smoothstep(0.0, 0.5, l)); c *= mix(vec3(1.0), vec3(1.025, 1.005, 0.965), smoothstep(0.35, 0.9, l));    // sombras frias, luzes quentes
+      float m = dot(c, vec3(0.2126, 0.7152, 0.0722)), s = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)); c = mix(vec3(m), c, 1.0 + 0.2 * (1.0 - s));      // vibração: puxa mais quem tem pouca cor
+      vec2 v = uv0 - 0.5; return clamp(c * (1.0 - 0.34 * smoothstep(0.18, 0.62, dot(v, v))), 0.0, 1.0); }
     void main(){ vec3 c = texture2D(cena, uv0).rgb; if (usa.x > 0.5) c *= texture2D(ao, uv0).r;
       if (usa.y > 0.5) { vec4 n = vec4(0.0); for (int i = 0; i < 4; i++) n += texture2D(neb, uv0 + (vec2(i & 1, i >> 1) - 0.5) * 2.0 * npx); n *= 0.25; c = c * n.a + n.rgb; }
       if (usa.z > 0.5) c += texture2D(bri, uv0).rgb * 0.55;
       gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      gl_FragColor.rgb += (ign(gl_FragCoord.xy) - 0.5) / 255.0; }`, { cena: V(null), ao: V(null), neb: V(null), bri: V(null), usa: V(new THREE.Vector3()), npx: V(new THREE.Vector2()) }, { toneMapped: true });
+      if (usa.w > 0.5) gl_FragColor.rgb = grade(clamp(gl_FragColor.rgb, 0.0, 1.0));
+      gl_FragColor.rgb += (ign(gl_FragCoord.xy) - 0.5) / 255.0; }`, { cena: V(null), ao: V(null), neb: V(null), bri: V(null), usa: V(new THREE.Vector4()), npx: V(new THREE.Vector2()) }, { toneMapped: true });
   const roda = (m, alvo, limpa = true) => { quad.material = m; renderer.setRenderTarget(alvo); const a = renderer.autoClear; renderer.autoClear = limpa; renderer.render(qs, qc); renderer.autoClear = a; };
 
   function alvos() {
@@ -287,15 +299,16 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
       const u = mAO.uniforms; u.prof.value = prof; u.invP.value = camera.projectionMatrixInverse; u.P.value = camera.projectionMatrix; u.px.value.set(1 / R.w, 1 / R.h); roda(mAO, R.ao);
       mBorra.uniforms.t.value = R.ao.texture; mBorra.uniforms.dir.value.set(2 / R.w, 0); roda(mBorra, R.ao2); mBorra.uniforms.t.value = R.ao2.texture; mBorra.uniforms.dir.value.set(0, 2 / R.h); roda(mBorra, R.ao);
     }
-    if (fx.neblina && sun.shadow.map) {
+    const ar = (fx.neblina || fx.volume) && !!sun.shadow.map;
+    if (ar) {
       const u = mNeb.uniforms; u.prof.value = prof; u.invP.value = camera.projectionMatrixInverse; u.camM.value = camera.matrixWorld; u.luzM.value = sun.shadow.matrix; u.sombra.value = sun.shadow.map.texture;
-      u.sol.value.copy(sun.position).sub(sun.target.position).normalize(); u.chao.value = sun.target.position.y - 1.5; roda(mNeb, R.neb);
+      u.sol.value.copy(sun.position).sub(sun.target.position).normalize(); u.chao.value = sun.target.position.y - 1.5; u.usa.value.set(+fx.neblina, +fx.volume); roda(mNeb, R.neb);
     }
     if (fx.brilho) {
       let t = R.cena, L = R.bri; L.forEach((a, i) => { const u = mBaixa.uniforms; u.t.value = t.texture; u.px.value.set(0.5 / a.width, 0.5 / a.height); u.corte.value = i ? 0 : 2; roda(mBaixa, a); t = a; });
       for (let i = L.length - 1; i > 0; i--) { mSobe.uniforms.t.value = L[i].texture; mSobe.uniforms.px.value.set(1 / L[i].width, 1 / L[i].height); roda(mSobe, L[i - 1], false); }
     }
-    U.cena.value = R.cena.texture; U.ao.value = R.ao.texture; U.neb.value = R.neb.texture; U.bri.value = R.bri[0].texture; U.usa.value.set(+fx.oclusao, +(fx.neblina && !!sun.shadow.map), +fx.brilho); U.npx.value.set(1 / R.w, 1 / R.h);
+    U.cena.value = R.cena.texture; U.ao.value = R.ao.texture; U.neb.value = R.neb.texture; U.bri.value = R.bri[0].texture; U.usa.value.set(+fx.oclusao, +ar, +fx.brilho, +fx.grade); U.npx.value.set(1 / R.w, 1 / R.h);
     roda(mFim, null);
   }
 

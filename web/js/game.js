@@ -151,15 +151,16 @@ function stepCar(dt, input) {
     }
     if (hit) { C.speed *= 0.5; if (Math.hypot(C.x - ox, C.z - oz) < 0.01) C.speed = 0; }
   }
-  const g = world.ground(C.x, C.z, C.y);
+  const g = world.ground(C.x, C.z, C.y), noChao = C.vy === 0;
   C.vy -= 18 * dt; C.y += C.vy * dt;
-  if (C.y < g) { C.y = g; C.vy = 0; }
+  if (C.y < g || noChao && C.y - g < 0.1 + Math.abs(C.speed) * dt * 0.4) { C.y = g; C.vy = 0; }      // na descida acompanha a rua (só a gravidade deixava o carro no ar)
   // inclinação pelo terreno nas quatro rodas
   // roda fora do nível do carro (degrau de pista paralela, beira de viaduto) conta como plana; inclinação limitada
   const f = (dz, dx) => { const h = world.ground(C.x + Math.sin(C.yaw) * dz + Math.cos(C.yaw) * dx, C.z + Math.cos(C.yaw) * dz - Math.sin(C.yaw) * dx, C.y + 1); return Math.abs(h - C.y) > 1 ? C.y : h; };
   const lim = v => Math.max(-0.35, Math.min(0.35, v));
   const pitch = lim(Math.atan2(f(1.4, 0) - f(-1.4, 0), 2.8)), roll = lim(Math.atan2(f(0, 0.9) - f(0, -0.9), 1.8));
-  car.position.set(C.x, C.y, C.z);
+  car.position.set(C.x, C.y - 0.015, C.z);                     // a pista desenhada fica 2 cm abaixo do chão da física
+  const ar = C.y - g, so = car.userData.sombra; so.position.y = 0.035 - ar; so.material.opacity = Math.max(0, 1 - ar / 1.5);
   car.rotation.set(0, 0, 0);
   car.rotateY(C.yaw); car.rotateX(-pitch); car.rotateZ(roll);
   for (const w of car.userData.wheels) w.rotation.x += C.speed * dt / 0.33;

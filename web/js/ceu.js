@@ -3,7 +3,7 @@
 import * as THREE from './three.js';
 import { fx, nuvem, ceuPasse, CEU_GLSL } from './fx.js';
 
-const VENTO = [0.022, 0.011], ALCANCE = 12;                                // km/s (uns 90 km/h) e lado do mapa de sombra em km
+const VENTO = [0.012, 0.006], ALCANCE = 12;                                // km/s (uns 50 km/h) e lado do mapa de sombra em km
 const LADO = 1536, TIRAS = 96;                                             // domo em projeção estereográfica: centro = zênite, borda = horizonte
 const VS = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const NUVEM = `varying vec2 uv0; uniform vec3 sol; uniform float tempo; uniform vec2 desl;               // desl: posição da câmera no mundo + vento, em km
@@ -11,25 +11,25 @@ const NUVEM = `varying vec2 uv0; uniform vec3 sol; uniform float tempo; uniform 
   float n3(vec3 p){ ivec3 i = ivec3(floor(p)); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f); ivec2 e = ivec2(0, 1);
     return mix(mix(mix(hs(i), hs(i + e.yxx), f.x), mix(hs(i + e.xyx), hs(i + e.yyx), f.x), f.y), mix(mix(hs(i + e.xxy), hs(i + e.yxy), f.x), mix(hs(i + e.xyy), hs(i + e.yyy), f.x), f.y), f.z); }
   float fbm(vec3 p, int o){ float s = 0.0, a = 0.5, t = 0.0; for (int i = 0; i < o; i++) { s += a * n3(p); t += a; p = p * 2.07 + 11.3; a *= 0.5; } return s / t; }
-  const float R = 6371.0, B = 1.25, T = 2.75;                              // km: raio da Terra, base e topo da camada
+  const float R = 6371.0, B = 1.25, T = 2.05;                              // km: raio da Terra, base e topo da camada
   float corta(float y, float h){ return (2.0 * R * h + h * h) / (sqrt(R * R * y * y + 2.0 * R * h + h * h) + R * y); }
-  float dens(vec3 p, float h, int o){                                      // cúmulo: base reta, topo em couve-flor
-    vec3 q = p + vec3(desl.x, 0.0, desl.y); float cob = smoothstep(0.47, 0.66, fbm(vec3(q.xz * 0.46, 7.0), 3)); if (cob <= 0.0) return 0.0;
+  float dens(vec3 p, float h, int o){                                      // cúmulo: base reta, topo em couve-flor; 0.5 a 0.9 km de largura, para a sombra cobrir um bairro e não a vista toda (data/vias/nuvem_ok.py)
+    vec3 q = p + vec3(desl.x, 0.0, desl.y); float cob = smoothstep(0.54, 0.7, fbm(vec3(q.xz * 1.5 + 0.22 * n3(q * 4.5), 7.0), 3) - 0.2 * h * h); if (cob <= 0.0) return 0.0;
     float prof = smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(0.25 + 0.4 * cob, 0.45 + 0.55 * cob, h));
-    return clamp((cob * prof - (1.0 - fbm(q * 2.1 + vec3(0.0, -tempo * 0.004, 0.0), o)) * 0.86) * 3.2, 0.0, 1.0); }
+    return clamp((cob * prof - (1.0 - fbm(q * 3.8 + vec3(0.0, -tempo * 0.004, 0.0), o)) * 0.86) * 3.2, 0.0, 1.0); }
   #ifdef SOMBRA
   void main(){ vec3 p = vec3((uv0.x - 0.5) * LADO_KM, 0.0, (uv0.y - 0.5) * LADO_KM), r = sol / sol.y; float tau = 0.0, st = (T - B) / 16.0;    // do chão ao sol, através da camada
     for (float i = 0.5; i < 16.0; i++) { float y = B + st * i; tau += dens(vec3(p.x + r.x * y, y, p.z + r.z * y), (y - B) / (T - B), 4) * st; }
-    gl_FragColor = vec4(vec3(mix(0.22, 1.0, exp(-tau * 9.0))), 1.0); }
+    gl_FragColor = vec4(vec3(mix(0.22, 1.0, exp(-tau * 15.0))), 1.0); }
   #else
   void main(){
     vec2 k = uv0 * 2.0 - 1.0; float r2 = dot(k, k); if (r2 > 1.0) { gl_FragColor = vec4(0.0); return; }
     vec3 d = vec3(2.0 * k.x, 1.0 - r2, 2.0 * k.y) / (1.0 + r2); if (d.y < 0.012) { gl_FragColor = vec4(0.0); return; }
-    float a = corta(d.y, B), z = min(corta(d.y, T), a + 14.0), n = floor(mix(64.0, 40.0, d.y)), st = (z - a) / n, tr = 1.0, c = dot(d, sol);
+    float a = corta(d.y, B), z = min(corta(d.y, T), a + 9.0), n = floor(mix(88.0, 44.0, d.y)), st = (z - a) / n, tr = 1.0, c = dot(d, sol);
     float fase = 1.12 + 0.6 * pow(max(c, 0.0), 8.0) - 0.12 * c, t = a + st * hs(ivec3(gl_FragCoord.xy, 3)); vec3 L = vec3(0.0);
     for (float i = 0.0; i < n && tr > 0.02; i++, t += st) { vec3 p = d * t; float alt = p.y + dot(p.xz, p.xz) / (2.0 * R), h = (alt - B) / (T - B), s = dens(vec3(p.x, alt, p.z), h, 5); if (s < 0.004) continue;
-      float tau = 0.0; for (float j = 1.0; j < 5.5; j++) { vec3 q = p + sol * j * j * 0.028; float ha = q.y + dot(q.xz, q.xz) / (2.0 * R); tau += dens(vec3(q.x, ha, q.z), (ha - B) / (T - B), 3) * (2.0 * j - 1.0) * 0.028; }
-      float luz = max(exp(-tau * 8.0), 0.72 * exp(-tau * 1.7)) * (1.0 - 0.2 * exp(-s * 6.0)), e = 1.0 - exp(-s * 13.0 * st);
+      float tau = 0.0; for (float j = 1.0; j < 5.5; j++) { vec3 q = p + sol * j * j * 0.016; float ha = q.y + dot(q.xz, q.xz) / (2.0 * R); tau += dens(vec3(q.x, ha, q.z), (ha - B) / (T - B), 3) * (2.0 * j - 1.0) * 0.016; }
+      float luz = max(exp(-tau * 13.0), 0.72 * exp(-tau * 2.8)) * (1.0 - 0.2 * exp(-s * 6.0)), e = 1.0 - exp(-s * 22.0 * st);
       L += tr * e * (vec3(1.0, 0.965, 0.9) * luz * 0.72 * fase + mix(vec3(0.5, 0.56, 0.66), vec3(0.58, 0.64, 0.72), clamp(h * 1.6, 0.0, 1.0)) * 0.78); tr *= 1.0 - e; }
     float al = 1.0 - tr, longe = exp(-a * 0.028) * smoothstep(0.012, 0.07, d.y); gl_FragColor = vec4(min(L, vec3(1.0)) * longe, al * longe); }
   #endif`;   // rgb já multiplicado pelo alfa
