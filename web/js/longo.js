@@ -28,7 +28,7 @@ function banca(k, s, d, L, h, hex, txt, fg, toldo) {
   if (toldo) k.viga([s, d - Math.sign(d) * 1.1, y + h - 0.1], [s, d - Math.sign(d) * 2, y + h - 0.5], 0.07, toldo, L); if (txt) f.s(txt, 0, h - 0.18 + (toldo ? 0.35 : -0.24), 0.08, L * 0.92, 0.36, '#' + hex.toString(16).padStart(6, '0'), fg);
 }
 const guarda = (k, s, d, hex) => { k.bc(s, d, 0, 0.06, 2.3, 0.06, MET); for (let i = 0; i < 4; i++) k.bc(s, d, 2.05 + i * 0.12, 2.5 - i * 0.6, 0.12, 2.5 - i * 0.6, hex); k.bc(s, d + 0.5, 0.1, 1.2, 0.75, 0.6, 0x8a6a48); k.bloco(s, d + 0.3, 1.2, 1.2); };
-function trelica(k, s, d, H, L0, L1, hex, bracos = [], N = Math.round(H / 2.4)) {                     // torre treliçada de quatro pés
+export function trelica(k, s, d, H, L0, L1, hex, bracos = [], N = Math.round(H / 2.4)) {                     // torre treliçada de quatro pés
   const y = k.alto(s, d), L = j => L0 + (L1 - L0) * Math.min(1, j / N * 1.25);
   for (let j = 0; j < N; j++) { const a = L(j), b = L(j + 1), y0 = y + H * j / N, y1 = y + H * (j + 1) / N, P = [[-1, -1], [1, -1], [1, 1], [-1, 1]], c = Array.isArray(hex) ? hex[Math.floor(j / 2) % 2] : hex; P.forEach(([e, g], i) => { const [e2, g2] = P[(i + 1) % 4]; k.viga([s + e * a, d + g * a, y0], [s + e * b, d + g * b, y1], 0.14, c); k.viga([s + e * a, d + g * a, y0], [s + e2 * b, d + g2 * b, y1], 0.07, c); k.viga([s + e2 * a, d + g2 * a, y0], [s + e * b, d + g * b, y1], 0.07, c); }); }
   for (const [h, w] of bracos) for (const e of [-1, 1]) { k.viga([s, d, y + h], [s, d + e * w, y + h], 0.14, hex); k.viga([s, d, y + h + 1.2], [s, d + e * w, y + h], 0.09, hex); k.c(s, d + e * (w - 0.1), y + h - 1.3, 0.12, 1.3, 0x7a5a4a); }

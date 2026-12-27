@@ -10,7 +10,6 @@
   {"id": "capela", "nome": "Capela do Sagrado Coração (Vicentina Aranha)", "lat": -23.19872, "lon": -45.89689, "facing": 18, "clear": [22, 36]},
   {"id": "olivo", "nome": "Residência Olivo Gomes (Parque da Cidade)", "lat": -23.16981, "lon": -45.88538, "facing": 204, "clear": [58, 25]},
   {"id": "arco", "nome": "Arco da Inovação", "lat": -23.20556, "lon": -45.90595, "facing": 135, "clear": [60, 24]},
-  {"id": "cine", "nome": "Cine Santana", "lat": -23.16209, "lon": -45.89606, "facing": 59, "clear": [19, 45]},
   {"id": "estacao", "nome": "Estação Ferroviária", "lat": -23.17383, "lon": -45.88566, "facing": 176, "clear": [143, 14]},
   {"id": "dcta", "nome": "Portão do DCTA", "lat": -23.20619, "lon": -45.88185, "facing": 133, "clear": [33, 15]},
   {"id": "mirante", "nome": "Mirante do Banhado", "lat": -23.192639, "lon": -45.900055, "facing": 0, "clear": [20, 8], "topo": 591.82},

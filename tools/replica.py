@@ -6,7 +6,7 @@ import importlib, json, pathlib, sys, numpy as np, shapely, shapely.ops
 import terra
 
 SAIDA = pathlib.Path(__file__).parents[1] / "web/data/replica.json"
-VIAS = ["nove", "sj", "ab", "nd", "an", "cr", "ss", "qz", "jg", "rj", "fl", "hv", "bb", "ac", "cj", "gd", "bg", "jk"]
+VIAS = ["nove", "sj", "ab", "nd", "an", "cr", "ss", "qz", "jg", "rj", "fl", "hv", "bb", "ac", "cj", "gd", "bg", "jk", "tn", "ru"]
 SEED = 590                                                     # parede lisa, sem caixa d'água: a fachada é desenhada por cima
 TRECHO = 90                                                    # m de rua por grupo de desenho
 R = lambda q: np.round(np.asarray(q, float), 2).ravel().tolist()
@@ -156,6 +156,7 @@ def nivela(chunks, H, meta):
     for c in chunks.values():
         for v, i in (("swv", "swi"), ("pv", "pi"), ("lv", "li"), ("mv", "mi")):
             if c.get(i): p, q = np.array(c[v], float).reshape(-1, 3)[:, [0, 2, 1]], np.array(c[i]).reshape(-1, 3); A += [p[q].mean(1), p[np.unique(q)]]
+    A += [np.concatenate([q[:-1] + (q[1:] - q[:-1]) * f for f in (0, .5)] + [q[-1:]])[:, [0, 2, 1]] for c in chunks.values() for f in c.get("ci", []) for t in [np.array(f[2], float).reshape(-1, 8)] for q in (t[:, :3], (t[:, :3] + t[:, 4:7]) / 2, t[:, 4:7])]      # ciclovia
     A = np.concatenate([q for q in A if len(q)] + [np.array(c["vg"], float).reshape(-1, 3)[:, [0, 2, 1]] for c in chunks.values() if c.get("vg")]); z = np.zeros(len(h), bool); z[Z] = 1
     x, z_ = ((g + o[:, None]).ravel() for g, o in zip((meta["gx0"] + K % meta["nx"] * C, meta["gz0"] + K // meta["nx"] * C), np.array([(a, b) for a in (-C / 3, 0, C / 3) for b in (-C / 3, 0, C / 3)]).T)); y, d = f(x, z_); m = (d < 14) & (y > -1e8); e = [shapely.Polygon(V.E.ret(*r)) for v in VIAS for V in [importlib.import_module('vias.' + v)] for r in getattr(V, 'ENCOSTA', [])]; m &= ~shapely.contains_xy(shapely.union_all(e), x, z_); A = np.r_[A, np.c_[x, z_, y][m]]      # entre pistas em alturas diferentes a terra também não passa do piso
     terra.baixa(h, meta, A[z[terra.malha(None, meta, A)[0]].any(1)])
@@ -167,7 +168,7 @@ def desfaz(chunks):
     for c in chunks.values():
         if "rp" not in c: continue
         r = c.pop("rp")
-        for k, passo in (("b", 1), ("t", 5), ("sg", 1), ("r", 1)):
+        for k, passo in (("b", 1), ("t", 5), ("sg", 1), ("r", 1), ("il", 1)):
             if k not in r: continue
             v = c.get(k, []); v = [v[i:i + passo] for i in range(0, len(v), passo)] if passo > 1 else v; v = v[:len(v) - r[k][0]] if r[k][0] else v
             for i, o in r[k][1]: v.insert(i, o)
@@ -195,7 +196,7 @@ def aplica(chunks, H, meta):
         s = np.array(c.get("swb", []), float); d = dif(*np.array(c["swv"], float).reshape(-1, 3)[:, [0, 2]].T) if len(s) else s; x += [["swb", int(i), [c["swb"][i]], [round(float(s[i] + d[i]), 2)]] for i in np.nonzero(d < -.05)[0]]
         if x: c.setdefault("rp", {}).setdefault("p", [len(c.get("pv", [])), len(c.get("pi", [])), len(c.get("pe", []))]); c["rp"]["x"] = [q[:3] for q in x]
         for q, i, o, v in x: c[q][i:i + len(v)] = v
-    tira = {k: {"b": set(), "t": set(), "sg": set(), "r": set()} for k in chunks}; poe = {k: {"b": [], "t": [], "sg": [], "r": []} for k in chunks}; nova = {}
+    tira = {k: {"b": set(), "t": set(), "sg": set(), "r": set(), "il": set()} for k in chunks}; poe = {k: {"b": [], "t": [], "sg": [], "r": [], "il": []} for k in chunks}; nova = {}
     def troca(k, i, r):                                         # rua regravada: a mesma pode ser mexida por duas vias
         if (k, i) in nova: poe[k]["r"][nova[k, i]] = r
         else: tira[k]["r"].add(i); nova[k, i] = len(poe[k]["r"]); poe[k]["r"].append(r)
@@ -355,6 +356,9 @@ def aplica(chunks, H, meta):
         for r in getattr(V, "LIMPA", []):                       # carro e toldo que o mapa leu como casinha
             for k, i, p, b in Q:
                 if b[2] <= 7 and shapely.Polygon(r).contains(p.centroid): tira[k]["b"].add(i)
+        for l, *q in getattr(V, "SEM_ILHA", []):                # canteiro do mapa que na foto é muro ou asfalto
+            g = shapely.Polygon(E.ret(l, *q))
+            for k in viz: tira[k]["il"] |= {i for i, f in enumerate(chunks[k].get("il", [])) if g.contains(shapely.Point(np.array(f[1], float).reshape(-1, 3)[:, [0, 2]].mean(0)))}
         for x, z in getattr(V, "SEM_PLACA", []):
             k = chave(x, z); tira[k]["sg"] |= {i for i, s in enumerate(chunks[k].get("sg", [])) if abs(s[0] - x) + abs(s[2] - z) < 2}
         # ---- vão estreito entre dois lotes vizinhos é fechado por um corpo cego recuado; passagem vista na foto vai em ABERTO, vão largo em EMENDA
@@ -472,7 +476,7 @@ def aplica(chunks, H, meta):
         c = chunks[k]
         if not any(tira[k].values()) and not any(poe[k].values()) and "rp" not in c: continue
         r = c.pop("rp", {}); r = {q: v for q, v in r.items() if v}; r.setdefault("p", [len(c.get("pv", [])), len(c.get("pi", [])), len(c.get("pe", []))])
-        for q, passo in (("b", 1), ("t", 5), ("sg", 1), ("r", 1)):
+        for q, passo in (("b", 1), ("t", 5), ("sg", 1), ("r", 1), ("il", 1)):
             v = c.get(q, []); v = [v[i:i + passo] for i in range(0, len(v), passo)] if passo > 1 else v; r[q] = [len(poe[k][q]), [[i, v[i]] for i in sorted(tira[k][q])]]; v = [o for i, o in enumerate(v) if i not in tira[k][q]] + poe[k][q]
             if v or q in c: c[q] = [x for o in v for x in o] if passo > 1 else v
         c["rp"] = r

@@ -189,15 +189,6 @@ export const BUILDERS = {
     for (const z of [0, 0.7]) cyl(g, 0.24, 0.8, 0x2e6b3a, -W / 2 - 0.8, 0, -D / 2 - 0.7 - z, 10);   // lixeiras verdes na calçada
     g.userData.piso = { w: W, d: D, muros: L };
   },
-  cine(g) {
-    box(g, 17, 11, 43, 0xecebe6);
-    box(g, 17.2, 3, 43.2, 0x3b3b3b);
-    box(g, 6, 14, 6, 0xecebe6, 5.5, 0, 19);
-    box(g, 12, 0.3, 3, 0xdddddd, -2, 4, 23);
-    for (const x of [-5, -2, 1]) { const m = cyl(g, 0.8, 0.15, 0xc8c4b8, x, 7.5, 21.6, 16); m.rotation.x = Math.PI / 2; }
-    const s = sign(g, 'CINE SANTANA', 9, 1.4, '#ffffff', '#111111', 5.5, 8, 22.05);
-    s.rotation.z = Math.PI / 2;
-  },
   estacao(g) {
     const C = 0xcfc6b4;
     box(g, 45, 6, 12, C);

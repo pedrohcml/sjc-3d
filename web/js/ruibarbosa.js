@@ -1,0 +1,65 @@
+// Av. Rui Barbosa: abrigos, totens de posto, chave gigante, praça triangular, Produtor, praça Santa Cruz, Coop, torres de telefonia, guarda-corpo do Viaduto dos Expedicionários e abóbadas do Terminal Central.
+// Medidas do Street View (2024 e 2025) e do satélite. s = metros do Alto da Ponte para a praça da Matriz, d = distância do eixo (lado oeste +, lado leste -). Os prédios ficam em tools/vias/ru.py.
+import * as THREE from './three.js';
+import { parts } from './buildings.js';
+import { perto } from './shoppings.js';
+import { via } from './cassiano.js';
+import { abrigo, banco } from './guilhermino.js';
+import { marco, preco, letra } from './cidadejardim.js';
+import { trelica } from './longo.js';
+
+const { rua, local } = via([[-2518.0,-5765.0],[-2519.0,-5589.0],[-2520.0,-5585.0],[-2520.0,-5561.0],[-2523.0,-5538.0],[-2524.0,-5483.0],[-2525.0,-5479.0],[-2525.0,-5416.0],[-2526.0,-5410.0],[-2521.0,-5365.0],[-2511.0,-5322.0],[-2496.0,-5304.0],[-2478.0,-5293.0],[-2465.0,-5288.0],[-2424.0,-5277.0],[-2421.0,-5275.0],[-2400.0,-5269.0],[-2334.0,-5230.0],[-2288.0,-5284.0],[-2261.0,-5320.0],[-2216.0,-5307.0],[-2209.0,-5304.0],[-2164.0,-5292.0],[-2161.0,-5290.0],[-2157.0,-5290.0],[-2123.0,-5280.0],[-2117.0,-5280.0],[-2097.0,-5284.0],[-2096.0,-5276.0],[-2094.0,-5271.0],[-2090.0,-5267.0],[-1997.0,-5234.0],[-1987.0,-5229.0],[-1965.0,-5213.0],[-1941.0,-5168.0],[-1940.0,-5164.0],[-1921.0,-5130.0],[-1908.0,-5101.0],[-1832.0,-4914.0],[-1821.0,-4890.0],[-1815.0,-4871.0],[-1815.0,-4860.0],[-1821.0,-4846.0],[-1830.0,-4838.0],[-1859.0,-4818.0],[-1850.0,-4773.0],[-1847.0,-4765.0],[-1932.0,-4632.0],[-1922.0,-4622.0],[-1907.0,-4600.0],[-1873.0,-4545.0],[-1852.0,-4514.0],[-1842.0,-4497.0],[-1827.0,-4476.0],[-1817.0,-4459.0],[-1810.0,-4450.0],[-1792.0,-4420.0],[-1764.0,-4379.0],[-1738.0,-4337.0],[-1710.0,-4303.0],[-1652.0,-4237.0],[-1640.0,-4221.0],[-1608.0,-4185.0],[-1562.0,-4120.0],[-1546.0,-4092.0],[-1545.0,-4088.0],[-1541.0,-4082.0],[-1540.0,-4078.0],[-1534.0,-4068.0],[-1526.0,-4050.0],[-1520.0,-4040.0],[-1510.0,-4018.0],[-1504.0,-4008.0],[-1497.0,-3992.0],[-1495.0,-3990.0],[-1494.0,-3986.0],[-1490.0,-3980.0],[-1489.0,-3976.0],[-1485.0,-3970.0],[-1469.0,-3935.0],[-1462.0,-3923.0],[-1447.0,-3888.0],[-1419.0,-3834.0],[-1410.0,-3813.0],[-1374.0,-3721.0],[-1372.0,-3713.0],[-1351.0,-3662.0],[-1285.0,-3476.0],[-1280.0,-3466.0],[-1270.0,-3436.0],[-1245.0,-3371.0],[-1224.0,-3321.0],[-1220.0,-3306.0],[-1197.0,-3240.0],[-1195.0,-3237.0],[-1180.0,-3192.0],[-1171.0,-3170.0],[-1134.0,-3066.0],[-1126.0,-3048.0],[-1124.0,-3040.0],[-1122.0,-3037.0],[-1120.0,-3029.0],[-1118.0,-3026.0],[-1103.0,-2984.0],[-1072.0,-2907.0],[-1063.0,-2881.0],[-1034.0,-2808.0],[-1027.0,-2787.0],[-1014.0,-2778.0],[-1008.0,-2778.0],[-1000.0,-2780.0],[-977.0,-2791.0],[-966.0,-2794.0],[-963.0,-2796.0],[-948.0,-2799.0],[-976.0,-2782.0],[-986.0,-2778.0],[-1004.0,-2766.0],[-1009.0,-2758.0],[-1011.0,-2748.0],[-1003.0,-2717.0],[-973.0,-2652.0],[-925.0,-2517.0],[-920.0,-2506.0],[-902.0,-2454.0],[-846.0,-2303.0],[-830.0,-2273.0],[-808.0,-2223.0],[-803.0,-2216.0],[-800.0,-2215.0],[-756.0,-2216.0]]);
+const TAB = [[-1090.7,572.95,-2953.7],[-1088.0,573.29,-2947.1],[-1085.2,573.91,-2939.7],[-1082.4,575.13,-2932.4],[-1079.6,575.98,-2925.1],[-1076.7,576.09,-2917.8],[-1073.9,576.15,-2910.4],[-1071.1,576.21,-2903.1],[-1068.2,576.27,-2895.8],[-1065.4,576.33,-2888.5],[-1062.6,576.39,-2881.2],[-1059.8,576.46,-2873.8],[-1056.9,576.52,-2866.5],[-1054.1,576.58,-2859.2],[-1051.3,576.64,-2851.9],[-1048.5,576.7,-2844.5],[-1045.6,576.76,-2837.2],[-1042.8,576.82,-2829.9],[-1040.0,576.89,-2822.6],[-1037.1,576.95,-2815.2],[-1034.3,576.88,-2807.9],[-1031.5,575.99,-2800.6],[-1028.7,574.95,-2793.3],[-1026.6,574.65,-2787.4]], VIA = via(TAB.map(q => [q[0], q[2]]));      // eixo do tabuleiro do viaduto (x, y, z)
+const PR = 0x26282b, BR = 0xf3f4f2, MET = 0x9a9ea0, VD = 0x2f6a4a, AM = 0xe8c030, VM = 0xc8302a, AZ = 0x2a5ab8, CON = 0xb4b2aa, MAR = 0x7accb8, LAR = 0xe8782c;
+const cil = (k, s, d, r, h, hex, y = 0) => { k.c(s, d, k.alto(s, d) + y, r, h, hex); if (!y) k.bloco(s, d, r * 1.6, r * 1.6); };
+const outdoor = (k, s, d, w, h, y, hex, txt, fg = '#f4f4f1') => { for (const e of [-0.38, 0.38]) k.bc(s + e * w, d, 0, 0.18, y + h, 0.18, MET); k.bc(s, d, y, w, h, 0.12, hex); const f = k.f(s, d + (d > 0 ? -0.06 : 0.06)); txt.forEach((t, i) => f.s(t, 0, y - 0.18 + h - (i + 0.5) * h / txt.length, 0.08, w * 0.92, h / txt.length * 0.72, '#' + hex.toString(16).padStart(6, '0'), fg)); };
+const canteiro = (k, s, d, w, p, hex) => { k.bc(s, d, 0, w, 0.45, p, hex); k.bc(s, d, 0.45, w - 0.4, 0.06, p - 0.4, 0x5f9a44); for (let i = 0; i < w - 1; i += 1.1) k.bc(s - w / 2 + 0.8 + i, d, 0.5, 0.7, 0.3 + (i * 7 % 3) * 0.12, Math.min(0.9, p * 0.5), i * 3 % 2 > 1 ? 0x4c8238 : 0x6a9a48); k.bloco(s, d, w, p); };
+const antenas = (k, s, d, h) => { trelica(k, s, d, h, 2.2, 0.5, [VM, BR]); for (let i = 0; i < 3; i++) for (const y of [h - 6, h - 2]) k.bc(s + Math.cos(i * 2.1) * 1.2, d + Math.sin(i * 2.1) * 1.2, y, 0.35, 2, 0.35, BR); k.bc(s + 4, d, 0, 2.4, 2.4, 2, 0xd8dadc); k.bloco(s, d, 3, 3); };
+
+function altoDaPonte(k) {                                                                                       // abrigo, bancos azuis e gradil tubular azul do canteiro da Cimenthuba
+  abrigo(k, 128, 135, 5.4, VD); for (const s of [70, 79]) { k.bc(s, -11, 0.4, 2, 0.1, 0.5, AZ); k.bc(s, -11.25, 0.55, 2, 0.45, 0.06, AZ); for (const e of [-0.8, 0.8]) k.bc(s + e, -11, 0, 0.1, 0.45, 0.4, AZ); }
+  const D = s => -11.6 + (s - 122) * 0.045; for (const y of [0.45, 0.9]) for (let s = 122; s < 160; s += 3) k.fita(s, D(s), s + 3, D(s + 3), y, 0.07, 0.07, AZ); for (let s = 122; s <= 161; s += 3) k.bc(s, D(s), 0, 0.09, 0.97, 0.09, AZ);
+}
+function petrobras(k) { preco(k, 325.6, -14.2, 2.2, 6.4, 0x1f7a4a, 'PETROBRAS', ['3,97', '5,87']); marco(k, 330, 13, 3, 7, AZ, ['barbosa', 'SUPERMERCADO', '24 HORAS']); }
+function bancos(k) { marco(k, 1803.6, -9.2, 1.6, 4.6, 0xc8203a, ['bradesco']); marco(k, 1845, -9.2, 1.7, 4.6, 0xe87a28, ['itaú'], '#f4d030'); abrigo(k, 1829.4, 1836.4, 4.7, VD); }
+function posto1(k) { preco(k, 2019.4, 8.6, 1.9, 5.4, AZ, 'SETE ESTRELAS', ['3,95', '5,85']); }
+function chave(k) { letra(k, 2251, -6.55, 1.5, 7, 1.1, 'LOTUSTERAPIA', '#f0e8f4', '#8a4a9a'); const s = 2155, d = -6.1; k.bc(s, d, 0, 0.14, 2.6, 0.14, MET); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; k.bc(s, d + Math.sin(a) * 0.5, 4.5 + Math.cos(a) * 0.5, 0.14, 0.34, 0.34, AM); } k.bc(s, d, 2.6, 0.14, 1.5, 0.26, AM); for (const y of [2.7, 3.1]) k.bc(s, d - 0.28, y, 0.14, 0.24, 0.36, AM); }
+function triangulo(k) {                                                                                         // praça triangular: canteiros de mureta azul, bancos de concreto
+  for (const [s, d, w, p] of [[2328, -10.6, 6, 5], [2331, -19, 5, 4.4], [2337, -11, 7, 5.4], [2349, -9.8, 7, 4], [2360, -8.4, 5, 2.4]]) canteiro(k, s, d, w, p, 0x3a72b8); for (const s of [2328, 2337, 2343.4, 2355]) banco(k, s, -7.6); preco(k, 2377, -14.4, 2.2, 6, AZ, 'SETE ESTRELAS', ['3,95', '5,85']);
+}
+function produtor(k) {                                                                                          // vagas azuis de PCD, balizas amarelas com corrente e carrinhos
+  for (let s = 2450; s < 2484; s += 6.8) { k.bc(s + 2, -13.2, 0, 4.4, 0.24, 5, 0x2a5a9a); for (const e of [-0.3, 4.3]) k.bc(s + e, -13.2, 0, 0.14, 0.25, 5, AM); } for (let s = 2447; s <= 2485; s += 4.75) { k.bc(s, -8.6, 0, 0.12, 0.95, 0.12, AM); if (s > 2447) k.fita(s - 4.75, -8.6, s, -8.6, 0.6, 0.03, 0.03, MET); }
+  for (let i = 0; i < 9; i++) k.bc(2447.6 + i * 0.7, -19.6, 0.45, 0.5, 0.5, 0.9, 0xb8bcc0);
+}
+function santaCruz(k) {                                                                                         // posto Santana e praça Santa Cruz: canteiros, bancos, totem de setas coloridas
+  preco(k, 2522.4, 9.4, 2, 6.4, AM, 'Shell', ['3,99', '5,89']); { const s = 2570.6, d = 12; k.bc(s, d, 0, 0.12, 3.4, 0.12, MET); [VM, AM, AZ, 0x4a9a4a].forEach((c, i) => { k.bc(s, d, 1.6 + i * 0.44, 1.3, 0.3, 0.06, c); k.bc(s + (i % 2 ? 0.72 : -0.72), d, 1.68 + i * 0.44, 0.2, 0.15, 0.06, c); }); }
+  for (const [s, d, w, p] of [[2604, 12.6, 5, 3], [2612, 8.4, 6, 2.4], [2614, 12.4, 6, 2.4], [2624, 8.2, 6, 2.2], [2626, 11.6, 5, 1.8]]) canteiro(k, s, d, w, p, 0xc8c4ba); for (const s of [2606, 2618.6, 2630]) banco(k, s, 7.4);
+}
+function postoBR(k) { preco(k, 2928, -9.8, 2.4, 6.6, 0x1f7a4a, 'BR', ['3,97', '5,87']); marco(k, 2970.6, -10.4, 2, 3, 0x1f7a4a, ['REDE', 'YPÊ'], '#f4e040'); abrigo(k, 3034.6, 3041.6, 5.1, VD); }
+function torreNorte(k) { antenas(k, 3231, -24, 42); letra(k, 3217, -7.7, 1.4, 7, 1.1, 'AUTO LAVAGEM TAILENTO', '#2a62b8', '#f4f4f1'); preco(k, 3301.6, -8.8, 2.2, 6.6, AM, 'ipiranga', ['3,99', '5,89']); }
+function coop(k) {                                                                                              // caixa-d'água azul, totem, vagas e carros do estacionamento
+  cil(k, 3345, 60, 1.7, 13, 0x24489a); cil(k, 3345, 60, 1.75, 1, LAR, 11); marco(k, 3378.6, 9.8, 2.4, 9, 0x24386a, ['COOP', 'SUPERMERCADO', '24h']); k.bc(3378.6, 9.8, 0, 0.34, 1.6, 2.44, LAR); abrigo(k, 3396, 3407, 5, VD);
+  for (const d of [19, 24.4, 37, 42.4]) for (let s = 3318; s < 3424; s += 2.6) k.bc(s, d, -0.03, 0.1, 0.055, 5, 0xe8e8e4); [[3319.3, 19], [3329.7, 19], [3342.7, 24.4], [3353.1, 24.4], [3366.1, 19], [3381.7, 37], [3392.1, 42.4], [3397.3, 24.4], [3405.1, 19], [3407.7, 37], [3415.5, 24.4], [3420.7, 19]].forEach(([s, d], i) => k.carro(s, d, 'v', i + 3));
+  for (const s of [3335, 3372, 3408]) { cil(k, s, 31, 0.12, 9, MET); k.bc(s, 31, 8.9, 2.2, 0.16, 0.4, 0xd8dadc); }
+}
+function fabrica(k) { outdoor(k, 3497, 10.6, 4.4, 5.4, 1.6, 0x1e3350, ['Art Paisage', '2 e 3 DORMS', 'MVituzzo'], '#e8dcc0'); letra(k, 3551, 7.3, 1.5, 7, 1.2, 'Art Paisage 2e3 DORMS', '#1e3350', '#e8dcc0'); abrigo(k, 3566, 3574, 5.1, VD); }
+function outdoorVerde(k) { outdoor(k, 3649, 11, 6, 3, 2.4, 0x3a8a4a, []); trelica(k, 3674, 12, 9, 0.7, 0.7, AM); k.bc(3674, 12, 9, 5, 2.6, 0.2, 0xd8dadc); }
+function gradil(k) {                                                                                            // guarda-corpo verde-escuro de barras verticais nos dois lados do tabuleiro (s contado no próprio viaduto)
+  const S = [0]; TAB.forEach((q, i) => { if (i) S.push(S[i - 1] + Math.hypot(q[0] - TAB[i - 1][0], q[2] - TAB[i - 1][2])); }); const F = S.at(-1) - 3, V = 0x24523c;
+  const y = s => { const i = Math.max(1, S.findIndex(v => v >= s)), t = (s - S[i - 1]) / (S[i] - S[i - 1]); return TAB[i - 1][1] + (TAB[i][1] - TAB[i - 1][1]) * t - k.y0; };
+  for (const e of [-4.2, 4.2]) { for (let s = 1; s < F; s += 3) { const z = Math.min(s + 3, F); for (const [h, g] of [[0.32, 0.06], [1.24, 0.09]]) k.viga([s, e, y(s) + h], [z, e, y(z) + h], g, V); } for (let s = 1; s < F; s += 0.75) k.viga([s, e, y(s) + 0.3], [s + 0.01, e, y(s) + 1.2], 0.045, V); }
+}
+function torreCentro(k) { antenas(k, 4280, 50, 45); letra(k, 4392, 6.2, 1.7, 9, 1.6, 'SINTRICOM', '#8a6a4a', '#f4e8d0'); }
+function terminal(k) {                                                                                          // Terminal Central: abóbadas em série sobre pilares, plataformas e a caixa-d'água verde-limão
+  const s0 = 4496, V = 8, n = 8, d = 22, L = 22, seg = 8; for (let i = 0; i < n; i++) { const a = s0 + i * V, y = k.alto(a + V / 2, d) + 4.4; for (let j = 0; j < seg; j++) { const t = j * Math.PI / seg, u = (j + 1) * Math.PI / seg, p = q => [a + V / 2 - Math.cos(q) * V / 2, d, y + Math.sin(q) * 2]; k.viga(p(t), p(u), 0.16, j % 2 ? 0x6ac0ac : MAR, L); } k.bc(a, d, 4.2, 0.5, 0.4, L, 0xe4e8e6); for (const e of [-7, 7]) { k.bc(a, d + e, 0, 0.5, 4.3, 0.5, 0xd8dcd8); k.bloco(a, d + e, 0.5, 0.5); } }
+  for (const e of [-7, 7]) for (let s = s0; s < s0 + n * V - 1; s += 4.5) k.fita(s, d + e, s + 4.5, d + e, 0, 0.18, 3.4, CON); for (let s = s0 + 4; s < s0 + n * V; s += 12) for (const e of [-7, 7]) banco(k, s, d + e);
+  cil(k, 4490.4, 13, 2.2, 10, 0xa8d83a); cil(k, 4490.4, 13, 2.3, 0.4, 0x8ab82a, 10); letra(k, 4500, 10.4, 5, 8, 0.9, 'TERMINAL CENTRAL', '#24489a', '#f4f4f1');
+}
+function graca(k) { const s = 4557.4, d = -10.6; cil(k, s, d, 3.6, 9, 0xe8d8b4); cil(k, s, d, 3.64, 1.1, 0x2a50b0, 2.8); cil(k, s, d, 3.64, 1.6, 0x4a5a66, 5); }
+
+export function addRuiBarbosa(scene, world) {
+  for (const [fn, s, d, L, { rua: r, local: l } = { rua, local }] of [[altoDaPonte, 120, 0, 340], [petrobras, 308, -10, 380], [bancos, 1830, 0, 320], [posto1, 2020, 8, 320], [chave, 2155, -6, 240], [triangulo, 2342, -10, 340], [produtor, 2466, -14, 320], [santaCruz, 2590, 10, 360], [postoBR, 2985, 0, 380], [torreNorte, 3245, -16, 900], [coop, 3370, 30, 460], [fabrica, 3535, 8, 340], [outdoorVerde, 3662, 11, 380], [gradil, 85, 0, 320, VIA], [torreCentro, 4300, 40, 900], [terminal, 4536, 22, 460], [graca, 4557, -10, 320]]) {
+    const P = parts(), S = new THREE.Group(), q = r(s, d), k = l(P, S, world, s, d); k.alto = (a, b) => { const p = r(a, b); return world.height(p.x, p.z) + 0.12 - k.y0; };
+    fn(k); S.add(P.done()); scene.add(perto(S, q.x, world.height(q.x, q.z), q.z, L));
+  }
+}

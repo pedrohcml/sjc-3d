@@ -213,7 +213,7 @@ export function makeCar() {
   // cabine: vidro inteiro e, por cima, colunas e teto pintados
   const cb = planta(0.745, 1.31, 4), ct = planta(0.565, 0.62, 3.4), cab = (q, v, off = 0) => { const [x0, z0] = cb(q), [x1, z1] = ct(q), za = z0 - 0.29, zb = z1 - 0.42, l = Math.hypot(x0, z0 * 0.6), b = 0.035 * Math.sin(Math.PI * v) + off; return [mix(x0, x1, v) + x0 / l * b, mix(topo(za)[0] - 0.01, 1.4, v) + off * 0.5, mix(za, zb, v) + z0 * 0.6 / l * b]; };
   const pano = (q0, q1, v0, v1, off, n = 6, k = 5) => grade(n + 1, k + 1, (i, j) => cab(mix(q0, q1, i / n), mix(v0, v1, j / k), off), { c: [0, 0.9, -0.35] });
-  m.poe(grade(96, 7, (i, j) => cab(i / 24, j / 6), { fecha: true, c: [0, 0.9, -0.35] }), 0xffffff, undefined, { mat: VIDRO, traco: false });
+  const vidros = grade(96, 7, (i, j) => cab(i / 24, j / 6), { fecha: true, c: [0, 0.9, -0.35] }); m.poe(vidros, 0xffffff, undefined, { mat: VIDRO, traco: false });
   const teto = grade(80, 9, (i, j) => { const q = i / 20; if (j < 4) return cab(q, mix(0.93, 1, j / 3), 0.004); const u = (j - 3) / 5, p = cab(q, 1, 0.004), r = 1 - u; return [p[0] * r, p[1] + 0.058 * (1 - r ** 2.6), -0.42 + (p[2] + 0.42) * r]; }, { fecha: true, c: [0, 1, -0.4] });
   m.poe(teto, COR, undefined, { mat: PINTURA });
   for (const e of [q => q, q => 2 - q]) {
@@ -252,6 +252,10 @@ export function makeCar() {
     D[(j * nx + i) * 4 + 3] = 255 * Math.max(0.8 * (1 - suave(-0.3, 0.42, cx(x, z, 0.85, 2.05, 0.35))), 0.92 * (1 - suave(0, 0.2, pneu))); }
   const tx = new THREE.DataTexture(D, nx, nz); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.needsUpdate = true;
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 5.2).rotateX(-Math.PI / 2).scale(1, 1, -1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
+  // volume que só projeta sombra: a lataria é uma casca aberta e o vidro não faz sombra, então o sol vazava por dentro; 3% menor para não escurecer a própria pintura
+  const so = q => { q = q.toNonIndexed(); for (const k of Object.keys(q.attributes)) if (k !== 'position') q.deleteAttribute(k); return q; };
+  const macico = new THREE.Mesh(THREE.mergeGeometries([lataria, vidros, caixa(1.6, 0.06, 3.7).translate(0, 0.24, 0)].map(so)).translate(0, -0.55, 0).scale(0.97, 0.97, 0.97).translate(0, 0.55, 0), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide }));
+  macico.castShadow = true; g.add(macico);
   sombra.renderOrder = 2; g.add(sombra);                                      // depois da pintura da rua (1)
   g.userData = { sombra, wheels, volante, banco: [0.36, 0.5 - QUADRIL, -0.12] };
   return g;
