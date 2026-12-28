@@ -1,4 +1,5 @@
 // Mundo: terreno (perto/médio/horizonte), chunks de prédios+ruas, colisão e consultas de chão.
+import { recorta } from './tauste.js';
 import * as THREE from './three.js';
 import { buildingMaterial, roadMaterial, toon, NOISE, LOD, useLod } from './materials.js';
 import { buildStreetscape, buildCycleways, pousaCiclo, desviaCiclo, eixoCiclo, sobreCiclo, buildSidewalks, buildParking, buildPower, buildBridges, PALM_CROWN, PALM_TRUNK } from './streetscape.js';
@@ -256,7 +257,7 @@ export class World {
     group.add(this.terrainMesh(i, j));
     const grid = new Map(), hgrid = new Map(), bridges = [], surf = new Map();
     if (data.b.length) {
-      const mesh = new THREE.Mesh(buildBuildings(data.b, grid, addEdge), this.bMat);
+      const mesh = new THREE.Mesh(buildBuildings(recorta(data.b), grid, addEdge), this.bMat);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }

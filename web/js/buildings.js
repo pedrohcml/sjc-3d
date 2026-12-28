@@ -93,7 +93,7 @@ export function buildBuildings(list, grid, addEdge) {
     col.setHex(body);
     for (const { ax, az, bx, bz, L, nx, nz } of W) {
       quad([ax, bb + dy(ax, az, 0), az], [bx, bb + dy(bx, bz, 0), bz], [bx, top + ph + dy(bx, bz, 1), bz], [ax, top + ph + dy(ax, az, 1), az], [nx, 0, nz], k, [[0, bb - base], [L, bb - base], [L, h + ph], [0, h + ph]], h, L);
-      if (kind !== 10) addEdge(grid, ax, az, bx, bz);                   // 10: cobertura, faixa e poste de loja, sem colisão
+      if (kind !== 10 && !(fund < 0)) addEdge(grid, ax, az, bx, bz);    // 10: cobertura, faixa e poste de loja, sem colisão; fundação negativa: bloco suspenso
     }
     if (hp) {
       const E = 0.45, S = hipShape(ring, top, E), yb = top - S.rh / (S.Ss / 2) * E, yf = yb - 0.16;

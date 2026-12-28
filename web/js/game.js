@@ -25,10 +25,14 @@ import { addTancredo } from './tancredo.js';
 import { addRuiBarbosa } from './ruibarbosa.js';
 import { addCidadeJardim } from './cidadejardim.js';
 import { addGuadalupe } from './guadalupe.js';
+import { addGaragem } from './garagem.js';
+import { mundo, NX, NZ } from './tauste.js';
 import { addWater } from './water.js';
-import { makePerson, makeCar } from './models.js';
-import { criaFx } from './fx.js';
+import { makePerson } from './models.js';
+import { criaFx, nuvem } from './fx.js';
 import { criaCeu } from './ceu.js';
+import { criaAmbientes } from './fisico.js';
+import { criaRetrovisores } from './retrovisor.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -36,7 +40,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;                   // interpola entre texels: borda definida e sem escadinha
 renderer.toneMapping = THREE.NeutralToneMapping;                    // cores vivas, sem o desbotado do ACES
-document.body.appendChild(renderer.domElement);
+document.body.appendChild(renderer.domElement); criaAmbientes(renderer);
 
 const HAZE = 0xc4d9e8;
 const scene = new THREE.Scene();
@@ -62,11 +66,13 @@ const ui = (id) => document.getElementById(id);
 const world = new World(scene);
 
 // ---------------------------------------------------------------- estado
-const person = makePerson(), car = makeCar();
-scene.add(person, car);
+// frota: cada veículo guarda o próprio estado; C e car são o último usado (todos nascem na garagem do Tauste)
+const person = makePerson(), frota = [];
+const estaciona = (id, m, { x = 0, y = 0, z = 0, yaw = 0 } = {}) => { const v = { id, m, x, y, z, vy: 0, yaw, speed: 0, steer: 0, incl: -0.13 }; m.position.set(x, y - 0.015, z); m.rotation.y = yaw; scene.add(m); frota.push(v); return v; };
+let car = null, C = { x: 0, y: 0, z: 0, yaw: 0, speed: 0 };                       // até entrar no primeiro veículo não há nenhum
+scene.add(person);
 const P = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, walk: 0, vx: 0, vz: 0 };           // pedestre
-const C = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, speed: 0, steer: 0 }; // carro
-let driving = false;
+let driving = false, primeira = false;                                         // primeira: câmera nos olhos (tecla V)
 let camYaw = 0, camPitch = 0.25, camLastMouse = 0, camExtra = 0;
 const keys = {};
 
@@ -75,6 +81,7 @@ addEventListener('keydown', (e) => {
   if (efeitos.aberto) return;
   keys[e.code] = true;
   if (e.code === 'KeyE') toggleCar();
+  if (e.code === 'KeyV' && !e.repeat) trocaVisao();
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'PageUp' || e.code === 'PageDown') { LOD.set(LOD.lodN.value + (e.code === 'PageUp' ? 50 : -50)); lodMsg = performance.now() + 3000; }
   if (e.code === 'KeyR' && driving) { C.speed = 0; C.vy = 0; C.y = world.ground(C.x, C.z, C.y + 2) + 1; }
@@ -90,17 +97,48 @@ addEventListener('mousemove', (e) => {
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 const efeitos = criaFx({ renderer, scene, camera, sun, pausar: () => { for (const k in keys) delete keys[k]; } });
+// distância de (x, z) ao eixo do veículo e o vetor que afasta dele: o corpo é uma cápsula entre os dois círculos de colisão
+function afasta(v, x, z) {
+  const [f, t] = v.m.userData.meio, s = Math.sin(v.yaw), c = Math.cos(v.yaw), k = Math.max(t, Math.min(f, (x - v.x) * s + (z - v.z) * c)), dx = x - v.x - s * k, dz = z - v.z - c * k;
+  return [Math.hypot(dx, dz), dx, dz];
+}
+function bate(p, r, y, eu) {                                    // empurra o círculo para fora dos veículos parados
+  let hit = false;
+  for (const v of frota) {
+    if (v === eu || Math.abs(v.x - p.x) > 6 || Math.abs(v.z - p.z) > 6 || Math.abs(v.y - y) > 2) continue;
+    const R = r + v.m.userData.larg, [d, dx, dz] = afasta(v, p.x, p.z);
+    if (d < R && d > 1e-4) { p.x += dx / d * (R - d); p.z += dz / d * (R - d); hit = true; }
+  }
+  return hit;
+}
+function aoLado() {                                             // veículo ao alcance da mão
+  let m = null, dm = Infinity;                                  // entre dois carros, vale o banco do motorista mais perto
+  for (const v of frota) { if (Math.abs(v.x - P.x) > 8 || Math.abs(v.z - P.z) > 8 || Math.abs(v.y - P.y) > 2) continue; const u = v.m.userData, b = u.banco, s = Math.sin(v.yaw), c = Math.cos(v.yaw); if (afasta(v, P.x, P.z)[0] - u.larg > 1.6) continue; const d = Math.hypot(v.x + c * b[0] + s * b[2] - P.x, v.z - s * b[0] + c * b[2] - P.z); if (d < dm) { dm = d; m = v; } }
+  return m;
+}
 function toggleCar() {
   if (driving) {
     driving = false;
-    P.x = C.x + Math.cos(C.yaw) * 2.2; P.z = C.z - Math.sin(C.yaw) * 2.2;   // desce pela esquerda
+    const l = car.userData.larg + 0.6;
+    P.x = C.x + Math.cos(C.yaw) * l; P.z = C.z - Math.sin(C.yaw) * l;       // desce pela esquerda
     P.y = world.ground(P.x, P.z, C.y + 1); P.yaw = C.yaw; P.vx = P.vz = 0;
-    C.speed = 0;
-  } else if (Math.hypot(P.x - C.x, P.z - C.z) < 4.5) {
-    driving = true;
-    camYaw = C.yaw;
+    C.speed = C.steer = 0; person.userData.capacete.visible = false;
+  } else {
+    const v = aoLado(); if (!v) return;
+    driving = true; C = v; car = v.m; camYaw = yawAntes = C.yaw; person.userData.capacete.visible = !!car.userData.moto;
   }
+  olhos();
 }
+
+// 1ª pessoa: a cabeça some da tela mas continua fazendo sombra
+const oculto = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+let yawAntes = 0, mostrador = 0;
+function olhos() {
+  person.userData.cabeca.traverse(o => { if (o.isMesh) { o.userData.mat ??= o.material; o.material = primeira ? oculto : o.userData.mat; } });
+  camPitch = !primeira ? 0.25 : driving && car.userData.moto ? 0.3 : 0.05;
+  camera.fov = primeira ? 72 : 60; camera.near = primeira && driving ? 0.1 : 0.3; camera.updateProjectionMatrix();
+}
+function trocaVisao() { primeira = !primeira; yawAntes = C.yaw; if (driving) camYaw = C.yaw; olhos(); }
 
 // ---------------------------------------------------------------- física
 function stepPerson(dt) {
@@ -114,13 +152,13 @@ function stepPerson(dt) {
   }
   const seg = q => 1 - Math.exp(-dt * q), ox = P.x, oz = P.z, y0 = P.yaw;                                        // ganha e perde velocidade aos poucos e vira o corpo sem estalo
   P.vx += (mx * sp - P.vx) * seg(mx || mz ? 9 : 12); P.vz += (mz * sp - P.vz) * seg(mx || mz ? 9 : 12);
-  if (mx || mz) { const d = Math.atan2(mx, mz) - P.yaw; P.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * seg(11); }
+  if (primeira || mx || mz) { const d = (primeira ? camYaw : Math.atan2(mx, mz)) - P.yaw; P.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * seg(11); }
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
   if (world.inside(nx, nz)) { P.x = nx; P.z = nz; }
-  world.collide(P, 0.4, P.y);
+  world.collide(P, 0.4, P.y); if (bate(P, 0.3, P.y)) world.collide(P, 0.4, P.y);
   const g = world.ground(P.x, P.z, P.y);
   if (keys.Space && P.y <= g + 0.05) P.vy = 5;
-  P.vy -= 18 * dt; P.y += P.vy * dt;
+  if (world.pending.has(world.key(P.x, P.z))) P.vy = 0; else P.vy -= 18 * dt; P.y += P.vy * dt;                 // o trecho ainda está carregando: espera no ar em vez de cair por baixo da calçada
   if (P.y < g) { P.y = g; P.vy = 0; }
   const anda = Math.hypot(P.x - ox, P.z - oz), v = dt ? Math.min(anda / dt, 8) : 0; P.walk = (P.walk + Math.min(anda, 0.5) / person.userData.ciclo(v)) % 1;     // distância andada de fato: encostado na parede, para
   person.position.set(P.x, P.y, P.z);
@@ -129,16 +167,19 @@ function stepPerson(dt) {
 }
 
 function stepCar(dt, input) {
+  const u = car.userData, { v: vmax, a: forca, p = 0.3 } = u.motor;          // p: até que fração da máxima a força é plena; dali em diante quem manda é a potência
   const thr = input ? (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) : 0;
   const steerIn = input ? (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0) : 0;
   const brake = input && keys.Space;
-  if (thr > 0) C.speed += (C.speed < 0 ? 14 : 7) * dt;
+  if (thr > 0) C.speed += (C.speed < 0 ? 14 : forca * Math.min(1, p * vmax / Math.max(C.speed, 1)) * Math.max(0, 1 - (C.speed / vmax) ** 2)) * dt;      // o fôlego acaba perto da velocidade máxima
   else if (thr < 0) C.speed -= (C.speed > 0 ? 14 : 4) * dt;
-  C.speed -= C.speed * (0.25 + (thr ? 0 : 0.6)) * dt;            // arrasto
+  if (thr <= 0) C.speed -= C.speed * (thr ? 0.25 : 0.5) * dt;    // arrasto
   if (brake) C.speed *= Math.max(0, 1 - 4 * dt);
-  C.speed = Math.max(-10, Math.min(48, C.speed));
-  C.steer += (steerIn * 0.6 / (1 + Math.abs(C.speed) * 0.06) - C.steer) * Math.min(1, dt * 6);
-  C.yaw += C.steer * C.speed / 2.6 * dt;
+  if (!thr && Math.abs(C.speed) < 0.05) C.speed = 0;
+  C.speed = Math.max(u.moto ? -2 : -10, C.speed);
+  const va = Math.abs(C.speed), giro = Math.min(0.6 / (1 + va * 0.06), Math.atan(u.entre * (u.moto ? 11 : 24) / (va * va + 1)));     // aderência: em alta o volante fecha menos
+  C.steer += (steerIn * giro - C.steer) * Math.min(1, dt * 6);
+  C.yaw += Math.tan(C.steer) * C.speed / u.entre * dt;
   // sub-passos para não atravessar paredes em alta velocidade
   const sub = Math.ceil(Math.abs(C.speed) * dt / 0.5) || 1;
   for (let i = 0; i < sub; i++) {
@@ -148,37 +189,49 @@ function stepCar(dt, input) {
     C.x = nx; C.z = nz;
     // carro = dois círculos (frente e trás)
     let hit = false;
-    for (const off of [1.1, -1.1]) {
-      const q = { x: C.x + Math.sin(C.yaw) * off, z: C.z + Math.cos(C.yaw) * off };
-      if (world.collide(q, 1.0, C.y)) { hit = true; C.x += q.x - (C.x + Math.sin(C.yaw) * off); C.z += q.z - (C.z + Math.cos(C.yaw) * off); }
+    for (const off of u.meio) {
+      const q = { x: C.x + Math.sin(C.yaw) * off, z: C.z + Math.cos(C.yaw) * off }, muro = world.collide(q, u.larg + 0.03, C.y);
+      if (bate(q, u.larg, C.y, C) || muro) { hit = true; C.x += q.x - (C.x + Math.sin(C.yaw) * off); C.z += q.z - (C.z + Math.cos(C.yaw) * off); }
     }
     if (hit) { C.speed *= 0.5; if (Math.hypot(C.x - ox, C.z - oz) < 0.01) C.speed = 0; }
   }
   const g = world.ground(C.x, C.z, C.y), noChao = C.vy === 0;
-  C.vy -= 18 * dt; C.y += C.vy * dt;
+  if (world.pending.has(world.key(C.x, C.z))) C.vy = 0; else C.vy -= 18 * dt; C.y += C.vy * dt;
   if (C.y < g || noChao && C.y - g < 0.1 + Math.abs(C.speed) * dt * 0.4) { C.y = g; C.vy = 0; }      // na descida acompanha a rua (só a gravidade deixava o carro no ar)
   // inclinação pelo terreno nas quatro rodas
   // roda fora do nível do carro (degrau de pista paralela, beira de viaduto) conta como plana; inclinação limitada
   const f = (dz, dx) => { const h = world.ground(C.x + Math.sin(C.yaw) * dz + Math.cos(C.yaw) * dx, C.z + Math.cos(C.yaw) * dz - Math.sin(C.yaw) * dx, C.y + 1); return Math.abs(h - C.y) > 1 ? C.y : h; };
   const lim = v => Math.max(-0.35, Math.min(0.35, v));
-  const pitch = lim(Math.atan2(f(1.4, 0) - f(-1.4, 0), 2.8)), roll = lim(Math.atan2(f(0, 0.9) - f(0, -0.9), 1.8));
+  const me = u.entre / 2, pitch = lim(Math.atan2(f(me, 0) - f(-me, 0), 2 * me)), roll = u.moto ? 0 : lim(Math.atan2(f(0, 0.8) - f(0, -0.8), 1.6));
   car.position.set(C.x, C.y - 0.015, C.z);                     // a pista desenhada fica 2 cm abaixo do chão da física
-  const ar = C.y - g, so = car.userData.sombra; so.position.y = 0.035 - ar; so.material.opacity = Math.max(0, 1 - ar / 1.5);
+  const ar = C.y - g, so = u.sombra; so.position.y = 0.035 - ar; so.material.opacity = Math.max(0, 1 - ar / 1.5);
   car.rotation.set(0, 0, 0);
   car.rotateY(C.yaw); car.rotateX(-pitch); car.rotateZ(roll);
-  for (const w of car.userData.wheels) w.rotation.x += C.speed * dt / 0.33;
-  car.userData.wheels[0].rotation.y = car.userData.wheels[1].rotation.y = C.steer; car.userData.volante.rotation.z = -C.steer * 3;
+  for (const w of u.wheels) w.rotation.x += C.speed * dt / u.raio;
+  if (u.moto) {                                                // deita na curva; parada, apoia no descanso ou no pé do piloto
+    const k = Math.tan(C.steer) / u.entre, alvo = input ? -Math.max(-0.8, Math.min(0.8, Math.atan(C.speed * C.speed * k / 9.8))) - 0.05 * Math.max(0, 1 - va) : -0.13;
+    C.incl += (alvo - C.incl) * Math.min(1, dt * 7); u.inclina.rotation.z = C.incl; u.gira.rotation.y = C.steer;
+  } else { u.wheels[0].rotation.y = u.wheels[1].rotation.y = C.steer; u.volante.rotation.z = -C.steer * 3; }
+}
+// câmbio de mentira para os mostradores: cinco ou seis marchas espaçadas até a velocidade máxima
+function painel() {
+  const { motor, moto, instrumentos } = car.userData, va = Math.abs(C.speed), n = motor.v > 60 ? 6 : motor.v > 35 ? 5 : 4, fim = i => motor.v * (i / n) ** 1.2; let g = 1; while (g < n && va > fim(g) * 0.93) g++;
+  const corte = moto ? (motor.v > 80 ? 13500 : 8000) : motor.cv > 800 ? 9200 : motor.v > 80 ? 7000 : 5600;
+  instrumentos?.({ kmh: va * 3.6, rpm: Math.max(850, corte * va / fim(g)) + (keys.KeyW && va < 1 ? 900 : 0), marcha: C.speed < -0.1 ? 'R' : va < 0.1 && !keys.KeyW ? (moto ? 'N' : 'P') : g });
 }
 
 // ---------------------------------------------------------------- câmera
 const camPos = new THREE.Vector3();
 function stepCamera(dt) {
   const t = driving ? C : P;
+  if (primeira) { camYaw += driving ? C.yaw - yawAntes : 0; }                 // o olhar gira junto com o carro
+  yawAntes = C.yaw;
   if (driving && performance.now() - camLastMouse > 1500 && Math.abs(C.speed) > 2) {
-    let d = (C.yaw + (C.speed < 0 ? Math.PI : 0)) - camYaw;
+    let d = (C.yaw + (C.speed < 0 && !primeira ? Math.PI : 0)) - camYaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     camYaw += d * Math.min(1, dt * 2.5);
   }
+  if (primeira) { deDentro(t); return luzes(t); }
   const dist = (driving ? 8 + Math.abs(C.speed) * 0.06 : 4.5) + camExtra, h = driving ? 1.6 : 1.5;
   const target = new THREE.Vector3(t.x, t.y + h, t.z);
   const want = new THREE.Vector3(
@@ -196,6 +249,18 @@ function stepCamera(dt) {
   camera.position.copy(camPos);
   if (camPitch < -0.15) target.y += Math.tan(Math.min(1.1, -camPitch - 0.15)) * camPos.distanceTo(target);      // olhar para cima: a câmera não desce do chão, então o alvo sobe
   camera.lookAt(target);
+  luzes(t);
+}
+const Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
+function deDentro() {                                           // olhos do motorista, do piloto ou de quem anda
+  const u = car?.userData, base = driving ? u.inclina ?? car : null;
+  if (base && !u.moto) camera.position.fromArray(u.olho).applyMatrix4((base.updateWorldMatrix(true, false), base.matrixWorld));
+  else { const c = person.userData.cabeca; c.updateWorldMatrix(true, false); c.getWorldPosition(camera.position); const f = base ? -0.02 : 0.14; camera.position.y += 0.15; camera.position.x += Math.sin(P.yaw) * f; camera.position.z += Math.cos(P.yaw) * f; }
+  camera.quaternion.setFromEuler(E.set(-camPitch, camYaw - (driving ? C.yaw : 0) + Math.PI, 0));
+  if (base) camera.quaternion.premultiply(base.getWorldQuaternion(Q));
+  camPos.copy(camera.position);
+}
+function luzes(t) {
   // mapa de sombra um pouco à frente da câmera e preso à grade dos próprios texels: a borda não tremula quando se anda
   const tx = 180 / sun.shadow.mapSize.x, c = SOMBRA.c.set(t.x + Math.sin(camYaw) * 45, t.y, t.z + Math.cos(camYaw) * 45).applyQuaternion(SOMBRA.q);
   c.x = Math.round(c.x / tx) * tx; c.y = Math.round(c.y / tx) * tx; c.applyQuaternion(SOMBRA.qi);
@@ -279,10 +344,10 @@ const lonlat = (x, z) => {
 let hudT = 0, lodMsg = 0;
 function hud(dt) {
   if ((hudT += dt) < 0.25) return; hudT = 0;
-  const t = driving ? C : P, [la, lo] = lonlat(t.x, t.z);
+  let alvo; const t = driving ? C : P, [la, lo] = lonlat(t.x, t.z);
   ui('street').textContent = world.streetAt(t.x, t.z) || '—';
-  ui('info').textContent = `${driving ? `${Math.abs(C.speed * 3.6).toFixed(0)} km/h` : 'a pé'}  •  ${la}, ${lo}  •  alt ${t.y.toFixed(0)} m${performance.now() < lodMsg ? `  •  qualidade máxima até ${LOD.lodN.value} m` : ''}`;
-  ui('hint').style.display = !driving && Math.hypot(P.x - C.x, P.z - C.z) < 4.5 ? 'block' : 'none';
+  ui('info').textContent = `${driving ? `${car.userData.nome}  •  ${Math.abs(C.speed * 3.6).toFixed(0)} km/h` : 'a pé'}  •  ${la}, ${lo}  •  alt ${t.y.toFixed(0)} m${performance.now() < lodMsg ? `  •  qualidade máxima até ${LOD.lodN.value} m` : ''}`;
+  ui('hint').style.display = !driving && (alvo = aoLado()) ? 'block' : 'none'; if (alvo) ui('hint').textContent = `E — ${alvo.m.userData.moto ? 'pilotar' : 'dirigir'}: ${alvo.m.userData.nome}`;
 }
 
 // ---------------------------------------------------------------- minimapa: ruas até 300 m, centrado no jogador, frente para cima
@@ -325,17 +390,20 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min((now - last) / 1000, 0.05); last = now;
   if (!mapOpen && !efeitos.aberto) {
-    if (driving) stepCar(dt, true); else { stepPerson(dt); stepCar(dt, false); }
-    if (person.parent !== (driving ? car : scene)) (driving ? car : scene).add(person);                       // ao volante, o boneco vai sentado no carro
-    if (driving) { person.position.fromArray(car.userData.banco); person.rotation.y = 0; person.userData.dirige(C.steer); }
-    if (driving) { P.x = C.x; P.z = C.z; P.y = C.y; }
+    if (driving) stepCar(dt, true); else { stepPerson(dt); if (car) stepCar(dt, false); }
+    const u = car?.userData, colo = driving ? u.inclina ?? car : scene; if (person.parent !== colo) colo.add(person);                       // ao volante, o boneco vai sentado no carro
+    if (driving) {
+      person.position.fromArray(u.banco); person.rotation.y = 0; if (u.moto) person.userData.pilota(u.pose, C.steer, Math.max(0, 1 - Math.abs(C.speed) / 1.5), -u.assento); else person.userData.dirige(C.steer, u.mao);
+      P.x = C.x; P.z = C.z; P.y = C.y; P.yaw = C.yaw; if (primeira && now - mostrador > 80) { mostrador = now; painel(); }
+    }
+    for (const v of frota) { const d = v === C ? 0 : Math.hypot(v.x - P.x, v.z - P.z), perto = d < 30; v.m.visible = d < 160; if (v.perto !== perto) { v.perto = perto; v.m.traverse(o => { if (o.isMesh && o.material.userData.dentro) o.visible = perto; }); } }   // cabine de longe não se vê e é metade do peso do carro
   }
   stepCamera(dt);
   const t = driving ? C : P;
-  world.update(t.x, t.z); replica(t.x, t.z);
+  world.update(t.x, t.z); replica(t.x, t.z); garagem(t.x, t.z, frota);
   hud(dt);
   minimap();
-  ceu.passo(now, camera.position); efeitos.desenha(now);
+  ceu.passo(now, camera.position); retrovisores.passo(driving ? car : null, camera); efeitos.desenha(now);
   requestAnimationFrame(loop);
 }
 
@@ -343,10 +411,12 @@ await world.load((s) => ui('loading').textContent = `Carregando ${s}…`);
 mapImg = world.groundTex.image;
 addLandmarks(scene, world.meta, world);
 addShoppings(scene, world); addTerrenos(scene, world); addComercios(scene, world); addOriente(scene, world); addLinhaVerde(scene, world); addAndromeda(scene, world); addCassiano(scene, world); addSete(scene, world); addQuinze(scene, world); addGuilhermino(scene, world); addRubiao(scene, world); addLongo(scene, world); addVillaLobos(scene, world); addBarao(scene, world); addAnchieta(scene, world); addBorbaGato(scene, world); addJuscelino(scene, world); addTancredo(scene, world); addRuiBarbosa(scene, world); addCidadeJardim(scene, world); addGuadalupe(scene, world); const replica = await addReplica(scene, world);
-addWater(scene, world);
-const [sx, , sz] = world.meta.spawn;
-teleport(sx, sz);
-P.x = sx + 3;
+addWater(scene, world); const retrovisores = criaRetrovisores(renderer, scene), garagem = addGaragem(scene, world, async (id, m, vaga) => {
+  renderer.setRenderTarget(nuvem.alvo); const pronto = renderer.compileAsync(m, camera, scene); renderer.setRenderTarget(null); await pronto; estaciona(id, m, vaga);   // compila antes de aparecer (com alvo de render, como os passes de fx.js), senão o jogo engasga
+});
+// começa na calçada do Tauste, de frente para as entradas da garagem
+teleport(...mundo(27, 12.5));
+[P.x, P.z] = mundo(17, 6); P.y = world.height(P.x, P.z) + 2; P.yaw = camYaw = Math.atan2(-NX, -NZ);
 ui('loading').style.display = 'none';
-window.__game = { world, P, C, person, car, teleport, camera, renderer, scene, sun, efeitos, ceu, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
+window.__game = { retrovisores, world, P, frota, person, estaciona, trocaVisao, toggleCar, keys, get C() { return C; }, get car() { return car; }, teleport, camera, renderer, scene, sun, efeitos, ceu, get driving() { return driving; }, cam(y, p, d) { camYaw = y; camPitch = p; camExtra = d || 0; camLastMouse = performance.now() + 1e9; } };
 requestAnimationFrame(loop);

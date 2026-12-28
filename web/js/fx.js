@@ -192,7 +192,11 @@ export function registraAgua(malha) { agua.malhas.push(malha); if (!agua.P || ma
 const luzes = [];
 /** Material que brilha com o bloom ligado. forca = quantas vezes mais claro que o branco. */
 export function emissivo(hex, forca = 4, o = {}) { const m = new THREE.MeshBasicMaterial({ color: hex, ...o }); m.userData.luz = [m.color.clone(), forca]; luzes.push(m); acende(m); return m; }
-const acende = m => m.color.copy(m.userData.luz[0]).multiplyScalar(fx.brilho ? m.userData.luz[1] : 1);
+export const acende = (m, k = 1) => m.color.copy(m.userData.luz[0]).multiplyScalar((fx.brilho ? m.userData.luz[1] : 1) * k);
+
+// lâmpadas da garagem do Tauste: 3 fileiras de 3 barras, em coordenadas locais dela (garagem.js acende, pisca e liga garOn quando o jogador está perto)
+export const GAR = { garI: { value: new THREE.Matrix4() }, garL: { value: new Float32Array(9).fill(1) }, garOn: { value: 0 } };
+export const GAR_GLSL = `uniform float garL[9]; vec2 lampG(int i) { int k = i % 3; return vec2(k == 0 ? 17.0 : k == 1 ? 25.0 : 34.0, -3.0 - 6.0 * float(i / 3)); }\n`;
 
 // ---------------------------------------------------------------- passadas de tela
 const VS = 'varying vec2 uv0; void main(){ uv0 = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -233,7 +237,7 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
         oc += max(0.0, dot(v, n) / max(l2, 1e-3) - 0.08 - (0.02 + 0.006 * d) / max(l2, 0.05)) * (1.0 - smoothstep(raio * 0.5, raio * 1.6, l2)); }
       gl_FragColor = vec4(clamp(1.0 - oc / 14.0 * 4.2 * (1.0 - smoothstep(90.0, 220.0, d)), 0.38, 1.0), d, 0.0, 1.0); }`, { prof: V(null), invP: V(null), P: V(null), px: V(new THREE.Vector2()) });
   const mBorra = passe(`uniform sampler2D t; uniform vec2 dir; void main(){ vec2 c = texture2D(t, uv0).rg; float s = c.r, w = 1.0; for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(t, uv0 + dir * float(i)).rg; float k = exp(-float(i * i) * 0.12) * step(abs(q.g - c.g), 0.06 * c.g + 0.1); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, { t: V(null), dir: V(new THREE.Vector2()) });
-  const mNeb = passe('#include <packing>\n' + PROF + IGN + NUV_GLSL + `uniform mat4 camM, luzM; uniform sampler2D sombra; uniform vec3 sol, cor; uniform float chao, tempo; uniform vec2 usa;                       // usa: raios de perto, luz volumétrica de longe
+  const mNeb = passe('#include <packing>\n' + PROF + IGN + NUV_GLSL + GAR_GLSL + `uniform mat4 garI; uniform float garOn; uniform mat4 camM, luzM; uniform sampler2D sombra; uniform vec3 sol, cor; uniform float chao, tempo; uniform vec2 usa;                       // usa: raios de perto, luz volumétrica de longe
     void main(){ float z0 = cru(uv0); vec3 p = pos(uv0, z0); vec3 o = camM[3].xyz, r = mat3(camM) * p; float fim = length(r), D = min(fim, 170.0); r = normalize(r);
       float g = 0.62, c = dot(r, sol), hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5) * 0.25, T = 1.0, st = D / 22.0, nv = 0.15 + 0.85 * sombraNuvem(o + r * 40.0); vec3 L = vec3(0.0);
       if (usa.x > 0.5) for (int i = 0; i < 22; i++) { vec3 q = o + r * (float(i) + ign(gl_FragCoord.xy)) * st; vec4 s = luzM * vec4(q, 1.0); float lz = 1.0;
@@ -245,7 +249,13 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
         float z1 = min(z0 >= 1.0 ? 6000.0 : fim, 6000.0); if (r.y > 0.0) z1 = min(z1, max(1850.0 - o.y, 0.0) / r.y); float j = ign(gl_FragCoord.xy), a0 = 60.0, k = pow(max(z1 / 60.0, 1.0), 1.0 / 20.0);
         if (z1 > 60.0) for (int i = 0; i < 20; i++) { float a1 = a0 * k; vec3 q = o + r * mix(a0, a1, j); float a = 1.0 - exp(-0.0001 * exp(-max(q.y - chao, 0.0) / 900.0) * (a1 - a0)); a0 = a1;
           L += T * a * vec3(1.0, 0.87, 0.64) * smoothstep(0.25, 0.95, sombraNuvem(q)) * (0.3 + 2.6 * hg); T *= 1.0 - 0.8 * a; } }
-      gl_FragColor = vec4(L, T); }`, { prof: V(null), invP: V(null), camM: V(null), luzM: V(null), sombra: V(null), sol: V(new THREE.Vector3()), cor: V(HAZE2), chao: V(0), usa: V(new THREE.Vector2()), tempo: agua.U.tempo, ...NUV });
+      if (garOn > 0.5) {                                                 // feixe de cada lâmpada da garagem, medido só no trecho do raio que passa dentro dela
+        vec3 a = (garI * vec4(o, 1.0)).xyz, v = mat3(garI) * r, i0 = (vec3(12.6, -0.2, -30.0) - a) / v, i1 = (vec3(43.2, 3.9, -0.4) - a) / v, lo = min(i0, i1), hi = max(i0, i1); float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1 = min(min(hi.x, hi.y), min(hi.z, fim)), dt = (t1 - t0) / 18.0, S = 0.0;
+        if (dt > 0.0) for (int i = 0; i < 18; i++) { vec3 q = a + v * (t0 + (float(i) + ign(gl_FragCoord.xy)) * dt); float h = 3.95 - q.y, w = 0.09 + h * 0.3;
+          for (int k = 0; k < 9; k++) { vec2 c = lampG(k); float da = max(abs(q.x - c.x) - 2.5, 0.0), dd = q.z - c.y; S += garL[k] * exp(-(da * da + dd * dd) * 1.7 / (w * w)) / (0.35 + h) * dt; }
+          S += 0.07 * exp(-h * 1.1) * smoothstep(-20.5, -22.5, q.z) * dt; }
+        L += vec3(0.86, 0.95, 1.1) * S * 0.075; }
+      gl_FragColor = vec4(L, T); }`, { prof: V(null), invP: V(null), camM: V(null), luzM: V(null), sombra: V(null), sol: V(new THREE.Vector3()), cor: V(HAZE2), chao: V(0), usa: V(new THREE.Vector2()), tempo: agua.U.tempo, ...NUV, ...GAR });
   const mBaixa = passe(`uniform sampler2D t; uniform vec2 px; uniform float corte; void main(){ vec3 s = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0; vec3 c = min(texture2D(t, uv0 + o * px).rgb, vec3(12.0)); if (corte > 0.0) { float m = max(c.r, max(c.g, c.b)); c *= smoothstep(corte, corte * 1.5, m); } s += c; } gl_FragColor = vec4(s * 0.25, 1.0); }`, { t: V(null), px: V(new THREE.Vector2()), corte: V(0) });
   const mSobe = passe(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 s = texture2D(t, uv0).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i & 1, i >> 1) * 2.0 - 1.0; s += texture2D(t, uv0 + o * px).rgb * 1.0 + texture2D(t, uv0 + vec2(o.x * float(i < 2), o.x * float(i > 1)) * px).rgb * 2.0; } gl_FragColor = vec4(s / 16.0, 1.0); }`, { t: V(null), px: V(new THREE.Vector2()) }, );
   mSobe.blending = THREE.AdditiveBlending; mSobe.transparent = true;
@@ -323,7 +333,7 @@ export function criaFx({ renderer, scene, camera, sun, pausar }) {
     const tela = LISTA.some(([id, , , , , t]) => t && fx[id]);
     ceuPasse.value = +tela; scene.fog.color.copy(tela ? HAZE2 : HAZE); if (!tela) solta();
     renderer.toneMapping = fx.aces ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping; renderer.toneMappingExposure = fx.aces ? 0.78 : 1;
-    luzes.forEach(acende); for (const m of TOONS) m.needsUpdate = true; mFim.needsUpdate = true;
+    luzes.forEach(m => acende(m)); for (const m of TOONS) m.needsUpdate = true; mFim.needsUpdate = true;
     const m = fx.nitida ? Math.min(4096, renderer.capabilities.maxTextureSize) : 2048; if (sun.shadow.mapSize.x !== m) { sun.shadow.mapSize.set(m, m); sun.shadow.map?.dispose(); sun.shadow.map = null; }
     sun.shadow.bias = fx.sombra ? -0.0005 : m > 2048 ? -0.00012 : -0.00025; sun.shadow.normalBias = m > 2048 ? 0.05 : 0.09;      // folga em proporção ao texel: maior que isso a sombra descola do pé
     localStorage.fx = JSON.stringify(Object.keys(fx).filter(id => fx[id])); localStorage.fxNao = JSON.stringify(PADRAO.filter(id => !fx[id]));

@@ -13,9 +13,12 @@ Open http://localhost:8781 and use these controls:
 - Click the screen to control the camera with the mouse.
 - WASD: walk or drive. Shift: run.
 - Space: jump (on foot) or handbrake (in the car).
-- E: enter or leave the car. R: flip the car back over.
+- E: enter or leave the nearest vehicle. R: flip the car back over.
+- V: first person view (on foot, in the cars and on the motorcycles).
 - M: open the map; click on it to teleport.
 - PageUp / PageDown: change the full-quality radius (250 m by default, 100 to 1,000 m). Detail drops with distance beyond it.
+
+The first two bays of the Tauste supermarket (Av. São João) open into a workshop garage with ten cars and five motorcycles to drive.
 
 ## Rebuild the data
 
