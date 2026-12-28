@@ -61,7 +61,7 @@ export function makePerson() {
   M().poe(tubo([[Q(0.8), 0.07, 0.08, 0.085], [Q(0.85), 0.145, 0.105, 0.115], [Q(0.9), 0.156, 0.108, 0.124, -0.004], [Q(0.94), 0.142, 0.098, 0.112, -0.004], [Q(1.0), 0.12, 0.085, 0.092]]), CALCA).em(corpo);
   const m = M().poe(tubo([[T(0.918), 0.174, 0.126, 0.138, -0.003], [T(0.945), 0.174, 0.125, 0.136, -0.003], [T(1.03), 0.154, 0.114, 0.108], [T(1.13), 0.157, 0.114, 0.106], [T(1.25), 0.176, 0.124, 0.118], [T(1.34), 0.186, 0.12, 0.126, -0.004], [T(1.41), 0.176, 0.094, 0.112, -0.008], [T(1.455), 0.118, 0.07, 0.086, -0.012], [T(1.475), 0.075, 0.062, 0.068, -0.01]], { n: 24, passos: 3, dobra: 0.012 }), CAMISA);
   m.poe(new THREE.TorusGeometry(0.066, 0.009, 8, 24).rotateX(Math.PI / 2 + 0.22), CAMISA2, [0, T(1.478), -0.004]);
-  m.poe(tubo([[T(1.42), 0.058, 0.055, 0.06, -0.012], [T(1.49), 0.052, 0.05, 0.056, -0.004], [T(1.56), 0.054, 0.05, 0.058, 0.004]]), PELE);
+  const pescoco = no(tronco, 0, 0, 0); M().poe(tubo([[T(1.42), 0.058, 0.055, 0.06, -0.012], [T(1.49), 0.052, 0.05, 0.056, -0.004], [T(1.56), 0.054, 0.05, 0.058, 0.004]]), PELE).em(pescoco);
   m.em(tronco);
   // mochila com bolso, zíper, alça de mão e tiras sobre os ombros
   const mochila = no(tronco, 0, 0, 0), b = M();
@@ -121,7 +121,7 @@ export function makePerson() {
   }
   // Pose. `p` = fase em ciclos (0 = pé esquerdo toca o chão), `v` = velocidade em m/s, `giro` = velocidade da curva em rad/s.
   // O pé segue um trajeto (apoio reto para trás, balanço em arco) e o joelho sai por cinemática inversa: o apoio não afunda nem flutua.
-  const segura = q => arms.forEach(([, , d]) => { d.children[0].visible = !q; d.children[1].visible = q; }), D = { legs, arms, corpo, mochila, cabeca, tronco }, TAU = Math.PI * 2, PERNA = COXA + CANELA; let k = 0, ar = 0, inc = 0, mola = 0, vm = 0, tinhaAr = false;
+  const segura = q => arms.forEach(([, , d]) => { d.children[0].visible = !q; d.children[1].visible = q; }), D = { legs, arms, corpo, mochila, cabeca, pescoco, tronco }, TAU = Math.PI * 2, PERNA = COXA + CANELA; let k = 0, ar = 0, inc = 0, mola = 0, vm = 0, tinhaAr = false;
   const passo = (p, r) => { const b = mix(0.52, 0.32, r), z0 = mix(0.33, 0.3, r), z1 = mix(-0.37, -0.52, r), sobe = mix(0.62, 0.95, r), bate = mix(-0.3, 0.02, r), curso = z1 - z0; let z, y = 0, f;
     if (p < b) { const t = p / b; z = z0 + curso * t; f = bate * (1 - suave(0, 0.22, t)) + sobe * suave(0.55, 1, t) ** 1.3; }
     else { const t = (p - b) / (1 - b), t2 = t * t, t3 = t2 * t, m = curso / b * (1 - b) * 0.6; z = (2 * t3 - 3 * t2 + 1) * z1 + (t3 - 2 * t2 + t) * m + (3 * t2 - 2 * t3) * z0 + (t3 - t2) * m;          // chega e sai do chão já na velocidade do apoio
@@ -143,11 +143,26 @@ export function makePerson() {
     cabeca.rotation.set(-tronco.rotation.x * 0.75 + mola * 0.8, -(corpo.rotation.y + tronco.rotation.y) * 0.9 + (1 - w) * 0.1 * Math.sin(t * 0.43) * Math.sin(t * 0.19), inc * 0.6); mochila.position.y = 0.007 * w * c2(mix(0.32, 0.12, r)) * mix(0.6, 1.6, r);
   };
   D.ciclo = v => mix(1.65, 3.15, suave(3.4, 6.8, v));                                                              // metros por ciclo (dois passos)
-  /** Ao volante: `e` = esterço. */
-  D.dirige = (e, [my, mz, rx, r]) => { segura(true); k = inc = mola = vm = ar = 0; mochila.visible = false; corpo.position.set(0, QUADRIL, 0); corpo.rotation.set(-0.12, 0, 0); tronco.rotation.set(0.12, 0, 0); cabeca.rotation.set(0.02, lim(e, -0.5, 0.5) * 0.6, 0);
-    for (const [q, j, p] of legs) { q.rotation.set(-1.55, 0, 0); j.rotation.x = 0.67; p.rotation.x = 0.5; }
-    corpo.updateMatrix(); tronco.updateMatrix(); const g = lim(-e * 3, -0.9, 0.9);                                 // mãos no aro, acompanhando o giro
-    arms.forEach(([o, c, d], i) => { const s = i ? 1 : -1, y = s * r * Math.sin(g); inv.multiplyMatrices(corpo.matrix, tronco.matrix).invert(); alvo.set(s * r * Math.cos(g), QUADRIL + my + y * Math.cos(rx) - 0.03, mz + y * Math.sin(rx) - 0.06).applyMatrix4(inv); alcanca(o, c, alvo, 0.275, 0.245, polo.set(s * 0.7, -0.8, -0.3), -1); d.rotation.set(-0.25, 0, s * 0.2); }); };
+  // mão fechada: o centro do que ela segura fica a `w` da palma; orienta a mão, leva o pulso até lá e dobra o braço
+  const mR = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), eu = new THREE.Euler(), ponto = new THREE.Vector3(), ponto2 = new THREE.Vector3();
+  const solto = (no, pais, q) => { no.quaternion.identity(); for (let i = pais.length - 1; i >= 0; i--) no.quaternion.multiply(qb.copy(pais[i].quaternion).invert()); no.quaternion.multiply(q); };      // rotação `q` dada no eixo do carro
+  const agarra = (i, p, q, w) => { const s = i ? 1 : -1, [o, c, d] = arms[i]; inv.multiplyMatrices(corpo.matrix, tronco.matrix).invert(); alvo.set(s * w, 0.079, 0).applyQuaternion(q).add(p).applyMatrix4(inv); alcanca(o, c, alvo, 0.275, 0.245, polo.set(s * 0.75, -0.8, -0.25), -1); solto(d, [corpo, tronco, o, c], q); };
+  // pé com a sola encostada em `p`, na inclinação `f` (0 = no chão)
+  const pisa = (i, p, f, abre) => { const s = i ? 1 : -1, [q, j, pe] = legs[i]; qa.setFromEuler(eu.set(f, s * 0.06, 0, 'YXZ')); inv.copy(corpo.matrix).invert(); alvo.set(0, 0.092, -0.095).applyQuaternion(qa).add(p).applyMatrix4(inv); alcanca(q, j, alvo, COXA, CANELA, polo.set(s * abre, 1, 0.3), 1); solto(pe, [corpo, q, j], qa); };
+  /** Ao volante: `e` = esterço, `u` = aro, pedais e alavanca do carro (cabine.js), `p` = o que os pés e a mão direita estão fazendo (cambio() em game.js). */
+  D.dirige = (e, { mao: [my, mz, rx, r, a0, palma], pedais, cambio }, p) => {
+    segura(true); k = inc = mola = vm = ar = 0; mochila.visible = false; const m = p.mao; corpo.position.set(0, QUADRIL, 0); corpo.rotation.set(-0.12, 0, 0); tronco.rotation.set(0.12 + 0.05 * m, 0.24 * m, 0); cabeca.rotation.set(0.02, lim(e, -0.5, 0.5) * 0.6 - 0.24 * m, 0); corpo.updateMatrix(); tronco.updateMatrix();
+    [[p.gas, 0.14], [p.freio, 0.17], [p.emb, 0.3]].forEach(([f, a], i) => { const q = pedais[i]; if (q) q.g.rotation.x = Math.sign(q.d[0]) * a * f; });
+    const face = (i, para) => { const { g, eixo, d } = pedais[i], a = g.rotation.x, c = Math.cos(a), s = Math.sin(a); return para.set(eixo[0], QUADRIL + eixo[1] + d[0] * c - d[1] * s + 0.01, eixo[2] + d[0] * s + d[1] * c - 0.003); }, f0 = 0.6 - Math.PI / 2, sobe = (v, h) => { v.y += 0.56 * h; v.z -= 0.83 * h; return v; }, abre = my < 0.35 ? 0.55 : 0.2;      // de volante deitado (Kombi) os joelhos abrem
+    pisa(0, sobe(face(0, ponto).lerp(face(1, ponto2), p.pe), 0.045 * Math.sin(Math.PI * p.pe)), f0 + mix(pedais[0].g.rotation.x, pedais[1].g.rotation.x, p.pe), abre);
+    { const l = pedais[2] ? suave(0, 0.3, p.emb) : 0; ponto.set(0.165, QUADRIL + pedais[0].eixo[1] + pedais[0].d[0] - 0.005, pedais[0].eixo[2] + pedais[0].d[1]); if (l) ponto.lerp(face(2, ponto2), l); pisa(1, sobe(ponto, 0.04 * Math.sin(Math.PI * l)), f0 + (l ? pedais[2].g.rotation.x * l : 0), abre); }
+    const w = lim(-e * 3, -0.9, 0.9), cr = Math.cos(rx), sr = Math.sin(rx);                                       // mãos no aro, acompanhando o giro: polegar para cima, dedos por trás
+    if (cambio) { cambio.g.rotation.set(p.gz * 0.045 / cambio.d[1], 0, -p.gx * 0.04 / cambio.d[1]); }
+    for (const i of [0, 1]) { const s = i ? 1 : -1, a = i ? a0 + w : Math.PI - a0 + w, x = Math.cos(a), y = Math.sin(a), roda = (v, x, y, z) => v.set(x, y * cr - z * sr, y * sr + z * cr);
+      mR.makeBasis(roda(vx, s * x, s * y, 0), roda(vy, 0, 0, -1), roda(vz, -s * y, s * x, 0)); qa.setFromRotationMatrix(mR).multiply(qb.setFromEuler(eu.set(-0.3, 0, s * (0.45 + 1.1 * (rx - 0.36)), 'ZXY'))); roda(ponto, x * r, y * r, 0); ponto.y += QUADRIL + my; ponto.z += mz;
+      if (!i && m > 0) { const { g, eixo, d } = cambio; ponto2.set(...d).applyEuler(g.rotation); ponto2.x += eixo[0]; ponto2.y += QUADRIL + eixo[1] + 0.004; ponto2.z += eixo[2]; ponto.lerp(ponto2, m); ponto.z -= 0.07 * Math.sin(Math.PI * m); ponto.y += 0.02 * Math.sin(Math.PI * m);
+        mR.makeBasis(vx.set(0, -1, 0), vy.set(0, 0, -1), vz.set(1, 0, 0)); qa.slerp(qb.setFromRotationMatrix(mR), m); const livre = m > 0.12 && m < 0.9; arms[0][2].children[0].visible = livre; arms[0][2].children[1].visible = !livre; }
+      agarra(i, ponto, qa, mix(palma, 0.038, i ? 0 : m)); } };
   // capacete, só na moto
   const capacete = no(cabeca, 0, 0, 0); M().poe(tubo([[-0.03, 0.09, 0.115, 0.1, 0.005], [0.03, 0.112, 0.14, 0.13, 0.002], [0.11, 0.122, 0.135, 0.145, 0], [0.19, 0.118, 0.125, 0.14, -0.004], [0.245, 0.085, 0.092, 0.105, -0.006], [0.272, 0.02, 0.012, 0.014, -0.006]], { n: 28 }), 0xf1f1ee).poe(grade(15, 5, (i, j) => { const a = (0.14 + 0.72 * i / 14) * Math.PI, y = 0.055 + 0.1 * j / 4; return [Math.cos(a) * 0.126, y, Math.sin(a) * 0.143]; }, { c: [0, 0.1, 0] }), 0x14161c, undefined, { mat: PINTURA }).poe(grade(33, 2, (i, j) => { const a = i / 16 * Math.PI, y = 0.185 + 0.018 * j; return [Math.cos(a) * 0.122, y, Math.sin(a) * (Math.sin(a) > 0 ? 0.13 : 0.146)]; }, { fecha: false, c: [0, 0.19, 0] }), 0xc3141a).em(capacete); capacete.visible = false; D.capacete = capacete;
   // dois ossos até o alvo: `polo` é o lado para onde a junta dobra; `f` = +1 joelho, −1 cotovelo

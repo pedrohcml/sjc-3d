@@ -28,7 +28,7 @@ import { addGuadalupe } from './guadalupe.js';
 import { addGaragem } from './garagem.js';
 import { mundo, NX, NZ } from './tauste.js';
 import { addWater } from './water.js';
-import { makePerson } from './models.js';
+import { makePerson, suave } from './models.js';
 import { criaFx, nuvem } from './fx.js';
 import { criaCeu } from './ceu.js';
 import { criaAmbientes } from './fisico.js';
@@ -134,7 +134,7 @@ function toggleCar() {
 const oculto = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 let yawAntes = 0, mostrador = 0;
 function olhos() {
-  person.userData.cabeca.traverse(o => { if (o.isMesh) { o.userData.mat ??= o.material; o.material = primeira ? oculto : o.userData.mat; } });
+  for (const q of [person.userData.cabeca, person.userData.pescoco]) q.traverse(o => { if (o.isMesh) { o.userData.mat ??= o.material; o.material = primeira ? oculto : o.userData.mat; } });
   camPitch = !primeira ? 0.25 : driving && car.userData.moto ? 0.3 : 0.05;
   camera.fov = primeira ? 72 : 60; camera.near = primeira && driving ? 0.1 : 0.3; camera.updateProjectionMatrix();
 }
@@ -170,9 +170,9 @@ function stepCar(dt, input) {
   const u = car.userData, { v: vmax, a: forca, p = 0.3 } = u.motor;          // p: até que fração da máxima a força é plena; dali em diante quem manda é a potência
   const thr = input ? (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) : 0;
   const steerIn = input ? (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0) : 0;
-  const brake = input && keys.Space;
-  if (thr > 0) C.speed += (C.speed < 0 ? 14 : forca * Math.min(1, p * vmax / Math.max(C.speed, 1)) * Math.max(0, 1 - (C.speed / vmax) ** 2)) * dt;      // o fôlego acaba perto da velocidade máxima
-  else if (thr < 0) C.speed -= (C.speed > 0 ? 14 : 4) * dt;
+  const brake = input && keys.Space, corta = input && cambio(dt, thr, brake) ? 0 : 1;                      // embreagem no fundo: o motor não empurra
+  if (thr > 0) C.speed += (C.speed < 0 ? 14 : corta * forca * Math.min(1, p * vmax / Math.max(C.speed, 1)) * Math.max(0, 1 - (C.speed / vmax) ** 2)) * dt;      // o fôlego acaba perto da velocidade máxima
+  else if (thr < 0) C.speed -= (C.speed > 0 ? 14 : 4 * corta) * dt;
   if (thr <= 0) C.speed -= C.speed * (thr ? 0.25 : 0.5) * dt;    // arrasto
   if (brake) C.speed *= Math.max(0, 1 - 4 * dt);
   if (!thr && Math.abs(C.speed) < 0.05) C.speed = 0;
@@ -213,11 +213,23 @@ function stepCar(dt, input) {
     C.incl += (alvo - C.incl) * Math.min(1, dt * 7); u.inclina.rotation.z = C.incl; u.gira.rotation.y = C.steer;
   } else { u.wheels[0].rotation.y = u.wheels[1].rotation.y = C.steer; u.volante.rotation.z = -C.steer * 3; }
 }
-// câmbio de mentira para os mostradores: cinco ou seis marchas espaçadas até a velocidade máxima
+// marchas espaçadas até a velocidade máxima. Nos manuais a troca leva TROCA segundos: pisa na embreagem, a mão vai à alavanca, passa pelo ponto morto, engata e volta ao volante. Devolve true com a embreagem no fundo
+const TROCA = 0.75, nMarchas = ({ motor, cambio }) => cambio?.n ?? (motor.v > 60 ? 6 : motor.v > 35 ? 5 : 4), fimDa = (u, i) => u.motor.v * (i / nMarchas(u)) ** 1.2;
+const canal = (g, n) => g < 0 ? [n > 4 ? -1 : 1.8, -1] : [1 - (g - 1 >> 1), g % 2 ? 1 : -1];                    // H: [para a esquerda, para a frente]
+function cambio(dt, thr, brake) {
+  const u = car.userData, va = Math.abs(C.speed), n = nMarchas(u), p = C.ped ??= { gas: 0, freio: 0, emb: 0, pe: 0, mao: 0, gx: 1, gz: 1 }; C.g ??= 1; C.t ??= 1; let g = C.g;
+  if (C.speed < -0.3 || thr < 0 && C.speed < 0.3) g = -1; else if (g < 0) { if (thr > 0) g = 1; } else { while (g < n && va > fimDa(u, g) * 0.93) g++; while (g > 1 && va < fimDa(u, g - 1) * 0.7) g--; }
+  if (!u.cambio) C.g = g; else if (C.t < 1) C.t = Math.min(1, C.t + dt / TROCA); else if (g !== C.g) { C.de = C.g; C.g = g; C.t = 0; }
+  const t = C.t, troca = t < 1, vai = (a, b, q) => a + Math.max(-q * dt, Math.min(q * dt, b - a)), freia = brake || thr < 0 && C.speed > 0.3;
+  p.emb = !u.cambio ? 0 : troca ? Math.max(suave(0, 0.2, t) - suave(0.68, 0.95, t), p.emb - 6 * dt) : vai(p.emb, va < 1.5 && !thr ? 1 : 0, 6);      // parado, fica na embreagem com a primeira engatada
+  p.pe = vai(p.pe, freia ? 1 : 0, 8); p.gas = vai(p.gas, thr && !freia && p.pe < 0.2 && !(troca && t < 0.7) ? 1 : 0, 7); p.freio = vai(p.freio, freia && p.pe > 0.8 ? 1 : 0, 8);
+  if (u.cambio) { const [x0, z0] = canal(troca ? C.de : C.g, n), [x1, z1] = canal(C.g, n); p.mao = troca ? suave(0, 0.3, t) - suave(0.7, 1, t) : 0; p.gx = x0 + (x1 - x0) * suave(0.42, 0.54, t); p.gz = z0 * (1 - suave(0.32, 0.44, t)) + z1 * suave(0.52, 0.66, t); }
+  return p.emb > 0.6;
+}
 function painel() {
-  const { motor, moto, instrumentos } = car.userData, va = Math.abs(C.speed), n = motor.v > 60 ? 6 : motor.v > 35 ? 5 : 4, fim = i => motor.v * (i / n) ** 1.2; let g = 1; while (g < n && va > fim(g) * 0.93) g++;
+  const u = car.userData, { motor, moto, instrumentos } = u, va = Math.abs(C.speed), g = Math.max(1, C.g ?? 1), emb = C.ped?.emb ?? 0;
   const corte = moto ? (motor.v > 80 ? 13500 : 8000) : motor.cv > 800 ? 9200 : motor.v > 80 ? 7000 : 5600;
-  instrumentos?.({ kmh: va * 3.6, rpm: Math.max(850, corte * va / fim(g)) + (keys.KeyW && va < 1 ? 900 : 0), marcha: C.speed < -0.1 ? 'R' : va < 0.1 && !keys.KeyW ? (moto ? 'N' : 'P') : g });
+  instrumentos?.({ kmh: va * 3.6, rpm: Math.max(850, corte * va / fimDa(u, g) * (1 - 0.45 * emb)) + (keys.KeyW && va < 1 ? 900 : 0), marcha: C.speed < -0.1 ? 'R' : va < 0.1 && !keys.KeyW ? (moto ? 'N' : 'P') : g });
 }
 
 // ---------------------------------------------------------------- câmera
@@ -393,7 +405,7 @@ function loop(now) {
     if (driving) stepCar(dt, true); else { stepPerson(dt); if (car) stepCar(dt, false); }
     const u = car?.userData, colo = driving ? u.inclina ?? car : scene; if (person.parent !== colo) colo.add(person);                       // ao volante, o boneco vai sentado no carro
     if (driving) {
-      person.position.fromArray(u.banco); person.rotation.y = 0; if (u.moto) person.userData.pilota(u.pose, C.steer, Math.max(0, 1 - Math.abs(C.speed) / 1.5), -u.assento); else person.userData.dirige(C.steer, u.mao);
+      person.position.fromArray(u.banco); person.rotation.y = 0; if (u.moto) person.userData.pilota(u.pose, C.steer, Math.max(0, 1 - Math.abs(C.speed) / 1.5), -u.assento); else person.userData.dirige(C.steer, u, C.ped);
       P.x = C.x; P.z = C.z; P.y = C.y; P.yaw = C.yaw; if (primeira && now - mostrador > 80) { mostrador = now; painel(); }
     }
     for (const v of frota) { const d = v === C ? 0 : Math.hypot(v.x - P.x, v.z - P.z), perto = d < 30; v.m.visible = d < 160; if (v.perto !== perto) { v.perto = perto; v.m.traverse(o => { if (o.isMesh && o.material.userData.dentro) o.visible = perto; }); } }   // cabine de longe não se vê e é metade do peso do carro
